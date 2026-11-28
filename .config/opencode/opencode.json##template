@@ -119,11 +119,14 @@
       // Shows whether the OTEL endpoint above accepts OTLP requests in the CLI
       // footer. Keep the endpoint and protocol in sync with the exporter's.
       "package": "./local-plugins/server/otel-status",
+      "options": {
 {% if yadm.os == "Darwin" %}
-      "options": { "endpoint": "http://127.0.0.1:4318", "protocol": "http/protobuf" }
+        "endpoint": "http://127.0.0.1:4318",
 {% else %}
-      "options": { "endpoint": "https://otel.pombei.ro", "protocol": "http/protobuf" }
+        "endpoint": "https://otel.pombei.ro",
 {% endif %}
+        "protocol": "http/protobuf"
+      }
     },
     {
       // GPT-5.6 and later cache for 30 minutes. Other models keep the 5-minute default.
@@ -142,7 +145,11 @@
           { "remoteRepository": "gitlab.com/gitlab-org/gitlab", "destination": "gitlab", "enforced": true },
           { "remoteRepository": "gitlab.com/gitlab-org/gitlab-development-kit", "destination": "gitlab", "enforced": true }
         ],
+{% else %}
+        "defaultDestination": "github",
+{% endif %}
         "destinations": {
+{% if yadm.class == "Work" %}
           "gitlab": {
             "type": "gitlab",
             "project": "pedropombeiro/work-friction",
@@ -152,28 +159,19 @@
             "reopenLabels": ["resolution::cannot-reproduce", "resolution::mitigated"],
             "resolutionLabelPrefix": "resolution::"
           },
+{% endif %}
           "github": {
             "type": "github",
             "repo": "pedropombeiro/agent-friction",
             "labels": ["agent-friction"],
             "reopenLabels": ["resolution::cannot-reproduce", "resolution::mitigated"],
             "resolutionLabelPrefix": "resolution::",
+{% if yadm.class == "Work" %}
             // Personal friction found in an enforced GitLab checkout, with an `unrelatedReason`.
             "acceptsUnrelated": true
-          }
-        }
-{% else %}
-        "defaultDestination": "github",
-        "destinations": {
-          "github": {
-            "type": "github",
-            "repo": "pedropombeiro/agent-friction",
-            "labels": ["agent-friction"],
-            "reopenLabels": ["resolution::cannot-reproduce", "resolution::mitigated"],
-            "resolutionLabelPrefix": "resolution::"
-          }
-        }
 {% endif %}
+          }
+        }
       }
     }
   ],
@@ -222,19 +220,16 @@
       }
     }
   },
-{% if yadm.class == "Work" %}
   "policies": [
     { "action": "provider.use", "resource": "*", "effect": "deny" },
+{% if yadm.class == "Work" %}
     { "action": "provider.use", "resource": "gitlab", "effect": "allow" },
     { "action": "provider.use", "resource": "claude-agent", "effect": "allow" },
     { "action": "provider.use", "resource": "google-vertex", "effect": "allow" }
-  ],
 {% else %}
-  "policies": [
-    { "action": "provider.use", "resource": "*", "effect": "deny" },
-    { "action": "provider.use", "resource": "opencode-go", "effect": "allow" },
-  ],
+    { "action": "provider.use", "resource": "opencode-go", "effect": "allow" }
 {% endif %}
+  ],
   "providers": {
 {% if yadm.class == "Work" %}
     "claude-agent": {
@@ -487,6 +482,7 @@
   "tool_output": { "max_lines": 500, "max_bytes": 20480 },
   // The last matching rule wins, so each broad default precedes its exceptions.
   "permissions": [
+    // Defaults and .env rules. Keep sample-file exceptions after the .env denies.
     { "action": "*", "resource": "*", "effect": "ask" },
     { "action": "read", "resource": "*", "effect": "allow" },
     { "action": "read", "resource": "*.env", "effect": "deny" },
@@ -495,36 +491,14 @@
     { "action": "read", "resource": "*.env.sample", "effect": "allow" },
     { "action": "read", "resource": "*.env.template", "effect": "allow" },
     { "action": "read", "resource": "*.env.tpl", "effect": "allow" },
-{% if yadm.class == "NAS" %}
-    { "action": "read", "resource": "/share/Container/secrets/**", "effect": "deny" },
-    { "action": "read", "resource": "/share/CACHEDEV1_DATA/Container/secrets/**", "effect": "deny" },
-    { "action": "read", "resource": "/share/Container/.secrets/**", "effect": "deny" },
-    { "action": "read", "resource": "/share/CACHEDEV1_DATA/Container/.secrets/**", "effect": "deny" },
-{% endif %}
-    { "action": "read", "resource": "~/.agents/docs/*", "effect": "allow" },
-    { "action": "read", "resource": "~/.aws/*", "effect": "deny" },
-    { "action": "read", "resource": "~/.config/opencode/*", "effect": "ask" },
-    { "action": "read", "resource": "~/.garminconnect/*", "effect": "deny" },
-    { "action": "read", "resource": "~/.garminconnect_base64", "effect": "deny" },
-    { "action": "read", "resource": "~/.gnupg/*", "effect": "deny" },
-    { "action": "read", "resource": "~/.netrc", "effect": "deny" },
-    { "action": "read", "resource": "~/.ssh/*", "effect": "deny" },
-    { "action": "edit", "resource": "*", "effect": "ask" },
     { "action": "edit", "resource": "*.env", "effect": "deny" },
     { "action": "edit", "resource": "*.env.*", "effect": "deny" },
     { "action": "edit", "resource": "*.env.example", "effect": "allow" },
     { "action": "edit", "resource": "*.env.sample", "effect": "allow" },
     { "action": "edit", "resource": "*.env.template", "effect": "allow" },
     { "action": "edit", "resource": "*.env.tpl", "effect": "allow" },
-    { "action": "edit", "resource": "~/.aws/*", "effect": "deny" },
-    { "action": "edit", "resource": "~/.config/opencode/*", "effect": "deny" },
-    { "action": "edit", "resource": "~/.config/yadm/scripts/validators/*", "effect": "deny" },
-    { "action": "edit", "resource": "~/.garminconnect/*", "effect": "deny" },
-    { "action": "edit", "resource": "~/.garminconnect_base64", "effect": "deny" },
-    { "action": "edit", "resource": "~/.gnupg/*", "effect": "deny" },
-    { "action": "edit", "resource": "~/.netrc", "effect": "deny" },
-    { "action": "edit", "resource": "~/.ssh/*", "effect": "deny" },
-    { "action": "shell", "resource": "*", "effect": "ask" },
+
+    // Shared grants.
     { "action": "shell", "resource": "ag *", "effect": "allow" },
     { "action": "shell", "resource": "bat *", "effect": "allow" },
     { "action": "shell", "resource": "brew bundle check *", "effect": "allow" },
@@ -534,40 +508,14 @@
     { "action": "shell", "resource": "bundle exec rubocop*", "effect": "allow" },
     { "action": "shell", "resource": "bundle list*", "effect": "allow" },
     { "action": "shell", "resource": "bundle info *", "effect": "allow" },
-{% if yadm.class == "Work" %}
-    { "action": "shell", "resource": "bundle exec danger *", "effect": "allow" },
-    { "action": "shell", "resource": "bundle exec rake -T", "effect": "allow" },
-    { "action": "shell", "resource": "bundle exec bin/*", "effect": "allow" },
-    { "action": "shell", "resource": "RAILS_ENV=test bundle exec rspec*", "effect": "allow" },
-    { "action": "shell", "resource": "RAILS_ENV=test bundle exec rubocop*", "effect": "allow" },
-    { "action": "shell", "resource": "bundle install*", "effect": "allow" },
-    { "action": "shell", "resource": "bundle show *", "effect": "allow" },
-    { "action": "shell", "resource": "caproni helmctl get *", "effect": "allow" },
-{% endif %}
     { "action": "shell", "resource": "base64 *", "effect": "allow" },
     { "action": "shell", "resource": "bash -n *", "effect": "allow" },
     { "action": "shell", "resource": "cat *", "effect": "allow" },
-{% if yadm.class == "Work" %}
-    { "action": "shell", "resource": "clickhouse client --port 9001 --query *", "effect": "allow" },
-{% endif %}
     { "action": "shell", "resource": "column *", "effect": "allow" },
     { "action": "shell", "resource": "comm *", "effect": "allow" },
     { "action": "shell", "resource": "command -v *", "effect": "allow" },
     { "action": "shell", "resource": "cut *", "effect": "allow" },
     { "action": "shell", "resource": "curl *", "effect": "allow" },
-    { "action": "shell", "resource": "curl *-d*", "effect": "ask" },
-    { "action": "shell", "resource": "curl *--data*", "effect": "ask" },
-    { "action": "shell", "resource": "curl *-F *", "effect": "ask" },
-    { "action": "shell", "resource": "curl *--form*", "effect": "ask" },
-    { "action": "shell", "resource": "curl *-T *", "effect": "ask" },
-    { "action": "shell", "resource": "curl *--upload-file*", "effect": "ask" },
-    { "action": "shell", "resource": "curl *--json*", "effect": "ask" },
-    { "action": "shell", "resource": "curl *-X*", "effect": "ask" },
-    { "action": "shell", "resource": "curl *--request*", "effect": "ask" },
-    { "action": "shell", "resource": "curl *-X GET*", "effect": "allow" },
-    { "action": "shell", "resource": "curl *-XGET*", "effect": "allow" },
-    { "action": "shell", "resource": "curl *--request GET*", "effect": "allow" },
-    { "action": "shell", "resource": "curl *--request=GET*", "effect": "allow" },
     { "action": "shell", "resource": "date*", "effect": "allow" },
     { "action": "shell", "resource": "diff *", "effect": "allow" },
     { "action": "shell", "resource": "colima list *", "effect": "allow" },
@@ -597,14 +545,6 @@
     { "action": "shell", "resource": "free *", "effect": "allow" },
     { "action": "shell", "resource": "fzf *", "effect": "allow" },
     { "action": "shell", "resource": "gh api *", "effect": "allow" },
-    { "action": "shell", "resource": "gh api *--field*", "effect": "ask" },
-    { "action": "shell", "resource": "gh api *--input*", "effect": "ask" },
-    { "action": "shell", "resource": "gh api *--method*", "effect": "ask" },
-    { "action": "shell", "resource": "gh api *--raw-field*", "effect": "ask" },
-    { "action": "shell", "resource": "gh api *-F *", "effect": "ask" },
-    { "action": "shell", "resource": "gh api *-X *", "effect": "ask" },
-    { "action": "shell", "resource": "gh api *-f *", "effect": "ask" },
-    { "action": "shell", "resource": "gh api *-X GET *", "effect": "allow" },
     { "action": "shell", "resource": "gh issue view *", "effect": "allow" },
     { "action": "shell", "resource": "gh pr checks *", "effect": "allow" },
     { "action": "shell", "resource": "gh pr diff *", "effect": "allow" },
@@ -625,7 +565,6 @@
     { "action": "shell", "resource": "git check-attr *", "effect": "allow" },
     { "action": "shell", "resource": "git check-ignore *", "effect": "allow" },
     { "action": "shell", "resource": "git commit *", "effect": "allow" },
-    { "action": "shell", "resource": "git commit *--amend*", "effect": "ask" },
     { "action": "shell", "resource": "git config --get*", "effect": "allow" },
     { "action": "shell", "resource": "git config --list*", "effect": "allow" },
     { "action": "shell", "resource": "git describe*", "effect": "allow" },
@@ -641,7 +580,6 @@
     { "action": "shell", "resource": "git merge-base *", "effect": "allow" },
     { "action": "shell", "resource": "git merge-tree *", "effect": "allow" },
     { "action": "shell", "resource": "git name-rev *", "effect": "allow" },
-    { "action": "shell", "resource": "git push*", "effect": "ask" },
     { "action": "shell", "resource": "git range-diff *", "effect": "allow" },
     { "action": "shell", "resource": "git reflog *", "effect": "allow" },
     { "action": "shell", "resource": "git remote -v", "effect": "allow" },
@@ -655,43 +593,6 @@
     { "action": "shell", "resource": "git status*", "effect": "allow" },
     { "action": "shell", "resource": "git worktree list*", "effect": "allow" },
     { "action": "shell", "resource": "git --version", "effect": "allow" },
-{% if yadm.class == "Work" %}
-    { "action": "shell", "resource": "gdk config get *", "effect": "allow" },
-    { "action": "shell", "resource": "gdk doctor*", "effect": "allow" },
-    { "action": "shell", "resource": "gdk psql*", "effect": "allow" },
-    { "action": "shell", "resource": "gdk status*", "effect": "allow" },
-    { "action": "shell", "resource": "gdk version*", "effect": "allow" },
-    { "action": "shell", "resource": ".opencode/skills/clickhouse/scripts/gdk-clickhouse *", "effect": "allow" },
-    { "action": "shell", "resource": ".opencode/skills/issue-state/scripts/start-issue.sh *", "effect": "allow" },
-    { "action": "shell", "resource": ".opencode/skills/issue-state/scripts/set-issue-status.sh *", "effect": "allow" },
-    { "action": "shell", "resource": ".opencode/skills/issue-state/scripts/sync-issue-state.sh *", "effect": "allow" },
-    { "action": "shell", "resource": ".opencode/skills/gitlab-worktree/scripts/gitlab-worktree-idle*", "effect": "allow" },
-    { "action": "shell", "resource": ".opencode/skills/gitlab-worktree/scripts/gitlab-worktree-setup*", "effect": "allow" },
-    { "action": "shell", "resource": "CLICKHOUSE_USER=* .opencode/skills/clickhouse/scripts/gdk-clickhouse *", "effect": "allow" },
-    { "action": "shell", "resource": "CLICKHOUSE_GDK_GITLAB_USER_PASSWORD=* .opencode/skills/clickhouse/scripts/gdk-clickhouse *", "effect": "allow" },
-    { "action": "shell", "resource": "CLICKHOUSE_USER=* CLICKHOUSE_GDK_GITLAB_USER_PASSWORD=* .opencode/skills/clickhouse/scripts/gdk-clickhouse *", "effect": "allow" },
-    { "action": "shell", "resource": "scripts/lint-ai-principles-manifest.sh", "effect": "allow" },
-    { "action": "shell", "resource": "scripts/lint-duo-review-instructions.sh", "effect": "allow" },
-    { "action": "shell", "resource": "glab issue list *", "effect": "allow" },
-    { "action": "shell", "resource": "glab issue view *", "effect": "allow" },
-    { "action": "shell", "resource": "glab auth status*", "effect": "allow" },
-    { "action": "shell", "resource": "glab api *", "effect": "allow" },
-    // Explicit mutation flags still require approval after the broad API allow.
-    { "action": "shell", "resource": "glab api *--method*", "effect": "ask" },
-    { "action": "shell", "resource": "glab api *--form*", "effect": "ask" },
-    { "action": "shell", "resource": "glab api *--field*", "effect": "ask" },
-    { "action": "shell", "resource": "glab api *--raw-field*", "effect": "ask" },
-    { "action": "shell", "resource": "glab api *--input*", "effect": "ask" },
-    { "action": "shell", "resource": "glab api *-X *", "effect": "ask" },
-    { "action": "shell", "resource": "glab api *-f *", "effect": "ask" },
-    { "action": "shell", "resource": "glab api *-F *", "effect": "ask" },
-    { "action": "shell", "resource": "glab mr create *", "effect": "allow" },
-    { "action": "shell", "resource": "glab mr diff *", "effect": "allow" },
-    { "action": "shell", "resource": "glab mr list *", "effect": "allow" },
-    { "action": "shell", "resource": "glab mr note list *", "effect": "allow" },
-    { "action": "shell", "resource": "glab mr view *", "effect": "allow" },
-    { "action": "shell", "resource": "glab skills get glab", "effect": "allow" },
-{% endif %}
     { "action": "shell", "resource": "go build*", "effect": "allow" },
     { "action": "shell", "resource": "go test*", "effect": "allow" },
     { "action": "shell", "resource": "go vet*", "effect": "allow" },
@@ -700,9 +601,6 @@
     { "action": "shell", "resource": "gem which *", "effect": "allow" },
     { "action": "shell", "resource": "golangci-lint run*", "effect": "allow" },
     { "action": "shell", "resource": "grep *", "effect": "allow" },
-{% if yadm.class == "NAS" %}
-    { "action": "shell", "resource": "hass-cli raw post /api/services/rest/reload --json '{}'", "effect": "allow" },
-{% endif %}
     { "action": "shell", "resource": "head *", "effect": "allow" },
     { "action": "shell", "resource": "helm get *", "effect": "allow" },
     { "action": "shell", "resource": "helm show values *", "effect": "allow" },
@@ -712,7 +610,6 @@
     { "action": "shell", "resource": "jq *", "effect": "allow" },
     { "action": "shell", "resource": "less *", "effect": "allow" },
     { "action": "shell", "resource": "ls *", "effect": "allow" },
-    { "action": "shell", "resource": "man *", "effect": "deny" }, // Context7 should be used instead
     { "action": "shell", "resource": "md5 *", "effect": "allow" },
     { "action": "shell", "resource": "mirrord verify-config *", "effect": "allow" },
     { "action": "shell", "resource": "mise --version", "effect": "allow" },
@@ -757,9 +654,6 @@
     { "action": "shell", "resource": "mise version", "effect": "allow" },
     { "action": "shell", "resource": "mise where *", "effect": "allow" },
     { "action": "shell", "resource": "mise which *", "effect": "allow" },
-{% if yadm.class == "Work" %}
-    { "action": "shell", "resource": "mise x clickhouse *", "effect": "allow" },
-{% endif %}
     { "action": "shell", "resource": "mkdir -p /private/tmp/*", "effect": "allow" },
     { "action": "shell", "resource": "mkdir -p /private/var/folders/*", "effect": "allow" },
     { "action": "shell", "resource": "mkdir -p /tmp/*", "effect": "allow" },
@@ -776,9 +670,6 @@
     { "action": "shell", "resource": "opencode models *", "effect": "allow" },
     { "action": "shell", "resource": "opencode plugin list *", "effect": "allow" },
     { "action": "shell", "resource": "pgrep *", "effect": "allow" },
-{% if yadm.class == "Work" %}
-    { "action": "shell", "resource": "pinchtab *", "effect": "allow" },
-{% endif %}
     { "action": "shell", "resource": "ping *", "effect": "allow" },
     { "action": "shell", "resource": "pre-commit *", "effect": "allow" },
     { "action": "shell", "resource": "printenv *", "effect": "allow" },
@@ -786,14 +677,7 @@
     { "action": "shell", "resource": "ps *", "effect": "allow" },
     { "action": "shell", "resource": "pwd*", "effect": "allow" },
     { "action": "shell", "resource": "readlink *", "effect": "allow" },
-{% if yadm.class == "Work" %}
-    { "action": "shell", "resource": "redis-cli ping*", "effect": "allow" },
-    { "action": "shell", "resource": "run-in-tmux-pane bundle exec rspec*", "effect": "allow" },
-    { "action": "shell", "resource": "run-in-tmux-pane fgdku*", "effect": "allow" },
-    { "action": "shell", "resource": "run-in-tmux-pane test_mr*", "effect": "allow" },
-{% endif %}
     { "action": "shell", "resource": "rg *", "effect": "allow" },
-    { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
     { "action": "shell", "resource": "run-in-tmux-pane gpsup*", "effect": "allow" },
     { "action": "shell", "resource": "ruby -c *", "effect": "allow" },
     { "action": "shell", "resource": "seq *", "effect": "allow" },
@@ -804,9 +688,6 @@
     { "action": "shell", "resource": "sleep *", "effect": "allow" },
     { "action": "shell", "resource": "sort*", "effect": "allow" },
     { "action": "shell", "resource": "*/.agents/skills/*/scripts/*", "effect": "allow" },
-{% if yadm.class == "Work" %}
-    { "action": "shell", "resource": "*/.agents/skills.work/*/scripts/*", "effect": "allow" },
-{% endif %}
     { "action": "shell", "resource": "*/.config/opencode/skills/*/scripts/*", "effect": "allow" },
     { "action": "shell", "resource": "~/.config/yadm/scripts/validators/check-yadm-patch.sh *", "effect": "allow" },
     { "action": "shell", "resource": "/Users/pedropombeiro/.config/yadm/scripts/validators/check-yadm-patch.sh *", "effect": "allow" },
@@ -825,29 +706,16 @@
     { "action": "shell", "resource": "uniq *", "effect": "allow" },
     { "action": "shell", "resource": "uv run ruff *", "effect": "allow" },
     { "action": "shell", "resource": "uv run pytest *", "effect": "allow" },
-{% if yadm.class == "Work" %}
-    { "action": "shell", "resource": "uv sync *", "effect": "allow" },
-{% endif %}
     { "action": "shell", "resource": "uptime *", "effect": "allow" },
     { "action": "shell", "resource": "wc *", "effect": "allow" },
     { "action": "shell", "resource": "which *", "effect": "allow" },
     { "action": "shell", "resource": "wget *", "effect": "allow" },
-    { "action": "shell", "resource": "wget *--post-data*", "effect": "ask" },
-    { "action": "shell", "resource": "wget *--post-file*", "effect": "ask" },
-    { "action": "shell", "resource": "wget *--body-data*", "effect": "ask" },
-    { "action": "shell", "resource": "wget *--body-file*", "effect": "ask" },
-    { "action": "shell", "resource": "wget *--method*", "effect": "ask" },
-    { "action": "shell", "resource": "wget *--method GET*", "effect": "allow" },
-    { "action": "shell", "resource": "wget *--method=GET*", "effect": "allow" },
     { "action": "shell", "resource": "whereis *", "effect": "allow" },
     { "action": "shell", "resource": "xxd *", "effect": "allow" },
     { "action": "shell", "resource": "yamllint *", "effect": "allow" },
     { "action": "shell", "resource": "yadm add *", "effect": "allow" },
-    { "action": "shell", "resource": "yadm apply*", "effect": "deny" },
-    { "action": "shell", "resource": "*yadm apply*", "effect": "deny" },
     { "action": "shell", "resource": "yadm blame *", "effect": "allow" },
     { "action": "shell", "resource": "yadm commit *", "effect": "allow" },
-    { "action": "shell", "resource": "yadm commit *--amend*", "effect": "ask" },
     { "action": "shell", "resource": "yadm check-ignore *", "effect": "allow" },
     { "action": "shell", "resource": "yadm config --get*", "effect": "allow" },
     { "action": "shell", "resource": "yadm diff*", "effect": "allow" },
@@ -870,35 +738,6 @@
     { "action": "shell", "resource": "npx prettier *", "effect": "allow" },
     { "action": "shell", "resource": "vale *", "effect": "allow" },
     { "action": "shell", "resource": "uv run vale *", "effect": "allow" },
-    { "action": "shell", "resource": "markdownlint *--fix*", "effect": "ask" },
-    { "action": "shell", "resource": "markdownlint -f*", "effect": "ask" },
-    { "action": "shell", "resource": "markdownlint * -f*", "effect": "ask" },
-    { "action": "shell", "resource": "markdownlint-cli2 *--fix*", "effect": "ask" },
-    { "action": "shell", "resource": "npx markdownlint *--fix*", "effect": "ask" },
-    { "action": "shell", "resource": "npx markdownlint -f*", "effect": "ask" },
-    { "action": "shell", "resource": "npx markdownlint * -f*", "effect": "ask" },
-    { "action": "shell", "resource": "npx markdownlint-cli2 *--fix*", "effect": "ask" },
-    { "action": "shell", "resource": "uv run markdownlint-cli2 *--fix*", "effect": "ask" },
-    { "action": "shell", "resource": "prettier *--write*", "effect": "ask" },
-    { "action": "shell", "resource": "prettier -w*", "effect": "ask" },
-    { "action": "shell", "resource": "prettier * -w*", "effect": "ask" },
-    { "action": "shell", "resource": "npx prettier *--write*", "effect": "ask" },
-    { "action": "shell", "resource": "npx prettier -w*", "effect": "ask" },
-    { "action": "shell", "resource": "npx prettier * -w*", "effect": "ask" },
-    { "action": "shell", "resource": "shfmt *--write*", "effect": "ask" },
-    { "action": "shell", "resource": "shfmt -w*", "effect": "ask" },
-    { "action": "shell", "resource": "shfmt * -w*", "effect": "ask" },
-    { "action": "shell", "resource": "golangci-lint run*--fix*", "effect": "ask" },
-    // RuboCop autocorrect (-a, -A, -x, --autocorrect*, --auto-correct*, --fix-layout) and
-    // --auto-gen-config, which writes .rubocop_todo.yml.
-    { "action": "shell", "resource": "*bundle exec rubocop*--auto*", "effect": "ask" },
-    { "action": "shell", "resource": "*bundle exec rubocop*--fix-layout*", "effect": "ask" },
-    { "action": "shell", "resource": "*bundle exec rubocop -a*", "effect": "ask" },
-    { "action": "shell", "resource": "*bundle exec rubocop * -a*", "effect": "ask" },
-    { "action": "shell", "resource": "*bundle exec rubocop -A*", "effect": "ask" },
-    { "action": "shell", "resource": "*bundle exec rubocop * -A*", "effect": "ask" },
-    { "action": "shell", "resource": "*bundle exec rubocop -x*", "effect": "ask" },
-    { "action": "shell", "resource": "*bundle exec rubocop * -x*", "effect": "ask" },
     { "action": "execute", "resource": "*", "effect": "allow" },
     { "action": "external_directory", "resource": "~/.agents/docs/*", "effect": "allow" },
     { "action": "external_directory", "resource": "/tmp", "effect": "allow" },
@@ -908,7 +747,85 @@
     { "action": "external_directory", "resource": "/private/tmp", "effect": "allow" },
     { "action": "glob", "resource": "*", "effect": "allow" },
     { "action": "grep", "resource": "*", "effect": "allow" },
+    { "action": "lazy-mcp_describe_commands", "resource": "*", "effect": "allow" },
+    // The lazy-mcp-permissions plugin matches these rules against server/command.
+    { "action": "lazy-mcp_invoke_command", "resource": "context7/*", "effect": "allow" },
+    { "action": "lazy-mcp_invoke_command", "resource": "grep_app/searchGitHub", "effect": "allow" },
+    { "action": "lazy-mcp_invoke_command", "resource": "memos/*_get_*", "effect": "allow" },
+    { "action": "lazy-mcp_invoke_command", "resource": "memos/*_list_*", "effect": "allow" },
+    { "action": "lazy-mcp_list_commands", "resource": "*", "effect": "allow" },
+    { "action": "lazy-mcp_list_servers", "resource": "*", "effect": "allow" },
+    { "action": "list", "resource": "*", "effect": "allow" },
+    { "action": "question", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "*", "effect": "allow" },
+    { "action": "subagent", "resource": "general", "effect": "allow" },
+    { "action": "subagent", "resource": "explore", "effect": "allow" },
+    { "action": "todoread", "resource": "*", "effect": "allow" },
+    { "action": "todowrite", "resource": "*", "effect": "allow" },
+
+{% if yadm.class == "NAS" %}
+    // NAS rules. Secret paths override the sample-file exceptions above.
+    { "action": "read", "resource": "/share/Container/secrets/**", "effect": "deny" },
+    { "action": "read", "resource": "/share/CACHEDEV1_DATA/Container/secrets/**", "effect": "deny" },
+    { "action": "read", "resource": "/share/Container/.secrets/**", "effect": "deny" },
+    { "action": "read", "resource": "/share/CACHEDEV1_DATA/Container/.secrets/**", "effect": "deny" },
+    { "action": "shell", "resource": "hass-cli raw post /api/services/rest/reload --json '{}'", "effect": "allow" },
+{% endif %}
+
 {% if yadm.class == "Work" %}
+    // Work rules. Keep glab API prompts after the broad glab API grant.
+    { "action": "shell", "resource": "bundle exec danger *", "effect": "allow" },
+    { "action": "shell", "resource": "bundle exec rake -T", "effect": "allow" },
+    { "action": "shell", "resource": "bundle exec bin/*", "effect": "allow" },
+    { "action": "shell", "resource": "RAILS_ENV=test bundle exec rspec*", "effect": "allow" },
+    { "action": "shell", "resource": "RAILS_ENV=test bundle exec rubocop*", "effect": "allow" },
+    { "action": "shell", "resource": "bundle install*", "effect": "allow" },
+    { "action": "shell", "resource": "bundle show *", "effect": "allow" },
+    { "action": "shell", "resource": "caproni helmctl get *", "effect": "allow" },
+    { "action": "shell", "resource": "clickhouse client --port 9001 --query *", "effect": "allow" },
+    { "action": "shell", "resource": "gdk config get *", "effect": "allow" },
+    { "action": "shell", "resource": "gdk doctor*", "effect": "allow" },
+    { "action": "shell", "resource": "gdk psql*", "effect": "allow" },
+    { "action": "shell", "resource": "gdk status*", "effect": "allow" },
+    { "action": "shell", "resource": "gdk version*", "effect": "allow" },
+    { "action": "shell", "resource": ".opencode/skills/clickhouse/scripts/gdk-clickhouse *", "effect": "allow" },
+    { "action": "shell", "resource": ".opencode/skills/issue-state/scripts/start-issue.sh *", "effect": "allow" },
+    { "action": "shell", "resource": ".opencode/skills/issue-state/scripts/set-issue-status.sh *", "effect": "allow" },
+    { "action": "shell", "resource": ".opencode/skills/issue-state/scripts/sync-issue-state.sh *", "effect": "allow" },
+    { "action": "shell", "resource": ".opencode/skills/gitlab-worktree/scripts/gitlab-worktree-idle*", "effect": "allow" },
+    { "action": "shell", "resource": ".opencode/skills/gitlab-worktree/scripts/gitlab-worktree-setup*", "effect": "allow" },
+    { "action": "shell", "resource": "CLICKHOUSE_USER=* .opencode/skills/clickhouse/scripts/gdk-clickhouse *", "effect": "allow" },
+    { "action": "shell", "resource": "CLICKHOUSE_GDK_GITLAB_USER_PASSWORD=* .opencode/skills/clickhouse/scripts/gdk-clickhouse *", "effect": "allow" },
+    { "action": "shell", "resource": "CLICKHOUSE_USER=* CLICKHOUSE_GDK_GITLAB_USER_PASSWORD=* .opencode/skills/clickhouse/scripts/gdk-clickhouse *", "effect": "allow" },
+    { "action": "shell", "resource": "scripts/lint-ai-principles-manifest.sh", "effect": "allow" },
+    { "action": "shell", "resource": "scripts/lint-duo-review-instructions.sh", "effect": "allow" },
+    { "action": "shell", "resource": "glab issue list *", "effect": "allow" },
+    { "action": "shell", "resource": "glab issue view *", "effect": "allow" },
+    { "action": "shell", "resource": "glab auth status*", "effect": "allow" },
+    { "action": "shell", "resource": "glab api *", "effect": "allow" },
+    // Explicit mutation flags still require approval after the broad API allow.
+    { "action": "shell", "resource": "glab api *--method*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api *--form*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api *--field*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api *--raw-field*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api *--input*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api *-X *", "effect": "ask" },
+    { "action": "shell", "resource": "glab api *-f *", "effect": "ask" },
+    { "action": "shell", "resource": "glab api *-F *", "effect": "ask" },
+    { "action": "shell", "resource": "glab mr create *", "effect": "allow" },
+    { "action": "shell", "resource": "glab mr diff *", "effect": "allow" },
+    { "action": "shell", "resource": "glab mr list *", "effect": "allow" },
+    { "action": "shell", "resource": "glab mr note list *", "effect": "allow" },
+    { "action": "shell", "resource": "glab mr view *", "effect": "allow" },
+    { "action": "shell", "resource": "glab skills get glab", "effect": "allow" },
+    { "action": "shell", "resource": "mise x clickhouse *", "effect": "allow" },
+    { "action": "shell", "resource": "pinchtab *", "effect": "allow" },
+    { "action": "shell", "resource": "redis-cli ping*", "effect": "allow" },
+    { "action": "shell", "resource": "run-in-tmux-pane bundle exec rspec*", "effect": "allow" },
+    { "action": "shell", "resource": "run-in-tmux-pane fgdku*", "effect": "allow" },
+    { "action": "shell", "resource": "run-in-tmux-pane test_mr*", "effect": "allow" },
+    { "action": "shell", "resource": "*/.agents/skills.work/*/scripts/*", "effect": "allow" },
+    { "action": "shell", "resource": "uv sync *", "effect": "allow" },
     // Denied: use Glean MCP instead (faster, more comprehensive, indexes more sources)
     { "action": "gitlab_documentation_search", "resource": "*", "effect": "deny" },
     { "action": "knowledge-graph_get_references", "resource": "*", "effect": "allow" },
@@ -916,17 +833,6 @@
     { "action": "knowledge-graph_read_definitions", "resource": "*", "effect": "allow" },
     { "action": "knowledge-graph_repo_map", "resource": "*", "effect": "allow" },
     { "action": "knowledge-graph_search_codebase_definitions", "resource": "*", "effect": "allow" },
-{% endif %}
-    { "action": "lazy-mcp_describe_commands", "resource": "*", "effect": "allow" },
-    // lazy-mcp downstream calls. OpenCode itself only sees resource `*`; the
-    // lazy-mcp-permissions plugin re-evaluates these rules against `server/command`.
-    // Web search tools keep asking, matching the native websearch and webfetch rules.
-    { "action": "lazy-mcp_invoke_command", "resource": "*", "effect": "ask" },
-    { "action": "lazy-mcp_invoke_command", "resource": "context7/*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "grep_app/searchGitHub", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "memos/*_get_*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "memos/*_list_*", "effect": "allow" },
-{% if yadm.class == "Work" %}
     { "action": "lazy-mcp_invoke_command", "resource": "clickhouse/list_*", "effect": "allow" },
     { "action": "lazy-mcp_invoke_command", "resource": "clickhouse/run_query", "effect": "allow" },
     { "action": "lazy-mcp_invoke_command", "resource": "esquery*/count", "effect": "allow" },
@@ -983,15 +889,6 @@
     { "action": "lazy-mcp_invoke_command", "resource": "pinchtab/pinchtab_screenshot", "effect": "allow" },
     { "action": "lazy-mcp_invoke_command", "resource": "pinchtab/pinchtab_snapshot", "effect": "allow" },
     { "action": "lazy-mcp_invoke_command", "resource": "pinchtab/pinchtab_wait", "effect": "allow" },
-{% endif %}
-    { "action": "lazy-mcp_list_commands", "resource": "*", "effect": "allow" },
-    { "action": "lazy-mcp_list_servers", "resource": "*", "effect": "allow" },
-    { "action": "list", "resource": "*", "effect": "allow" },
-    { "action": "question", "resource": "*", "effect": "allow" },
-    { "action": "skill", "resource": "*", "effect": "allow" },
-    { "action": "subagent", "resource": "general", "effect": "allow" },
-    { "action": "subagent", "resource": "explore", "effect": "allow" },
-{% if yadm.class == "Work" %}
     { "action": "subagent", "resource": "security-reviewer", "effect": "allow" },
     { "action": "subagent", "resource": "database-reviewer", "effect": "allow" },
     { "action": "subagent", "resource": "clickhouse-reviewer", "effect": "allow" },
@@ -1006,9 +903,87 @@
     { "action": "subagent", "resource": "workers-reviewer", "effect": "allow" },
     { "action": "subagent", "resource": "feature-flags-reviewer", "effect": "allow" },
 {% endif %}
-    { "action": "todoread", "resource": "*", "effect": "allow" },
-    { "action": "todowrite", "resource": "*", "effect": "allow" },
-    { "action": "webfetch", "resource": "*", "effect": "ask" },
-    { "action": "websearch", "resource": "*", "effect": "ask" }
+
+    // Prompt overrides. Keep explicit GET exceptions after their API prompt rules.
+    { "action": "read", "resource": "~/.config/opencode/*", "effect": "ask" },
+    { "action": "shell", "resource": "curl *-d*", "effect": "ask" },
+    { "action": "shell", "resource": "curl *--data*", "effect": "ask" },
+    { "action": "shell", "resource": "curl *-F *", "effect": "ask" },
+    { "action": "shell", "resource": "curl *--form*", "effect": "ask" },
+    { "action": "shell", "resource": "curl *-T *", "effect": "ask" },
+    { "action": "shell", "resource": "curl *--upload-file*", "effect": "ask" },
+    { "action": "shell", "resource": "curl *--json*", "effect": "ask" },
+    { "action": "shell", "resource": "curl *-X*", "effect": "ask" },
+    { "action": "shell", "resource": "curl *--request*", "effect": "ask" },
+    { "action": "shell", "resource": "curl *-X GET*", "effect": "allow" },
+    { "action": "shell", "resource": "curl *-XGET*", "effect": "allow" },
+    { "action": "shell", "resource": "curl *--request GET*", "effect": "allow" },
+    { "action": "shell", "resource": "curl *--request=GET*", "effect": "allow" },
+    { "action": "shell", "resource": "gh api *--field*", "effect": "ask" },
+    { "action": "shell", "resource": "gh api *--input*", "effect": "ask" },
+    { "action": "shell", "resource": "gh api *--method*", "effect": "ask" },
+    { "action": "shell", "resource": "gh api *--raw-field*", "effect": "ask" },
+    { "action": "shell", "resource": "gh api *-F *", "effect": "ask" },
+    { "action": "shell", "resource": "gh api *-X *", "effect": "ask" },
+    { "action": "shell", "resource": "gh api *-f *", "effect": "ask" },
+    { "action": "shell", "resource": "gh api *-X GET *", "effect": "allow" },
+    { "action": "shell", "resource": "git commit *--amend*", "effect": "ask" },
+    { "action": "shell", "resource": "wget *--post-data*", "effect": "ask" },
+    { "action": "shell", "resource": "wget *--post-file*", "effect": "ask" },
+    { "action": "shell", "resource": "wget *--body-data*", "effect": "ask" },
+    { "action": "shell", "resource": "wget *--body-file*", "effect": "ask" },
+    { "action": "shell", "resource": "wget *--method*", "effect": "ask" },
+    { "action": "shell", "resource": "wget *--method GET*", "effect": "allow" },
+    { "action": "shell", "resource": "wget *--method=GET*", "effect": "allow" },
+    { "action": "shell", "resource": "yadm commit *--amend*", "effect": "ask" },
+    { "action": "shell", "resource": "markdownlint *--fix*", "effect": "ask" },
+    { "action": "shell", "resource": "markdownlint -f*", "effect": "ask" },
+    { "action": "shell", "resource": "markdownlint * -f*", "effect": "ask" },
+    { "action": "shell", "resource": "markdownlint-cli2 *--fix*", "effect": "ask" },
+    { "action": "shell", "resource": "npx markdownlint *--fix*", "effect": "ask" },
+    { "action": "shell", "resource": "npx markdownlint -f*", "effect": "ask" },
+    { "action": "shell", "resource": "npx markdownlint * -f*", "effect": "ask" },
+    { "action": "shell", "resource": "npx markdownlint-cli2 *--fix*", "effect": "ask" },
+    { "action": "shell", "resource": "uv run markdownlint-cli2 *--fix*", "effect": "ask" },
+    { "action": "shell", "resource": "prettier *--write*", "effect": "ask" },
+    { "action": "shell", "resource": "prettier -w*", "effect": "ask" },
+    { "action": "shell", "resource": "prettier * -w*", "effect": "ask" },
+    { "action": "shell", "resource": "npx prettier *--write*", "effect": "ask" },
+    { "action": "shell", "resource": "npx prettier -w*", "effect": "ask" },
+    { "action": "shell", "resource": "npx prettier * -w*", "effect": "ask" },
+    { "action": "shell", "resource": "shfmt *--write*", "effect": "ask" },
+    { "action": "shell", "resource": "shfmt -w*", "effect": "ask" },
+    { "action": "shell", "resource": "shfmt * -w*", "effect": "ask" },
+    { "action": "shell", "resource": "golangci-lint run*--fix*", "effect": "ask" },
+    // RuboCop autocorrect (-a, -A, -x, --autocorrect*, --auto-correct*, --fix-layout) and
+    // --auto-gen-config, which writes .rubocop_todo.yml.
+    { "action": "shell", "resource": "*bundle exec rubocop*--auto*", "effect": "ask" },
+    { "action": "shell", "resource": "*bundle exec rubocop*--fix-layout*", "effect": "ask" },
+    { "action": "shell", "resource": "*bundle exec rubocop -a*", "effect": "ask" },
+    { "action": "shell", "resource": "*bundle exec rubocop * -a*", "effect": "ask" },
+    { "action": "shell", "resource": "*bundle exec rubocop -A*", "effect": "ask" },
+    { "action": "shell", "resource": "*bundle exec rubocop * -A*", "effect": "ask" },
+    { "action": "shell", "resource": "*bundle exec rubocop -x*", "effect": "ask" },
+    { "action": "shell", "resource": "*bundle exec rubocop * -x*", "effect": "ask" },
+
+    // Final shared denies. Keep protected paths and commands after grants and prompts.
+    { "action": "read", "resource": "~/.aws/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.garminconnect/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.garminconnect_base64", "effect": "deny" },
+    { "action": "read", "resource": "~/.gnupg/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.netrc", "effect": "deny" },
+    { "action": "read", "resource": "~/.ssh/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.aws/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.config/opencode/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.config/yadm/scripts/validators/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.garminconnect/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.garminconnect_base64", "effect": "deny" },
+    { "action": "edit", "resource": "~/.gnupg/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.netrc", "effect": "deny" },
+    { "action": "edit", "resource": "~/.ssh/*", "effect": "deny" },
+    { "action": "shell", "resource": "man *", "effect": "deny" }, // Context7 should be used instead
+    { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
+    { "action": "shell", "resource": "yadm apply*", "effect": "deny" },
+    { "action": "shell", "resource": "*yadm apply*", "effect": "deny" },
   ]
 }

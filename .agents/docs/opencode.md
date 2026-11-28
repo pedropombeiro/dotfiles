@@ -41,10 +41,10 @@ call actually prompted. A tool name without its own rule does not prove a prompt
 - `~/.config/opencode/plugins/lazy-mcp-permissions.js` adds per-command checks for
   `lazy-mcp` calls. It re-evaluates the agent's `lazy-mcp_invoke_command` rules
   against the resource `server/command`, so allow a read-only command in
-  `opencode.json` with a rule such as `"resource": "gitlab/get_*"`, placed after
-  the `"resource": "*"` ask rule. Put shared rules outside the template's Work
-  conditionals. **Allow always** saves an approval for the whole wrapper, which
-  the plugin ignores, so per-command approvals belong in `opencode.json`.
+  `opencode.json` with a rule such as `"resource": "gitlab/get_*"`, placed in
+  the shared grants section or in the Work block for Work-only commands.
+  **Allow always** saves an approval for the whole wrapper. The plugin ignores
+  that approval, so per-command approvals belong in `opencode.json`.
 - Saved **Allow always** approvals live in the `permission` table of
   `~/.local/share/opencode/opencode.db` and apply on top of the config.
 - Session history stores calls in `session_message` (V2) and `part` (legacy). The
@@ -499,8 +499,14 @@ single tool result from pushing the conversation past the ceiling.
 ## Managed server configuration
 
 Edit `~/.config/opencode/opencode.json##template`, then run `yadm alt` to render
-`opencode.json`. Work conditionals preserve its providers, automation, permissions,
-and metrics-only telemetry. Keep shared settings outside those conditionals.
+`opencode.json`. Keep shared settings outside the class conditionals.
+
+Within `permissions`, the last matching rule wins. Put defaults first, then
+shared grants and the NAS and Work blocks. Keep prompt overrides after the
+grants they qualify, and keep each explicit GET exception after its API prompt
+rules. Shared protected-path and command denies come last. NAS secret-path
+denies follow the `.env` sample-file exceptions so those exceptions cannot
+allow reads under NAS secret directories.
 The rendered file is untracked and must not be staged.
 
 OpenCode 2.3.0 writes server config when `opencode mcp add --global` adds a server

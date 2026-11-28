@@ -483,8 +483,9 @@ The proxy has its own tests:
 mise exec -- node --test ~/.config/yadm/scripts/opencode-go-cost-proxy.test.mjs
 ```
 
-The `session-metrics` plugin shows the Go allowance for Go sessions, and warns
-when the proxy doesn't answer. See
+The `session-metrics` plugin shows the Go allowance for Go sessions, warns when
+the proxy doesn't answer, and links to the Console page that shows the credit
+balance. See
 [its README](../../.config/opencode/local-plugins/tui/session-metrics/README.md).
 
 ### Context budget

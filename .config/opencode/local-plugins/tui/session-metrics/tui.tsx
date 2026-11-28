@@ -6,7 +6,7 @@ import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, 
 import { history } from "./src/history"
 import { aggregate, descendants, measure, type Message } from "./src/metrics"
 import { CACHE_NOTE, duration, fit, join, percent, segments, TIMING_NOTE, type Indicator, type SegmentTone } from "./src/format"
-import { ALLOWANCE_NOTE, allowanceText, compactAllowanceText, fetchLimits, metersByUrgency, nearestCap, probeProxy, resetText, severity, type Limits, type Severity, type UsageStatus } from "./src/usage"
+import { ALLOWANCE_NOTE, allowanceText, billingURL, compactAllowanceText, fetchLimits, metersByUrgency, nearestCap, openURL, probeProxy, resetText, severity, type Limits, type Severity, type UsageStatus } from "./src/usage"
 
 export default Plugin.define({
   id: "pedropombeiro.session-metrics",
@@ -320,6 +320,7 @@ export default Plugin.define({
       const data = createMemo(() => limits()?.go)
       const up = createMemo(() => proxyUp())
       const link = createMemo(() => limits()?.workspace.usageURL)
+      const billing = createMemo(() => billingURL(link() ?? ""))
       const price = createMemo(() => context.data.session.cost(props.sessionID))
       const status = createMemo(() => usageStatus())
       const fallback = createMemo(() => {
@@ -327,6 +328,12 @@ export default Plugin.define({
         if (status() === "empty") return "This workspace reports no Go allowance"
         return "Loading…"
       })
+      // Opens the link in the desktop browser, or says where to find it when
+      // there is no browser to send it to.
+      const follow = (url: string | undefined) => {
+        if (!url) return
+        if (!openURL(url)) context.ui.toast.show({ variant: "info", title: "Open in your browser", message: url })
+      }
       return <box padding={1} height={Math.max(8, Math.min(24, context.renderer.height - 6))} gap={1}>
         <text fg={context.theme.text.base}><b>Go allowance</b><span style={{ fg: context.theme.text.muted }}> · workspace-wide</span></text>
         <scrollbox flexGrow={1} minHeight={0} scrollX={false}>
@@ -340,7 +347,8 @@ export default Plugin.define({
                   <text fg={context.theme.text.muted}>{title} <span style={{ fg: tone(severity(meter)) }}><b>{percent(meter.percent)}</b></span> · {resetText(meter, now())}</text>
                 )}</For>
                 <text fg={context.theme.text.muted}>Session list price <span style={{ fg: context.theme.text.base }}><b>${price().toFixed(4)}</b></span></text>
-                <Show when={link()}>{(value) => <text fg={context.theme.text.muted}>Usage <span style={{ fg: context.theme.text.base }}><b>{value()}</b></span></text>}</Show>
+                <Show when={link()}>{(value) => <text fg={context.theme.text.muted} onMouseUp={() => follow(value())}>Usage <span style={{ fg: context.theme.markdown.link }}><b>{value()}</b></span></text>}</Show>
+                <Show when={billing()}>{(value) => <text fg={context.theme.text.muted} onMouseUp={() => follow(value())}>Billing <span style={{ fg: context.theme.markdown.link }}><b>{value()}</b></span></text>}</Show>
               </box>
             )}</Show>
             <text fg={context.theme.text.muted}><b>How to read this</b>{"\n"}{ALLOWANCE_NOTE}</text>

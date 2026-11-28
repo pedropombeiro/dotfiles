@@ -171,6 +171,7 @@ function goContext(providerID: string, probe: () => Promise<Response>, meters = 
   const claims: SlotClaim[] = []
   const dialogs: (() => unknown)[] = []
   const calls: unknown[] = []
+  const toasts: { title?: string; message: string }[] = []
   const session = { id: "ses_go", time: { created: 0 }, model: { id: "minimax-m3.1-flash", providerID } }
   const records = [
     { id: "msg_assistant", type: "assistant", time: { created: 100, streamed: 1100, completed: 1100 }, model: session.model, content: [], tokens: { input: 100, cache: { read: 900, write: 0 } } },
@@ -178,7 +179,7 @@ function goContext(providerID: string, probe: () => Promise<Response>, meters = 
   const color = RGBA.fromInts(200, 200, 200)
   const context = {
     options: {}, location: options.location ? { directory: options.location } : undefined,
-    theme: { text: { base: color, muted: color, feedback: { warning: { base: color }, error: { base: color } }, action: { primary: { focused: color } } }, background: { action: { primary: { focused: color } } } },
+    theme: { text: { base: color, muted: color, feedback: { warning: { base: color }, error: { base: color } }, action: { primary: { focused: color } } }, background: { action: { primary: { focused: color } } }, markdown: { link: color } },
     client: {
       session: { get: async () => session, list: async () => ({ data: [], cursor: {} }) },
       message: { list: async () => ({ data: records, cursor: {} }) },
@@ -189,7 +190,7 @@ function goContext(providerID: string, probe: () => Promise<Response>, meters = 
             if (options.fail) throw new Error("the server is unreachable")
             return {
               data: {
-                workspace: { id: "ws_1", usageURL: "https://opencode.ai/console/usage" },
+                workspace: { id: "ws_1", usageURL: "https://opencode.ai/console/ws_1/activity/overview" },
                 go: {
                   rolling: { percent: meters.rolling, limited: false, resetsAt: Date.now() + 1_800_000 },
                   weekly: { percent: meters.weekly, limited: false, resetsAt: Date.now() + 604_800_000 },
@@ -211,12 +212,13 @@ function goContext(providerID: string, probe: () => Promise<Response>, meters = 
       slot: (claim: SlotClaim) => { claims.push(claim); return () => {} },
       panel: { open: () => true },
       dialog: { set: () => {}, show: (render: () => unknown) => { dialogs.push(render) } },
+      toast: { show: (input: { title?: string; message: string }) => toasts.push(input) },
     },
     renderer: { height: 30 },
   } as unknown as Context
   const original = globalThis.fetch
   globalThis.fetch = probe as unknown as typeof fetch
-  return { claims, context, session, original, dialogs, calls }
+  return { claims, context, session, original, dialogs, calls, toasts }
 }
 
 test("the Go allowance leads the sidebar and the footer for Go sessions", async () => {
@@ -318,6 +320,17 @@ test("the allowance panel leads with the window nearest its cap", async () => {
     expect(frame.indexOf("Weekly 91%")).toBeLessThan(frame.indexOf("Monthly 30%"))
     expect(frame.indexOf("Monthly 30%")).toBeLessThan(frame.indexOf("Rolling 5 hours 12%"))
     expect(frame).toContain("7.0d")
+    expect(frame).toContain("Usage https://opencode.ai/console/ws_1/activity/overview")
+    expect(frame).toContain("Billing https://opencode.ai/console/ws_1/go")
+    // Clicking the Billing row hands the URL to the platform opener.
+    const spawns: string[][] = []
+    const spawn = Bun.spawn
+    Bun.spawn = ((cmd: string[]) => { spawns.push(cmd.map(String)); return undefined as never }) as typeof Bun.spawn
+    const billingLine = frame.split("\n").findIndex((line) => line.includes("Billing https"))
+    await detail.mockMouse.click(1, billingLine)
+    await Bun.sleep(10)
+    Bun.spawn = spawn
+    expect(spawns).toEqual([["open", "https://opencode.ai/console/ws_1/go"]])
     detail.renderer.destroy()
   } finally {
     cleanup()

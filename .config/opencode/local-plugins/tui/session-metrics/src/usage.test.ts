@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { allowanceText, compactAllowanceText, fetchLimits, metersByUrgency, nearestCap, parseLimits, probeProxy, resetText, severity } from "./usage"
+import { allowanceText, billingURL, compactAllowanceText, fetchLimits, metersByUrgency, nearestCap, openURL, parseLimits, probeProxy, resetText, severity } from "./usage"
 
 const meter = (percent: number, limited = false, resetsAt = 0) => ({ percent, limited, resetsAt })
 
@@ -87,6 +87,26 @@ test("the client operation supplies the limits", async () => {
 
 test("a server without the operation reports nothing", async () => {
   expect(await fetchLimits({})).toBeUndefined()
+})
+
+test("the billing link replaces the activity path", () => {
+  expect(billingURL("https://opencode.ai/console/org_1/activity/overview")).toBe("https://opencode.ai/console/org_1/go")
+  expect(billingURL("https://opencode.ai/console/usage")).toBe("")
+  expect(billingURL("")).toBe("")
+})
+
+test("openURL hands the URL to the platform opener", () => {
+  const calls: string[][] = []
+  const spawn = Bun.spawn
+  Bun.spawn = ((cmd: string[]) => { calls.push(cmd.map(String)); return undefined as never }) as typeof Bun.spawn
+  try {
+    expect(openURL("https://opencode.ai/console/org_1/go")).toBe(true)
+    expect(openURL("https://opencode.ai/console/org_1/activity/overview", () => { throw new Error("refused") })).toBe(false)
+    expect(openURL("")).toBe(false)
+  } finally {
+    Bun.spawn = spawn
+  }
+  expect(calls).toEqual([["open", "https://opencode.ai/console/org_1/go"]])
 })
 
 test("the proxy probe follows the health endpoint", async () => {

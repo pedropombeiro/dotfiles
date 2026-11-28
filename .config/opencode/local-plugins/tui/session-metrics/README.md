@@ -7,8 +7,9 @@ stay in the sidebar and the details panel. The native context/cost and forge
 indicators take priority.
 
 For sessions that run on the OpenCode Go subscription, the plugin also shows the
-Go allowance, in the sidebar and in the footer, and warns when the local cost
-proxy is down.
+Go allowance, in the sidebar and in the footer, warns when the local cost proxy
+is down, and links to the Console page that shows the workspace's credit
+balance.
 
 ## Commands
 
@@ -26,7 +27,7 @@ Each indicator opens its own detail:
 | Compactions (sidebar) | The compaction history, where you pick a summary to read |
 | Cache (sidebar) | Cache reuse, read and write tokens, and input coverage, with a line per session |
 | Active, Model, tools (sidebar), `active` (footer) | Timing for the session and its descendants, with a line per session |
-| Go allowance (sidebar), `Go 62% → 1.1h` (footer) | The Go allowance meters, their reset times, the session list price, and the console usage link |
+| Go allowance (sidebar), `Go 62% → 1.1h` (footer) | The Go allowance meters, their reset times, the session list price, and the clickable console usage and billing links |
 
 Every dialog has a Close button. Escape closes it too, and Enter activates the button.
 The session title and `/session-metrics` open the full panel.
@@ -96,7 +97,11 @@ refreshes it every 60 seconds and when the session model changes, and coalesces
 overlapping requests so that mounting several views doesn't multiply them.
 
 The dollar figure in the details is the list price of the session's requests.
-The subscription covers them, so it is a burn rate rather than a bill.
+The subscription covers them, so it is a burn rate rather than a bill. Once a
+window is exhausted, Go bills the workspace's Console credits instead, and no
+API publishes what those credits paid or what balance is left. The `Usage` and
+`Billing` rows open in the desktop browser on click; where there is no browser
+to send them to, such as a TUI over SSH, a toast names the URL instead.
 
 The Go provider only answers while the local cost proxy runs. The plugin probes
 the proxy's health endpoint for Go sessions and shows `Go proxy down` when it

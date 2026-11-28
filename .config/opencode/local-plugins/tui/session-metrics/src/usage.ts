@@ -35,7 +35,7 @@ export const METER_ROWS: readonly (readonly [MeterKey, string])[] = [
 ]
 
 export const ALLOWANCE_NOTE =
-  "The allowance is the share of the Go subscription that the workspace has used. The dollar figure is the list price of the session's requests, which the subscription covers, so it is a burn rate rather than a bill."
+  "The allowance is the share of the Go subscription that the workspace has used. The dollar figure is the list price of the session's requests, which the subscription covers, so it is a burn rate rather than a bill. Once a window is exhausted, Go falls back to the workspace's Console credits, whose balance no API publishes: the Billing link opens the Console page that shows it."
 
 export const PROXY_URL = "http://127.0.0.1:47990"
 
@@ -116,6 +116,30 @@ export async function probeProxy(signal?: AbortSignal, timeoutMs = PROXY_TIMEOUT
   try {
     const response = await fetch(`${PROXY_URL}/healthz`, { signal: withTimeout(signal, timeoutMs) })
     return response.ok
+  } catch {
+    return false
+  }
+}
+
+// The Console's Go page, derived from the usage link. The Go usage endpoint
+// publishes no credit balance, and the Console's /billing path redirects to
+// the org settings, so the Go page is the only place to read what the credits
+// paid and what is left.
+export function billingURL(usageURL: string): string {
+  return usageURL.endsWith("/activity/overview") ? `${usageURL.slice(0, -"/activity/overview".length)}/go` : ""
+}
+
+type Spawn = (cmd: string[], options?: { stdout?: "ignore"; stderr?: "ignore" }) => unknown
+
+// Opens a URL in the desktop browser, with the platform's opener. False means
+// there was no browser to send it to (a TUI over SSH) or the spawn failed, so
+// the caller can surface the URL another way, such as a toast.
+export function openURL(url: string, spawn: Spawn = (cmd, options) => Bun.spawn(cmd, options)): boolean {
+  const open = process.platform === "darwin" ? "open" : process.platform === "linux" ? "xdg-open" : undefined
+  if (!url || !open) return false
+  try {
+    spawn([open, url], { stdout: "ignore", stderr: "ignore" })
+    return true
   } catch {
     return false
   }

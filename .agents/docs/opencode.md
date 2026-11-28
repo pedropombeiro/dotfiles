@@ -445,10 +445,16 @@ A local proxy closes the gap:
 - On macOS, `~/.config/yadm/scripts/run-opencode-go-cost-proxy.sh` starts the
   proxy through the `bootstrap.macos.launchd.agents.opencode-go-cost-proxy`
   LaunchAgent. The log is in `$XDG_STATE_HOME/opencode-go-cost-proxy/proxy.log`.
+  The agent runs after a script change needs a manual restart, because apply
+  reloads the plist without restarting a running agent:
+  `launchctl kickstart -k gui/$(id -u)/dev.mise.opencode-go-cost-proxy`. mise
+  names the label `dev.mise.<agent>`, not the bare agent name.
 - On the NAS, the `opencode-go-cost-proxy` Compose stack runs the same script
   from the NAS's YADM checkout and publishes it on the NAS loopback, where the
   host OpenCode service reaches it. A `yadm pull` on the NAS updates the
-  script, but the running container keeps the old one until it restarts.
+  script, but the running container keeps the old one until
+  `mise run compose:recreate -- opencode-go-cost-proxy` runs from
+  `/share/Container/compose/opencode-go-cost-proxy/`.
 
 Removing the `baseURL` override restores direct access to OpenCode Go. The
 override puts the proxy on the path to the provider, so OpenCode has no other

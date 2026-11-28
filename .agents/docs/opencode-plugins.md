@@ -1,0 +1,188 @@
+# OpenCode Plugins
+
+Authoring, loading, and version-pinning OpenCode plugins. For core policies,
+see [OpenCode Policies](opencode.md).
+
+## Plan and prose review
+
+On macOS, the Plannotator plugin uses `user-managed` mode to retain `submit_plan`
+without injecting its planning prompts or changing agent permissions. From the
+built-in `plan` agent, submit completed implementation plans with `submit_plan`.
+Always ask clarifications, preferences, and choices through the native `question`
+tool first, preserving Home Assistant notifications. Do not substitute Plannotator
+question blocks, Inbox questions, or review gates for native questions. The
+upstream planning prompt includes question-block guidance, so keep prompt
+injection disabled even though it also mentions the native question tool.
+The plugin registers
+`/plannotator-review`, `/plannotator-annotate`, and `/plannotator-last` natively,
+so no installer-managed command files or hooks are needed. Use code review
+manually when requested, rather than adding another automatic approval step.
+The standalone CLI is mise-managed from GitHub releases.
+
+Use `plannotator annotate` (or `/plannotator-annotate`) for substantial prose
+drafts requiring approval, including MR descriptions, proposals, documentation,
+and proposed agent instructions. Keep short approvals and informational answers
+in chat. Plan approval permits the agreed implementation, and neither plan nor
+draft approval authorizes commits, pushes, or external posting. Closing a review
+without approval does not authorize implementation.
+
+OpenCode 2 splits plugins by where they run:
+
+- Server plugins go in `plugins` in `opencode.json`. They run in the background service,
+  which may not share the terminal's environment.
+- Terminal (CLI) plugins go in `plugins` in `cli.base.json` (see
+  [Terminal config](opencode.md#terminal-config)). Anything that talks to the terminal or tmux
+  (`opencode-terminal-progress`, `opencode-tmux-indicator`) belongs here.
+- Local plugins are files in `~/.config/opencode/plugins/` that default-export
+  `{ id, setup(ctx) }`. The shell tool is named `shell`, and file tools take `path`.
+  Tool hooks also fire for tools called through Code Mode (`execute`), with the inner
+  tool's name.
+
+## Explicitly loaded plugin directories
+
+OpenCode discovers every plugin under `~/.config/opencode/plugins/` and can't pass it
+options. A plugin directory that needs options, or that a config alternate should load
+only on some machines, lives in `~/.config/opencode/local-plugins/` instead. That folder
+is outside the discovery paths, so a plugin there loads only through a path entry:
+
+- `local-plugins/server/<name>/`: listed in `plugins` in `opencode.json` as
+  `./local-plugins/server/<name>`. Its `index.ts` runs in the background service, and an
+  optional `tui.tsx` loads in the CLI automatically.
+- `local-plugins/tui/<name>/`: listed in `plugins` in `cli.base.json` as
+  `./local-plugins/tui/<name>`. It has only `tui.tsx`, which runs in the CLI.
+
+OpenCode resolves these relative paths against `~/.config/opencode/`. Local `.tsx`
+plugins can import `solid-js`, `@opentui/solid`, and `@opencode/plugin/tui` without a
+`package.json`; OpenCode provides them at runtime. Run a local plugin's tests with
+`mise exec bun -- bun test` from its directory.
+
+Each local plugin documents its behavior, options, and tests in its own README:
+
+- [`session-metrics`](../../.config/opencode/local-plugins/tui/session-metrics/README.md):
+  shows compactions, reported cache reuse, and recorded session/descendant timing in
+  the sidebar, with a timing-only footer fallback and a details panel.
+- [`permission-mode`](../../.config/opencode/local-plugins/tui/permission-mode/README.md):
+  toggles the global permission preference with Shift+Tab.
+- [`last-session-tab`](../../.config/opencode/local-plugins/tui/last-session-tab/README.md):
+  switches to the previously active session tab with `` <leader>` `` (configurable via
+  `options.bind`).
+- [`queue-command`](../../.config/opencode/local-plugins/tui/queue-command/README.md):
+  adds `/queue <message>`, which queues a message for the current session instead of
+  sending it right away.
+- [`temp-file-tail`](../../.config/opencode/local-plugins/tui/temp-file-tail/README.md):
+  toggles a bottom tmux pane with `<leader>o` while keeping focus in OpenCode.
+  It prefers files under `$TMPDIR` written by the active session or its
+  descendants, with a global fallback restricted to `$TMPDIR/opencode`.
+- [`otel-status`](../../.config/opencode/local-plugins/server/otel-status/README.md):
+  shows in the CLI footer whether the collector accepts OTLP requests.
+- [`forge-session-title`](../../.config/opencode/local-plugins/server/forge-session-title/README.md):
+  names sessions after the GitHub PR or GitLab MR (`@<author> - Review <topic>`)
+  or issue, work item, or epic they work on, supporting full URLs and shorthand
+  references (`!123`, `#123`).
+- [`confidential-guard`](../../.config/opencode/local-plugins/server/confidential-guard/README.md):
+  loaded on Work machines to detect confidential GitLab items, security repos,
+  and RED production tools, withholding confidential output from upstream models
+  and automatically switching and locking the session (and its subagents and
+  Forgekeeper linked sessions) to GitLab Duo.
+
+## Vent routing
+
+[`opencode-vent`](https://github.com/pedropombeiro/opencode-plugins/tree/main/packages/vent)
+provides the `vent` tool and the `resolve-vent` skill. For GDK or GitLab
+monorepo friction, omit `destination`. The Work config enforces
+the confidential GitLab route by checkout path or fetch remote. Get explicit
+user approval before creating or updating a GitLab issue.
+
+For personal or dotfiles friction, use the private GitHub repository
+[`pedropombeiro/agent-friction`](https://github.com/pedropombeiro/agent-friction).
+It's the default destination on personal machines. On Work machines, set
+`destination` to `github`. In a GitLab or GDK checkout, also set
+`unrelatedReason` to explain why the friction is unrelated to the checkout.
+Get explicit user approval before creating or updating an issue there.
+
+Never switch destinations when GitLab or GitHub filing fails.
+
+When a vent matches only a closed issue, `vent` writes nothing and returns the issue with its
+labels. Ask the user, then call `vent` again with `onClosedMatch`: `reopen` for an issue closed
+as `resolution::cannot-reproduce` or `resolution::mitigated`, which reopens it, removes its
+resolution label, and adds the new occurrence. Use `create` for a `resolution::fixed` or
+`resolution::intended` one, which files a new issue that links the closed one. The destinations
+in `opencode.json##template` set `reopenLabels` and `resolutionLabelPrefix` to drive that advice.
+
+## Plugins meant for publishing
+
+Some local plugins are trials of plugins that will be published from
+[`opencode-plugins`](https://github.com/pedropombeiro/opencode-plugins). Keep their agent
+guidance, tool descriptions, defaults, and READMEs generic, so they make sense to users
+outside GitLab and outside Pedro's workflows. Describe behavior that any workflow fits,
+such as "set every PR/MR the user asks to work on", and leave the workflow-specific part to
+the user's request or a skill. For example, the user asks to review the MRs that a recurring
+job created, and the agent finds them, then sets them as targets. Never name a
+company-specific workflow, project, or schedule in the plugin.
+
+The same applies to plugins published from there. For example,
+[`opencode-forgekeeper`](https://github.com/pedropombeiro/opencode-plugins/tree/main/packages/forgekeeper)
+started as a local trial. It adds `set_session_target`, prefixes session titles with their
+issues and PRs/MRs, shows the PR/MR status in the CLI footer, and notifies the agent about
+review feedback. Its plugin and RPC ID is `opencode-forgekeeper` from 2.0.0 on. It replaces
+the deprecated `opencode-forge-session-title`, whose stored targets don't carry over.
+
+## Editing local plugins
+
+The background service reloads a local plugin as soon as its file changes, so every
+intermediate state of a multi-step edit goes live. A tool hook that throws blocks
+every tool call, including the edits that would fix it.
+
+- Change a local plugin in one complete write, never as a series of edits.
+- Test the new version before writing it: load a copy with `node`, appending
+  `export { check }` (or the relevant function) to the source, and run it against
+  test cases. Build test inputs such as fake tokens or `rm -rf` at runtime, so that
+  the live plugins don't block the test command itself.
+- If an agent is locked out, fix or revert the file from a terminal, for example
+  with `yadm checkout -- ~/.config/opencode/plugins/<plugin>.js`.
+
+## Testing with an isolated server
+
+To test a plugin or bundle against a throwaway `opencode serve`, point the XDG variables at a
+temporary directory. OpenCode has no documented variable that moves only its own config and data.
+
+`opencode` and the tools that plugins spawn resolve through mise shims, and mise derives its own
+directories from the same XDG variables. Pin mise to its real directories, or it finds no config,
+fails to resolve tools, and can start installing them:
+
+```sh
+root="$TMPDIR/opencode/<test>"
+XDG_CONFIG_HOME="$root/config" XDG_DATA_HOME="$root/data" \
+  XDG_CACHE_HOME="$root/cache" XDG_STATE_HOME="$root/state" \
+  MISE_CONFIG_DIR="$HOME/.config/mise" MISE_DATA_DIR="$HOME/.local/share/mise" \
+  MISE_CACHE_DIR="$HOME/Library/Caches/mise" MISE_STATE_DIR="$HOME/.local/state/mise" \
+  opencode serve --hostname 127.0.0.1 --port <port> </dev/null
+```
+
+On Linux, `MISE_CACHE_DIR` is `$HOME/.cache/mise`. Run `mise cache path` to confirm it. Pass
+the same variables in the `env` of a spawned process, such as `Bun.spawn`.
+
+Commands that use the managed service, such as `opencode api` and `opencode reload`, start an
+isolated service under these variables. It defaults to the shared service's port and fails to
+start. With the variables exported, run `opencode service set port <port>` with a free port first.
+The setting is stored in the isolated config. Run `opencode service stop` when done. Never run
+`opencode reload` without the isolated variables during a test, because it reloads the shared
+service that other sessions use.
+
+## Plugin Version Pinning
+
+npm plugins in `opencode.json` and `cli.base.json` are pinned to exact versions, not `@latest`.
+
+OpenCode installs each entry into `~/.cache/opencode/npm/` and keeps exact versions
+pinned. Unpinned entries are only checked for updates; the installed copy does not change
+until you run `opencode plugin update`. Pinning makes upgrades explicit and reviewable.
+
+Renovate keeps the pins current via the `opencode npm plugins pinned in opencode.json
+(server) and cli.base.json (terminal)` custom manager in `~/.renovaterc.json` (grouped as
+`opencode plugins`).
+
+Update shared server plugin pins once in `opencode.json##template`. Preserve any
+intentional Work-specific pins. The `cli.base.json##default` and
+`cli.base.json##class.Work` alternates remain self-contained and are not additive.
+
+To update an unpinned entry, run `opencode plugin update <package>`.

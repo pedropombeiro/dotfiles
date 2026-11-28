@@ -371,9 +371,13 @@ while :; do
   run_pid=""
 
   # A newly loaded OpenCode location can return ModelNotFoundError before its
-  # provider catalog is ready. Retry the same request within the original deadline.
+  # provider catalog is ready, and a booting server answers 503 on the
+  # generate endpoints. Retry the same request within the original deadline.
+  # `opencode api` writes the error body to stdout and only the status line
+  # to stderr, so the body is what carries the error tag.
   if [ "$timed_out" -eq 1 ] || [ "$result" -eq 0 ] || [ "$retries_left" -eq 0 ] ||
-    ! grep -Eq '^\{.*"_tag"[[:space:]]*:[[:space:]]*"ModelNotFoundError"' "$errfile"; then
+    ! { grep -Eq '"_tag"[[:space:]]*:[[:space:]]*"ModelNotFoundError"' "$responsefile" 2>/dev/null ||
+        grep -Eq '^HTTP 50[34]' "$errfile" 2>/dev/null; }; then
     break
   fi
   retries_left=$((retries_left - 1))
@@ -390,7 +394,12 @@ if [ "$result" -ne 0 ] || [ "$timed_out" -eq 1 ]; then
   else
     echo "error: opencode failed (exit $result)" >&2
     tail -n 20 "$errfile" >&2
-    if grep -q '429' "$errfile"; then
+    # The error body explains the failure; the status line alone does not.
+    if [ -s "$responsefile" ]; then
+      tail -c 1000 "$responsefile" >&2
+      echo >&2
+    fi
+    if grep -q '429' "$errfile" "$responsefile" 2>/dev/null; then
       echo "Wait a minute before trying again; the provider is rate-limited." >&2
     fi
   fi

@@ -431,6 +431,10 @@ A local proxy closes the gap:
     Go serves under `/anthropic/v1/messages`. The `baseURL` covers the
     OpenAI-compatible path, so the proxy maps a Messages request to the
     Anthropic path. Without the mapping, every Anthropic model answers 404.
+  - The Google models speak the Gemini API, whose generate calls end in
+    `:generateContent` or `:streamGenerateContent` after `/models/<model>:`.
+    The proxy re-roots those requests under `/google/v1beta`. Without the
+    mapping, every Gemini model answers 404.
   - Go's Anthropic endpoint rejects `thinking.adaptive.block_binding`, which
     the AI SDK sends so a cached prefix survives a mismatch. The proxy drops
     the field, which keeps the request usable.
@@ -524,8 +528,12 @@ diff, staged name/status metadata, and selected model. Session tools and instruc
 are not part of the request. No archiving or session deletion is needed.
 
 - **API**: the endpoint is experimental. The script validates `.data.text` and
-  reports API errors. It stops waiting after 90 seconds, but the server request
-  may continue after the client exits.
+  reports API errors, including the response body, which carries the error tag
+  that the status line alone does not. It retries a request that fails with
+  `ModelNotFoundError` or an HTTP 503, which a booting server or a provider
+  catalog reload answers, within the same 90-second deadline. A deterministic
+  provider error behind a 502 is not retried. It stops waiting after 90
+  seconds, but the server request may continue after the client exits.
 - **Diff budget**: minified bundles and source maps contribute only their
   diff headers and structural metadata, such as additions, deletions, and renames.
   Other files, including lockfiles and build configuration, retain up to 4 KB

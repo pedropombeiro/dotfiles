@@ -78,6 +78,14 @@ const FRAME_END = /\r\n\r\n|\n\r\n|\r\n\n|\n\n|\r\r/
 // `/openai/v1/messages` and the upstream answers 404.
 const ANTHROPIC_MESSAGES_PATH = "/anthropic/v1/messages"
 
+// Go serves the Gemini API under its own path. OpenCode sends the Google
+// models to the provider base URL, which points at the OpenAI-compatible
+// path, so the generate calls arrive here as
+// `/openai/v1/models/<model>:streamGenerateContent` and the upstream answers
+// 404. The Google path starts at `/models/`, so the request is re-rooted
+// under `/google/v1beta`.
+const GOOGLE_API_PREFIX = "/google/v1beta"
+
 // Go's Anthropic endpoint rejects `thinking.adaptive.block_binding`, which the
 // AI SDK sends so a cached prefix survives a mismatch. The field only tells
 // Anthropic how to treat a prefix it already holds, so dropping it keeps the
@@ -281,7 +289,13 @@ async function handle(req, res, options) {
   // path. The base URL in the configuration covers the OpenAI-compatible one,
   // so the Messages path is remapped here.
   const anthropic = url.pathname.endsWith("/messages")
-  const target = anthropic ? ANTHROPIC_MESSAGES_PATH : url.pathname
+  // Google models speak the Gemini API, whose calls end in an RPC-style
+  // suffix after `/models/<model>:`.
+  const models = url.pathname.indexOf("/models/")
+  const google = models !== -1 && /:(streamGenerateContent|generateContent|countTokens)$/.test(url.pathname)
+  const target = anthropic
+    ? ANTHROPIC_MESSAGES_PATH
+    : google ? `${GOOGLE_API_PREFIX}${url.pathname.slice(models)}` : url.pathname
   const payload = anthropic ? rewriteThinking(body) : body
 
   const response = await fetchUpstream(fetchImpl, `${upstream}${target}${url.search}`, {

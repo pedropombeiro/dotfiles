@@ -399,6 +399,54 @@ test("the Messages path reaches the Anthropic path upstream", async () => {
   )
 })
 
+test("the Gemini generate call reaches the Google path upstream", async () => {
+  await withProxy(
+    (req, res) => {
+      res.writeHead(200, { "content-type": "application/json" })
+      res.end(JSON.stringify({ url: req.url }))
+    },
+    async ({ proxyPort }) => {
+      const response = await fetch(
+        `http://127.0.0.1:${proxyPort}/openai/v1/models/gemini-4-argon:streamGenerateContent?alt=sse`,
+        { method: "POST", body: "{}" },
+      )
+      const { url } = await response.json()
+      assert.equal(url, "/google/v1beta/models/gemini-4-argon:streamGenerateContent?alt=sse")
+    },
+  )
+})
+
+test("the Gemini non-streaming call reaches the Google path upstream", async () => {
+  await withProxy(
+    (req, res) => {
+      res.writeHead(200, { "content-type": "application/json" })
+      res.end(JSON.stringify({ url: req.url }))
+    },
+    async ({ proxyPort }) => {
+      const response = await fetch(
+        `http://127.0.0.1:${proxyPort}/openai/v1/models/gemini-4-argon:generateContent`,
+        { method: "POST", body: "{}" },
+      )
+      const { url } = await response.json()
+      assert.equal(url, "/google/v1beta/models/gemini-4-argon:generateContent")
+    },
+  )
+})
+
+test("an OpenAI model listing is not remapped to the Google path", async () => {
+  await withProxy(
+    (req, res) => {
+      res.writeHead(200, { "content-type": "application/json" })
+      res.end(JSON.stringify({ url: req.url }))
+    },
+    async ({ proxyPort }) => {
+      const response = await fetch(`http://127.0.0.1:${proxyPort}/openai/v1/models`)
+      const { url } = await response.json()
+      assert.equal(url, "/openai/v1/models")
+    },
+  )
+})
+
 test("the thinking binding control is dropped", () => {
   const body = Buffer.from(
     JSON.stringify({ model: "claude-haiku-5-5", thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } } }),

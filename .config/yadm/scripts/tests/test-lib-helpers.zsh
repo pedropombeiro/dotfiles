@@ -1,6 +1,6 @@
 #!/usr/bin/env zsh
 
-# Exercise library loading and legacy NAS paths without live operations.
+# Exercise library loading without live operations.
 emulate -LR zsh
 setopt err_exit
 
@@ -10,22 +10,7 @@ sandbox=${sandbox:A}
 trap 'rm -rf -- "$sandbox"' EXIT
 root="$sandbox/home/.config/yadm/scripts"
 mkdir -p "$root/lib"
-cp "$scripts/colors.sh" "$scripts/iterm2.sh" "$root/"
 cp "$scripts/lib/"{colors.sh,iterm2.sh,check-helpers.zsh,update-ui.zsh,update-packages.zsh,wait-for.sh} "$root/lib/"
-
-for shell in sh bash zsh; do
-  HOME="$sandbox/home" "$shell" -c '
-    set -eu
-    cd /
-    . "$HOME/.config/yadm/scripts/colors.sh"
-    . "$HOME/.config/yadm/scripts/iterm2.sh"
-    [ -n "$GREEN" ]
-    command -v iterm2_progress >/dev/null
-    command -v iterm2_badge >/dev/null
-    command -v iterm2_notify >/dev/null
-  '
-  print -r -- "PASS: legacy NAS helper paths in $shell"
-done
 
 bash -c 'source "$1/lib/wait-for.sh"; declare -F wait_for >/dev/null' _ "$root"
 zsh -f -c '

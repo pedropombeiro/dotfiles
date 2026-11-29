@@ -6,6 +6,16 @@
 # see /usr/share/doc/bash/examples/startup-files for examples.
 # the files are located in the bash-doc package.
 
+# QTS firmware 5.2.11 regenerates /etc/passwd at boot with the default shell,
+# so an interactive SSH login can land in /bin/sh (bash 3.2) before RunLast's
+# 02-reset-profile-symlink.sh restores /opt/bin/zsh. Exec zsh directly so the
+# login is never degraded.
+if [ -x /opt/bin/zsh ] && [ -z "${ZSH_VERSION:-}" ]; then
+  case $- in
+  *i*) exec /opt/bin/zsh -l ;;
+  esac
+fi
+
 # the default umask is set in /etc/profile; for setting the umask
 # for ssh logins, install and configure the libpam-umask package.
 #umask 022

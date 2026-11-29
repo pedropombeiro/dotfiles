@@ -41,13 +41,26 @@ while [ $# -gt 0 ]; do
 done
 attempt=$(wc -l < "${attemptsFile}" | tr -d ' ')
 if [ "$attempt" -le ${opts.modelNotFoundAttempts ?? 0} ]; then
-  printf '%s\\n' '{"_tag":"ModelNotFoundError","providerID":"gitlab","modelID":"duo-chat-gpt-6-luna","message":"Model not found: gitlab/duo-chat-gpt-6-luna"}' 'HTTP 404 Not Found' >&2
+  # The real opencode api writes the error body to stdout and only the
+  # status line to stderr.
+  printf '%s\\n' '{"_tag":"ModelNotFoundError","providerID":"gitlab","modelID":"duo-chat-gpt-6-luna","message":"Model not found: gitlab/duo-chat-gpt-6-luna"}'
+  printf '%s\\n' 'HTTP 404 Not Found' >&2
   exit 1
 fi
 if [ "${opts.routeNotFound ? 1 : 0}" -eq 1 ]; then
   printf '%s\\n' 'HTTP 404 Not Found' >&2
   exit 1
 fi
+if [ "$attempt" -le ${opts.serverNotReadyAttempts ?? 0} ]; then
+  printf '%s\\n' 'HTTP 503 Service Unavailable' >&2
+  exit 1
+fi
+if [ "${opts.providerError ? 1 : 0}" -eq 1 ]; then
+  printf '%s\\n' '{"_tag":"ProviderRequestError","providerID":"opencode-go","reason":"invalid_request","message":"Provider request failed with HTTP 404","status":404}'
+  printf '%s\\n' 'HTTP 502 Bad Gateway' >&2
+  exit 1
+fi
+
 printf '%s\\n' '{"data":{"text":"feat(scope): test commit message"}}'
 `,
   );
@@ -173,6 +186,29 @@ test("does not retry a 404 without ModelNotFoundError", (t) => {
   const res = runCommitMsg(ctx, SAMPLE_DIFF);
   assert.equal(res.status, 1);
   assert.match(res.stderr, /HTTP 404 Not Found/);
+  assert.equal(
+    readFileSync(ctx.attemptsFile, "utf8").trimEnd().split("\n").length,
+    1,
+  );
+});
+
+test("retries a booting server that answers 503", (t) => {
+  const ctx = setupTestEnv(t, { serverNotReadyAttempts: 1 });
+  const res = runCommitMsg(ctx, SAMPLE_DIFF);
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /^feat\(scope\): test commit message\n$/);
+  assert.equal(
+    readFileSync(ctx.attemptsFile, "utf8").trimEnd().split("\n").length,
+    2,
+  );
+});
+
+test("does not retry a deterministic provider error behind 502", (t) => {
+  const ctx = setupTestEnv(t, { providerError: true });
+  const res = runCommitMsg(ctx, SAMPLE_DIFF);
+  assert.equal(res.status, 1);
+  assert.match(res.stderr, /ProviderRequestError/);
+  assert.match(res.stderr, /Provider request failed with HTTP 404/);
   assert.equal(
     readFileSync(ctx.attemptsFile, "utf8").trimEnd().split("\n").length,
     1,

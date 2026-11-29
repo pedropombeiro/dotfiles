@@ -1,13 +1,11 @@
 [env]
-# Canonical GitLab Duo models (also used as defaults on non-Work machines and
-# as confidential/security fallbacks on Work machines).
-OPENCODE_DUO_PLAN_MODEL = "gitlab/duo-chat-gpt-6-2-astra"
-OPENCODE_DUO_BUILD_MODEL = "gitlab/duo-chat-gpt-6-2-sol"
-OPENCODE_DUO_FAST_MODEL = "gitlab/duo-chat-gpt-6-luna"
-
-OPENCODE_PLAN_MODEL = "gitlab/duo-chat-gpt-6-2-astra"
-OPENCODE_BUILD_MODEL = "gitlab/duo-chat-gpt-6-2-sol"
-OPENCODE_FAST_MODEL = "gitlab/duo-chat-gpt-6-luna"
+OPENCODE_PLAN_MODEL = "opencode-go/kimi-k3.1-pro"
+OPENCODE_BUILD_MODEL = "opencode-go/glm-5.3-flash"
+# The title and explore agents need a model that speaks the OpenAI-compatible
+# API the Go proxy forwards. Claude Haiku speaks the Anthropic API and has the
+# smallest monthly limit of the models in use, so it burns the allowance
+# fastest.
+OPENCODE_FAST_MODEL = "opencode-go/mimo-v2.6-flash"
 OPENCODE_OFFLINE_MODEL = "ollama/gemma4:e2b"
 
 # Per-machine credential stays outside yadm. Unprovisioned machines can still

@@ -6,13 +6,14 @@ the task needs them.
 ## Core Rules
 
 {% if yadm.class == "Work" %}
-- Always read `~/.agents/docs/work.md` for Work-machine instructions.
+- On Work machines: use the `glean_default` MCP server first (`chat` for synthesis, `search` for raw results) for GitLab docs, handbook, runbooks, and company knowledge; load `esquery` for Kibana logs (`esquery` / `esquery-staging` MCP, RED data); load `devex-clickhouse` (`clickhouse` MCP) for CI/test/work-item analytics. Read `~/.agents/docs/work.md` only when calling those tools, editing `$GDK_ROOT/gitlab` personal dotfiles, or running `gdkbox` on Compute Engine.
 {% endif %}
 - For library and framework documentation, use Context7 first.
 - In Code Mode, call MCP servers through `tools["lazy-mcp"].list_commands({ server })` -> `tools["lazy-mcp"].describe_commands({ server, command_names })` -> `tools["lazy-mcp"].invoke_command({ server, command_name, parameters })`. Describe only command names returned by `list_commands`; skip `list_commands` and `describe_commands` when a command's schema is already documented in loaded instructions or skills, or already invoked in the current session.
 - Do not preflight MCP servers unless you actually plan to use them.
 - In unfamiliar repos, read local `AGENTS.md`, `CLAUDE.md`, and task-index docs before broad exploration.
 - Prefer repo-local skills over rediscovering documented workflows.
+- Never open an SSH connection to another machine without the user's prior agreement. Read-only work counts as well: reading a file, checking a service status, or pulling a repository. Ask first, name the host and the commands, and wait for the answer. Agreement covers the machine and the task it was given for. See [SSH](~/.agents/docs/ssh.md).
 - Always use the native `question` tool for clarification questions, preferences, and choices so Home Assistant notifications fire. Do not replace it with Plannotator question blocks, Inbox questions, or review gates. Resolve open questions before submitting a completed implementation plan with `submit_plan` from the `plan` agent. When a `question` result marks a question `Unanswered`, ask it again before continuing, because the user didn't see or answer it.
 - Use Plannotator for implementation-plan approval, long prose drafts requiring approval such as MR descriptions, proposals, documentation, and agent instructions (`plannotator annotate` or `/plannotator-annotate`), and requested code/diff review. Keep short approvals and informational answers in chat. Plan approval authorizes only the agreed implementation, and neither plan nor draft approval authorizes committing, pushing, or external posting.
 - Never post or reply to issues, MRs/PRs, comments, discussions, chat, or any external channel without explicit user approval. Draft the content and ask for confirmation first.

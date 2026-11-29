@@ -199,7 +199,7 @@ socket registrations. The same action is available at Hammerspoon's
 `?action=opencode-goto` endpoint.
 
 Both `cli.base.json` alternates configure `opencode-tmux-indicator`. Follow the
-[plugin pinning policy](opencode.md#plugin-version-pinning) when updating it. Its source is in
+[plugin pinning policy](opencode-plugins.md#plugin-version-pinning) when updating it. Its source is in
 `~/Developer/github.com/pedropombeiro/opencode-plugins/packages/tmux-indicator/`.
 
 ## Alt+Number Window Switching

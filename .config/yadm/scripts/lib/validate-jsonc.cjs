@@ -1,5 +1,18 @@
 const fs = require("node:fs");
-const { parse, printParseErrorCode } = require("jsonc-parser");
+
+let parse;
+let printParseErrorCode;
+try {
+  ({ parse, printParseErrorCode } = require("jsonc-parser"));
+} catch (error) {
+  if (error && error.code === "MODULE_NOT_FOUND") {
+    console.error(
+      "jsonc-parser is not installed; run: npm ci --ignore-scripts --prefix ~/.config/yadm/scripts",
+    );
+    process.exit(1);
+  }
+  throw error;
+}
 
 const errors = [];
 parse(fs.readFileSync(process.argv[2], "utf8"), errors, {

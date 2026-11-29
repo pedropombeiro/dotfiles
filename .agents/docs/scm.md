@@ -51,13 +51,42 @@ deleted. The `post_alt` hook runs `prune-dangling-alt-links.zsh`, which deletes
 broken symlinks whose target name contains `##`, only in directories that hold
 tracked files. Run it with `--dry-run` to preview.
 
+### Check and stage new files by path
+
+`status.showUntrackedFiles=no` can hide new files from `yadm status`. On the NAS,
+don't override it with a home-wide `yadm status --untracked-files=all` scan. The
+scan can stall on caches and dependency trees and block `yadm add` by holding the
+index lock.
+
+From `~`, set `file_path` to the new file's exact home-relative path, including the
+`##` suffix if it's an alternate. Check whether Git tracks or ignores it:
+
+```sh
+yadm ls-files --error-unmatch -- "$file_path"
+yadm check-ignore -v -- "$file_path"
+```
+
+If the first command lists the path, it's already tracked. For an untracked path,
+the second command shows the matching ignore rule if there is one. If the file
+exists and neither check finds a match, stage it explicitly and review the staged
+diff for that path:
+
+```sh
+yadm add -- "$file_path"
+yadm diff --cached -- "$file_path"
+```
+
+If a scan is already running, wait for it to exit before retrying. Don't remove
+the index lock while the scan still owns it.
+
 ### Workflow
 
 1. Use `yadm ls-files` to find relevant files quickly
 2. Use `yadm grep` to search content instead of grep/ripgrep
 3. Edit files preserving alternate file naming conventions
-4. Validate with `yadm enter hk check --all` before committing (hooks also run automatically via hk on `yadm commit`)
-5. Commit with clear, descriptive messages
+4. Check and stage new files by path using the procedure above
+5. Validate with `yadm enter hk check --all` before committing (hooks also run automatically via hk on `yadm commit`)
+6. Commit with clear, descriptive messages
 
 ## Worktree output
 
@@ -128,6 +157,39 @@ When making multiple changes:
 2. Create separate commits for different concerns (docs vs config vs features)
 3. Use descriptive bodies for complex changes
 4. Keep each commit focused and reviewable
+
+## Submit Markdown through a forge CLI
+
+Write the approved body to a temporary Markdown file with your editor or a file
+tool. Pass the file to the CLI instead of embedding the body in a shell command.
+Inline backticks can trigger shell command substitution, even inside a
+double-quoted body if the shell tool drops the backslash escapes. This can erase
+the text of a Markdown link while the CLI still reports success.
+
+Set `body_file` to the file's path and `issue_url` to the full issue URL. For a
+GitHub issue comment, use:
+
+```sh
+gh issue comment "$issue_url" --body-file "$body_file"
+```
+
+`gh issue close` doesn't support `--body-file`. To leave a closing comment, run
+the command above first, then run `gh issue close "$issue_url"` only after the
+comment succeeds. For GitHub API commands that accept a `body` field, use
+`-F "body=@$body_file"` to read it from disk.
+
+For a GitLab issue note, set `issue_iid` to the issue number and `repo_url` to the
+full project URL. Redirect the file to standard input without `--message`.
+`glab` can trim trailing whitespace from standard input:
+
+```sh
+glab issue note "$issue_iid" --repo "$repo_url" < "$body_file"
+```
+
+See [drafting and posting rules](writing-style.md#drafting-vs-posting) before
+submitting. To test file handling, capture the CLI request on a local test server
+and check its decoded body for the original backticks and link text. Don't post a
+test comment.
 
 ## Creating Merge Requests (GitLab.com remotes)
 

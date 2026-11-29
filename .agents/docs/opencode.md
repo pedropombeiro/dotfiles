@@ -1,6 +1,8 @@
 # OpenCode Policies
 
 For everyday controls and common tasks, see the [OpenCode cheat sheet](../../.github/cheatsheets/opencode.md).
+For plugins, telemetry, and models, see [Plugins](opencode-plugins.md),
+[Telemetry](opencode-telemetry.md), and [Models](opencode-models.md).
 
 ## Skill loading
 
@@ -8,7 +10,7 @@ For everyday controls and common tasks, see the [OpenCode cheat sheet](../../.gi
   links there. OpenCode also discovers `~/.claude/skills` automatically.
 - Work-only skills live in `~/.agents/skills.work`. Only the Work branch of
   `opencode.json##template` adds that directory through `skills`.
-- `AGENTS.md##template` adds the instruction to read `~/.agents/docs/work.md`
+- `AGENTS.md##template` adds the Work routing summary and pointer to `~/.agents/docs/work.md`
   only on Work machines, through a `{% if yadm.class == "Work" %}` block. OpenCode 2
   accepts the `instructions` config field but does not load its entries.
 - Keep work-only skills out of all shared discovery directories. The
@@ -41,10 +43,10 @@ call actually prompted. A tool name without its own rule does not prove a prompt
 - `~/.config/opencode/plugins/lazy-mcp-permissions.js` adds per-command checks for
   `lazy-mcp` calls. It re-evaluates the agent's `lazy-mcp_invoke_command` rules
   against the resource `server/command`, so allow a read-only command in
-  `opencode.json` with a rule such as `"resource": "gitlab/get_*"`, placed after
-  the `"resource": "*"` ask rule. Put shared rules outside the template's Work
-  conditionals. **Allow always** saves an approval for the whole wrapper, which
-  the plugin ignores, so per-command approvals belong in `opencode.json`.
+  `opencode.json` with a rule such as `"resource": "gitlab/get_*"`, placed in
+  the shared grants section or in the Work block for Work-only commands.
+  **Allow always** saves an approval for the whole wrapper. The plugin ignores
+  that approval, so per-command approvals belong in `opencode.json`.
 - Saved **Allow always** approvals live in the `permission` table of
   `~/.local/share/opencode/opencode.db` and apply on top of the config.
 - Session history stores calls in `session_message` (V2) and `part` (legacy). The
@@ -87,6 +89,26 @@ When the user approves a change that touches this directory, deliver it as a pat
 
 Don't apply the patch yourself, and don't write protected files through shell
 commands. The deny rule exists so the user applies these changes.
+
+## Unattended agents
+
+An agent that runs without anybody at the keyboard needs its own permissions, because the global ones ask before a shell
+command and allow every question. Rules combine in order: lower-priority configuration first, global rules next, agent
+rules last, and the last match wins. A rule in an agent therefore overrides a global rule of the same action.
+
+- A request that no rule matches resolves to `ask`. A non-interactive run (`opencode run`) rejects such a request instead
+  of prompting, and the model continues without the tool.
+- `external_directory` is checked before `read` and `edit`, so the global ask covers every path outside the project
+  directory. A file the run needs outside the project needs an `external_directory` allow and a `read` allow for the same
+  path, and a deny for the same path wins over both.
+- `{env:VAR}` in a config file resolves in the OpenCode service process, not in the client that started the run, and the
+  service doesn't carry the client's environment. A model reference that uses one resolves to nothing, so the run has to
+  name the model on the command line, or the caller has to write the resolved value into the config it deploys.
+- An agent can set `hidden: true`, which keeps it out of the agent picker and the subagent catalog while
+  `opencode run --agent <id>` still selects it.
+- A project config can define agents, and one in the session's own directory is the narrowest place for an agent that
+  only that session needs. The Readeck video takeaways pipeline on the NAS works that way: the NAS repository holds
+  `compose/readeck/video-takeaways-agent.jsonc`, and the daemon copies it into the pipeline's work directory at startup.
 
 ## Secret Protection
 
@@ -153,174 +175,6 @@ The NAS (`distro.qts`) gets OpenCode 2 from the `opencode-legacy-glibc` build an
 the non-Work server configuration and `##default` terminal config. Do not add
 OpenCode 1 fallbacks (`plugin`, `tui.json`, `server()` plugin entrypoints, `--pure`).
 
-## Plugins
-
-### Plan and prose review
-
-On macOS, the Plannotator plugin uses `user-managed` mode to retain `submit_plan`
-without injecting its planning prompts or changing agent permissions. From the
-built-in `plan` agent, submit completed implementation plans with `submit_plan`.
-Always ask clarifications, preferences, and choices through the native `question`
-tool first, preserving Home Assistant notifications. Do not substitute Plannotator
-question blocks, Inbox questions, or review gates for native questions. The
-upstream planning prompt includes question-block guidance, so keep prompt
-injection disabled even though it also mentions the native question tool.
-The plugin registers
-`/plannotator-review`, `/plannotator-annotate`, and `/plannotator-last` natively,
-so no installer-managed command files or hooks are needed. Use code review
-manually when requested, rather than adding another automatic approval step.
-The standalone CLI is mise-managed from GitHub releases.
-
-Use `plannotator annotate` (or `/plannotator-annotate`) for substantial prose
-drafts requiring approval, including MR descriptions, proposals, documentation,
-and proposed agent instructions. Keep short approvals and informational answers
-in chat. Plan approval permits the agreed implementation, and neither plan nor
-draft approval authorizes commits, pushes, or external posting. Closing a review
-without approval does not authorize implementation.
-
-OpenCode 2 splits plugins by where they run:
-
-- Server plugins go in `plugins` in `opencode.json`. They run in the background service,
-  which may not share the terminal's environment.
-- Terminal (CLI) plugins go in `plugins` in `cli.base.json` (see
-  [Terminal config](#terminal-config)). Anything that talks to the terminal or tmux
-  (`opencode-terminal-progress`, `opencode-tmux-indicator`) belongs here.
-- Local plugins are files in `~/.config/opencode/plugins/` that default-export
-  `{ id, setup(ctx) }`. The shell tool is named `shell`, and file tools take `path`.
-  Tool hooks also fire for tools called through Code Mode (`execute`), with the inner
-  tool's name.
-
-### Explicitly loaded plugin directories
-
-OpenCode discovers every plugin under `~/.config/opencode/plugins/` and can't pass it
-options. A plugin directory that needs options, or that a config alternate should load
-only on some machines, lives in `~/.config/opencode/local-plugins/` instead. That folder
-is outside the discovery paths, so a plugin there loads only through a path entry:
-
-- `local-plugins/server/<name>/`: listed in `plugins` in `opencode.json` as
-  `./local-plugins/server/<name>`. Its `index.ts` runs in the background service, and an
-  optional `tui.tsx` loads in the CLI automatically.
-- `local-plugins/tui/<name>/`: listed in `plugins` in `cli.base.json` as
-  `./local-plugins/tui/<name>`. It has only `tui.tsx`, which runs in the CLI.
-
-OpenCode resolves these relative paths against `~/.config/opencode/`. Local `.tsx`
-plugins can import `solid-js`, `@opentui/solid`, and `@opencode/plugin/tui` without a
-`package.json`; OpenCode provides them at runtime. Run a local plugin's tests with
-`mise exec bun -- bun test` from its directory.
-
-Each local plugin documents its behavior, options, and tests in its own README:
-
-- [`session-metrics`](../../.config/opencode/local-plugins/tui/session-metrics/README.md):
-  shows compactions, reported cache reuse, and recorded session/descendant timing in
-  the sidebar, with a timing-only footer fallback and a details panel.
-- [`permission-mode`](../../.config/opencode/local-plugins/tui/permission-mode/README.md):
-  toggles the global permission preference with Shift+Tab.
-- [`last-session-tab`](../../.config/opencode/local-plugins/tui/last-session-tab/README.md):
-  switches to the previously active session tab with `` <leader>` `` (configurable via
-  `options.bind`).
-- [`queue-command`](../../.config/opencode/local-plugins/tui/queue-command/README.md):
-  adds `/queue <message>`, which queues a message for the current session instead of
-  sending it right away.
-- [`temp-file-tail`](../../.config/opencode/local-plugins/tui/temp-file-tail/README.md):
-  toggles a bottom tmux pane with `<leader>o` while keeping focus in OpenCode.
-  It prefers files under `$TMPDIR` written by the active session or its
-  descendants, with a global fallback restricted to `$TMPDIR/opencode`.
-- [`otel-status`](../../.config/opencode/local-plugins/server/otel-status/README.md):
-  shows in the CLI footer whether the collector accepts OTLP requests.
-- [`forge-session-title`](../../.config/opencode/local-plugins/server/forge-session-title/README.md):
-  names sessions after the GitHub PR or GitLab MR (`@<author> - Review <topic>`)
-  or issue, work item, or epic they work on, supporting full URLs and shorthand
-  references (`!123`, `#123`).
-- [`confidential-guard`](../../.config/opencode/local-plugins/server/confidential-guard/README.md):
-  loaded on Work machines to detect confidential GitLab items, security repos,
-  and RED production tools, withholding confidential output from upstream models
-  and automatically switching and locking the session (and its subagents and
-  Forgekeeper linked sessions) to GitLab Duo.
-
-### Vent routing
-
-[`opencode-vent`](https://github.com/pedropombeiro/opencode-plugins/tree/main/packages/vent)
-provides the `vent` tool and the `resolve-vent` skill. For GDK or GitLab
-monorepo friction, omit `destination`. The Work config enforces
-the confidential GitLab route by checkout path or fetch remote. Get explicit
-user approval before creating or updating a GitLab issue.
-
-For personal or dotfiles friction, use the private GitHub repository
-[`pedropombeiro/agent-friction`](https://github.com/pedropombeiro/agent-friction).
-It's the default destination on personal machines. On Work machines, set
-`destination` to `github`. In a GitLab or GDK checkout, also set
-`unrelatedReason` to explain why the friction is unrelated to the checkout.
-Get explicit user approval before creating or updating an issue there.
-
-Never switch destinations when GitLab or GitHub filing fails.
-
-When a vent matches only a closed issue, `vent` writes nothing and returns the issue with its
-labels. Ask the user, then call `vent` again with `onClosedMatch`: `reopen` for an issue closed
-as `resolution::cannot-reproduce` or `resolution::mitigated`, which reopens it, removes its
-resolution label, and adds the new occurrence. Use `create` for a `resolution::fixed` or
-`resolution::intended` one, which files a new issue that links the closed one. The destinations
-in `opencode.json##template` set `reopenLabels` and `resolutionLabelPrefix` to drive that advice.
-
-### Plugins meant for publishing
-
-Some local plugins are trials of plugins that will be published from
-[`opencode-plugins`](https://github.com/pedropombeiro/opencode-plugins). Keep their agent
-guidance, tool descriptions, defaults, and READMEs generic, so they make sense to users
-outside GitLab and outside Pedro's workflows. Describe behavior that any workflow fits,
-such as "set every PR/MR the user asks to work on", and leave the workflow-specific part to
-the user's request or a skill. For example, the user asks to review the MRs that a recurring
-job created, and the agent finds them, then sets them as targets. Never name a
-company-specific workflow, project, or schedule in the plugin.
-
-The same applies to plugins published from there. For example,
-[`opencode-forgekeeper`](https://github.com/pedropombeiro/opencode-plugins/tree/main/packages/forgekeeper)
-started as a local trial. It adds `set_session_target`, prefixes session titles with their
-issues and PRs/MRs, shows the PR/MR status in the CLI footer, and notifies the agent about
-review feedback. Its plugin and RPC ID is `opencode-forgekeeper` from 2.0.0 on. It replaces
-the deprecated `opencode-forge-session-title`, whose stored targets don't carry over.
-
-### Editing local plugins
-
-The background service reloads a local plugin as soon as its file changes, so every
-intermediate state of a multi-step edit goes live. A tool hook that throws blocks
-every tool call, including the edits that would fix it.
-
-- Change a local plugin in one complete write, never as a series of edits.
-- Test the new version before writing it: load a copy with `node`, appending
-  `export { check }` (or the relevant function) to the source, and run it against
-  test cases. Build test inputs such as fake tokens or `rm -rf` at runtime, so that
-  the live plugins don't block the test command itself.
-- If an agent is locked out, fix or revert the file from a terminal, for example
-  with `yadm checkout -- ~/.config/opencode/plugins/<plugin>.js`.
-
-### Testing with an isolated server
-
-To test a plugin or bundle against a throwaway `opencode serve`, point the XDG variables at a
-temporary directory. OpenCode has no documented variable that moves only its own config and data.
-
-`opencode` and the tools that plugins spawn resolve through mise shims, and mise derives its own
-directories from the same XDG variables. Pin mise to its real directories, or it finds no config,
-fails to resolve tools, and can start installing them:
-
-```sh
-root="$TMPDIR/opencode/<test>"
-XDG_CONFIG_HOME="$root/config" XDG_DATA_HOME="$root/data" \
-  XDG_CACHE_HOME="$root/cache" XDG_STATE_HOME="$root/state" \
-  MISE_CONFIG_DIR="$HOME/.config/mise" MISE_DATA_DIR="$HOME/.local/share/mise" \
-  MISE_CACHE_DIR="$HOME/Library/Caches/mise" MISE_STATE_DIR="$HOME/.local/state/mise" \
-  opencode serve --hostname 127.0.0.1 --port <port> </dev/null
-```
-
-On Linux, `MISE_CACHE_DIR` is `$HOME/.cache/mise`. Run `mise cache path` to confirm it. Pass
-the same variables in the `env` of a spawned process, such as `Bun.spawn`.
-
-Commands that use the managed service, such as `opencode api` and `opencode reload`, start an
-isolated service under these variables. It defaults to the shared service's port and fails to
-start. With the variables exported, run `opencode service set port <port>` with a free port first.
-The setting is stored in the isolated config. Run `opencode service stop` when done. Never run
-`opencode reload` without the isolated variables during a test, because it reloads the shared
-service that other sessions use.
-
 ## Terminal config
 
 OpenCode rewrites `~/.config/opencode/cli.json` through a temp file and a rename whenever
@@ -343,42 +197,17 @@ Both `cli.base.json` alternates disable `agent.cycle`, so Shift+Tab is free for 
 [`permission-mode`](../../.config/opencode/local-plugins/tui/permission-mode/README.md)
 plugin. Tab still cycles agents in reverse, and the agent picker remains available.
 
-## Models
-
-Model selections are defined once in `~/.config/mise/conf.d/` and referenced by
-`opencode.json##template`, `confidential-guard`, and `git-ai-commit-msg`:
-
-- `OPENCODE_PLAN_MODEL`, `OPENCODE_BUILD_MODEL`, and `OPENCODE_FAST_MODEL`
-  control the top-level default/Plan, Build, and Explore/Title/commit models
-  (`general` inherits the parent session's model). Shared defaults live in
-  `~/.config/mise/conf.d/opencode.toml`; Work overrides them to Vertex Gemini 4
-  in `~/.config/mise/conf.d/env.work.toml`.
-- `OPENCODE_DUO_PLAN_MODEL`, `OPENCODE_DUO_BUILD_MODEL`, and
-  `OPENCODE_DUO_FAST_MODEL` in `~/.config/mise/conf.d/opencode.toml` name the
-  canonical GitLab Duo models used when
-  [`confidential-guard`](../../.config/opencode/local-plugins/server/confidential-guard/README.md)
-  or `git-ai-commit-msg` switches a confidential/security session to Duo.
-- `OPENCODE_OFFLINE_MODEL` in `~/.config/mise/conf.d/opencode.toml` configures
-  the offline fallback for `git-ai-commit-msg` on personal machines;
-  `~/.config/mise/conf.d/env.work.toml` clears it on Work machines where
-  `provider.use` policy denies `ollama`.
-
-YADM links `~/Developer/gitlab.com/opencode.jsonc` (plus the GDK and Caproni
-roots) for formatter overrides without forcing GitLab Duo globally. To select a
-model for a single run, use `opencode run --model`; `OPENCODE_COMMIT_MODEL`
-overrides `git-ai-commit-msg` (and must use `gitlab/*` in confidential checkouts).
-
-The shared service must start with the mise environment so both variables are set.
-After changing model variables, run `mise exec -- opencode service restart` from a
-fresh interactive shell to preserve the telemetry environment too. Config reloads
-do not refresh the service's environment. Existing sessions can retain their
-explicitly selected model.
-
 ## Managed server configuration
 
 Edit `~/.config/opencode/opencode.json##template`, then run `yadm alt` to render
-`opencode.json`. Work conditionals preserve its providers, automation, permissions,
-and metrics-only telemetry. Keep shared settings outside those conditionals.
+`opencode.json`. Keep shared settings outside the class conditionals.
+
+Within `permissions`, the last matching rule wins. Put defaults first, then
+shared grants and the NAS and Work blocks. Keep prompt overrides after the
+grants they qualify, and keep each explicit GET exception after its API prompt
+rules. Shared protected-path and command denies come last. NAS secret-path
+denies follow the `.env` sample-file exceptions so those exceptions cannot
+allow reads under NAS secret directories.
 The rendered file is untracked and must not be staged.
 
 OpenCode 2.3.0 writes server config when `opencode mcp add --global` adds a server
@@ -396,8 +225,12 @@ diff, staged name/status metadata, and selected model. Session tools and instruc
 are not part of the request. No archiving or session deletion is needed.
 
 - **API**: the endpoint is experimental. The script validates `.data.text` and
-  reports API errors. It stops waiting after 90 seconds, but the server request
-  may continue after the client exits.
+  reports API errors, including the response body, which carries the error tag
+  that the status line alone does not. It retries a request that fails with
+  `ModelNotFoundError` or an HTTP 503, which a booting server or a provider
+  catalog reload answers, within the same 90-second deadline. A deterministic
+  provider error behind a 502 is not retried. It stops waiting after 90
+  seconds, but the server request may continue after the client exits.
 - **Diff budget**: minified bundles and source maps contribute only their
   diff headers and structural metadata, such as additions, deletions, and renames.
   Other files, including lockfiles and build configuration, retain up to 4 KB
@@ -415,182 +248,12 @@ are not part of the request. No archiving or session deletion is needed.
   `~/.local/share/yadm/repo.git` takes about 35 ms. Read-only commands in the script use `git
   --git-dir ... --work-tree "$HOME"`. Only the commit itself calls `yadm`. Avoid `yadm` in any
   interactive hot path.
-- **Model**: uses `OPENCODE_FAST_MODEL` from mise (`OPENCODE_DUO_FAST_MODEL` in
+- **Model**: uses `OPENCODE_FAST_MODEL` from mise
+  (see [Models](opencode-models.md)), with `OPENCODE_DUO_FAST_MODEL` in
   confidential/security repos, branches, or unverified GitLab branch issues, and
-  `OPENCODE_OFFLINE_MODEL` when offline on machines that allow it).
+  `OPENCODE_OFFLINE_MODEL` when offline on machines that allow it.
   `OPENCODE_COMMIT_MODEL` overrides default and offline selection, and is
   validated to use `gitlab/*` in confidential checkouts.
-
-## Plugin Version Pinning
-
-npm plugins in `opencode.json` and `cli.base.json` are pinned to exact versions, not `@latest`.
-
-OpenCode installs each entry into `~/.cache/opencode/npm/` and keeps exact versions
-pinned. Unpinned entries are only checked for updates; the installed copy does not change
-until you run `opencode plugin update`. Pinning makes upgrades explicit and reviewable.
-
-Renovate keeps the pins current via the `opencode npm plugins pinned in opencode.json
-(server) and cli.base.json (terminal)` custom manager in `~/.renovaterc.json` (grouped as
-`opencode plugins`).
-
-Update shared server plugin pins once in `opencode.json##template`. Preserve any
-intentional Work-specific pins. The `cli.base.json##default` and
-`cli.base.json##class.Work` alternates remain self-contained and are not additive.
-
-To update an unpinned entry, run `opencode plugin update <package>`.
-
-## Telemetry
-
-On macOS, `@devtheops/opencode-plugin-otel` exports OTLP/HTTP to a local Collector at
-`http://127.0.0.1:4318`. The Collector persists requests before acknowledging them,
-then forwards them to `https://otel.pombei.ro`. OpenCode on the NAS exports directly
-to that remote endpoint. Alloy on the NAS routes data to Prometheus, Loki, and Tempo. View the data in the **OpenCode**
-dashboard on `grafana.pombei.ro`. LAN access uses an IP allowlist. External access
-requires per-machine Basic Auth credentials, validated by Traefik before it forwards
-OTLP requests to Alloy.
-
-- The non-Work template branch (Personal and NAS) exports metrics, events, and traces. Traces
-  include prompts, model output, tool arguments, and tool output. Tool output reaches the
-  exporter through `session.tool.success`, after `env-protection` has redacted it, so traces
-  hold the redacted text. The plugin doesn't redact prompts or model output. Tempo keeps
-  traces for 7 days (`block_retention` in the NAS repo's `compose/grafana/tempo/tempo.yaml`).
-- The Work template branch exports metrics only. Traces carry content, and events carry
-  commands, paths, and error text, so keep Work content off personal infrastructure.
-- `~/.shellrc/rc.d/opencode.sh` sets `OPENCODE_RESOURCE_ATTRIBUTES` to the short host name.
-  The background service inherits it from the client that starts the service, so run
-  `opencode service restart` from a new shell after changing it. Commands that tmux runs
-  directly use a non-interactive shell without it. A service started that way exports
-  telemetry with no host, which hides it from host-filtered dashboard panels.
-- Alloy drops `session.id` from metrics to keep Prometheus series bounded. Filter by
-  session in the dashboard's log and trace panels.
-- The macOS Collector runs independently under launchd, so OpenCode needs only
-  loopback access. For direct LAN access from tmux, see
-  [Local network access on macOS](tmux.md#local-network-access-on-macos).
-- The [`otel-status`](../../.config/opencode/local-plugins/server/otel-status/README.md)
-  plugin shows in the CLI footer whether the collector accepts OTLP requests. Its
-  `endpoint` and `protocol` options must match the exporter's in both `opencode.json`
-  template branches. On macOS, green means the local relay accepts requests, not
-  that the NAS has received them.
-- `~/.config/yadm/scripts/checks.d/020-opencode-telemetry.zsh` runs that plugin's probe in the
-  service and, when it fails, sends the same request from the shell. Success from the
-  shell means only the service's launch context fails. `mise run dotfiles:checkhealth`
-  reports it. `dotfiles:update` passes `--fix`, which restarts the service once and
-  checks again, unless a session is running. Tests that stub `opencode` or `mise` must
-  run them with `zsh -f`; otherwise `.zshenv` restores the real binaries on `PATH`.
-
-### Local persistent relay on macOS
-
-The OTel plugin keeps process-wide provider state. Changing its endpoint can leave
-it failed with `OpenCode OTel plugin instances must use identical telemetry
-configuration within one process`, even when the separate status probe succeeds.
-Check `opencode api get /api/plugin` for the `devtheops.otel` state. If it reports
-this error, restart the shared service once after active sessions finish.
-
-Mise installs `otelcol-contrib` and declares the `dev.mise.otelcol` LaunchAgent in
-`~/.config/mise/conf.d/bootstrap.macos.toml`. The agent starts at login and restarts
-after exit. Apply it with `mise bootstrap macos launchd-agents apply --yes` after
-installing the tool with `mise install github:open-telemetry/opentelemetry-collector-releases`.
-
-`~/.config/yadm/scripts/run-otelcol.sh` reads this machine's credential from
-`~/.config/opencode/otel-headers` without placing it in arguments or the plist.
-It runs `~/.config/otelcol/config.yaml` with owner-only state under
-`${XDG_STATE_HOME:-~/.local/state}/otelcol/`. Queues can contain trace content on
-Personal machines, so treat this directory as sensitive. The Work exporter remains
-metrics-only.
-
-- Each signal has a disk-backed queue capped at 256 MiB of serialized payload and
-  a 256 MiB database-file limit. Database overhead can exhaust storage before the
-  payload limit. Startup compaction can temporarily require extra disk space.
-- Requests are fsynced to disk. There is no in-memory batch processor before the
-  queue. One consumer per signal preserves batch order while draining the backlog.
-- Temporary failures retry with backoff indefinitely. Permanent rejections,
-  including HTTP 401 and 403, are dropped. Full queues, disk errors, and a stopped
-  local Collector can still cause loss. Delivery is at least once, not exactly once.
-- Queues survive Collector crashes and restarts. Restarting OpenCode is not required
-  to drain them. This does not recover telemetry lost before the local receiver
-  acknowledged it, and remote retention or timestamp limits still apply.
-- Health is at `http://127.0.0.1:13133`. Internal metrics are at
-  `http://127.0.0.1:8888/metrics`. The telemetry health check reports queued bytes;
-  an empty queue alone does not prove delivery because permanent failures also drain it.
-- Collector logs are in `~/.local/state/otelcol/collector.log`, or the corresponding
-  XDG state directory. The launcher rotates files larger than 10 MiB at startup;
-  it does not rotate a continuously running process's log.
-
-After changing the Collector config or rotating its credential, restart only the relay:
-
-```sh
-launchctl kickstart -k gui/$(id -u)/dev.mise.otelcol
-```
-
-Run launcher fixture tests with
-`zsh -df ~/.config/yadm/scripts/tests/test-otelcol.zsh`. Run the real-binary crash
-and recovery test with
-`mise exec -- python3 ~/.config/yadm/tests/otelcol-persistence.py`.
-The latter sends synthetic metrics, logs, and traces only to isolated localhost
-listeners, kills the Collector abruptly, and verifies forwarding after recovery.
-
-### Configure telemetry authentication
-
-For direct NAS exports, `~/.config/mise/conf.d/opencode.toml` reads `OPENCODE_OTLP_HEADERS` from
-`~/.config/opencode/otel-headers`, respecting `XDG_CONFIG_HOME`. The credential
-file contains one `Authorization=Basic ...` line. Mise marks the variable with
-`redact = true` to mask it in captured task output. Treat it as a password because
-Base64 encoding does not encrypt credentials. Keep the file outside version control.
-If it is missing, mise sets the variable to an empty string and LAN exports still work.
-
-1. Transfer only this machine's `.headers` file over SSH or another secure channel
-   from `/share/Container/secrets/otel-clients/` on the NAS. Use `nas.headers` for
-   the NAS, `pedros-macbookair.headers` for the personal MacBook Air, or
-   `gitlab-macbookpro.headers` for the work MacBook Pro. Save it as
-   `~/.config/opencode/otel-headers`. The `.password` file is not needed on the client.
-2. Restrict access to the credential:
-
-   ```sh
-   chmod 600 ~/.config/opencode/otel-headers
-   ```
-
-3. On macOS, restart the relay to load the credential:
-
-   ```sh
-   launchctl kickstart -k gui/$(id -u)/dev.mise.otelcol
-   ```
-
-   For direct NAS exports, verify that mise provides the variable without displaying its value:
-
-   ```sh
-   mise exec -- sh -c 'test -n "$OPENCODE_OTLP_HEADERS" && echo "OTLP authentication is set"'
-   ```
-
-4. For direct NAS exports, restart the background service from a fresh interactive shell to retain
-   `OPENCODE_RESOURCE_ATTRIBUTES` and load the credential:
-
-   ```sh
-   mise exec -- opencode service restart
-   ```
-
-Repeat the restart after credential rotation. Do not share unfiltered `mise env`
-output or dump the service environment because it can expose the credential.
-Redaction does not mask `mise env`, `mise exec`, or tasks with `raw = true`.
-The work configuration must remain metrics-only.
-
-For direct exports, the `otel-status` probe sends the same headers, so an external `401` from `/otel`
-means the service has no credential or a rejected one. Restart the service as
-shown above to load a new credential. With the local relay, inspect Collector logs
-for remote authentication failures instead.
-
-## Model availability
-
-`opencode models` includes config-defined entries, including models added only
-to override pricing. A listing alone does not confirm backend availability.
-Check the provider catalog separately and verify that the replacement works
-before changing defaults or retiring an existing model.
-
-For GitLab `duo-chat-*` models, also check `MODEL_MAPPINGS` in the
-`gitlab-ai-provider` version selected by the model's npm override, or the
-bundled version when no override applies.
-Catalog entries and pricing overrides do not register SDK mappings. Missing
-mappings cause `Unknown model ID` errors. Workflow models use a separate
-discovery path and require separate verification.
 
 ## Storage Layout
 

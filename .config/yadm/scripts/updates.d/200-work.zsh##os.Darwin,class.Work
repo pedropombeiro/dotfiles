@@ -299,6 +299,7 @@ sync_dotfiles_to_gitlab() {
       [[ "${wt_path}" == "${gitlab_dir}" ]] && continue
       # Only handle worktrees under the GDK root (safety check)
       [[ "${wt_path}" == "${gdk_root}"/* ]] || continue
+      [[ -d "${wt_path}" ]] || continue
 
       wt_name="${wt_path##*/}"
       wt_exclude_dir="${gitlab_dir}/.git/worktrees/${wt_name}/info"

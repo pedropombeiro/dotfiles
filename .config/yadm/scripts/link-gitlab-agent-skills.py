@@ -11,6 +11,49 @@ HOME = Path.home()
 SOURCE = HOME / "Developer/gitlab.com/pedropombeiro/gitlab-agent-skills"
 PRIVATE = HOME / ".config/dotfiles/gitlab/.opencode/skills"
 SKILLS = ("issue-state", "mr-pipeline", "second-brain-context")
+# Strip repo-scoping variables (such as GIT_DIR exported by yadm hooks) so git
+# discovers each target worktree from cwd instead of an outer repository.
+GIT_REPO_ENV_VARS = frozenset(
+    {
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_COMMON_DIR",
+        "GIT_DIR",
+        "GIT_GRAFT_FILE",
+        "GIT_IMPLICIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_NO_REPLACE_OBJECTS",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_PREFIX",
+        "GIT_REPLACE_REF_BASE",
+        "GIT_SHALLOW_FILE",
+        "GIT_WORK_TREE",
+    }
+)
+
+
+def git_env():
+    return {k: v for k, v in os.environ.items() if k not in GIT_REPO_ENV_VARS}
+
+
+def iter_worktrees(main_checkout):
+    output = subprocess.check_output(
+        ["git", "worktree", "list", "--porcelain", "-z"],
+        cwd=main_checkout,
+        env=git_env(),
+        text=True,
+    )
+    worktree = None
+    skip = False
+    for record in output.split("\0"):
+        if not record:
+            if worktree and not skip and worktree.is_dir():
+                yield worktree
+            worktree = None
+            skip = False
+        elif record.startswith("worktree "):
+            worktree = Path(record.removeprefix("worktree "))
+        elif record == "bare" or record == "prunable" or record.startswith("prunable "):
+            skip = True
 
 
 def link_skill(worktree, name):
@@ -47,7 +90,9 @@ def link_skill(worktree, name):
 def link_worktree(worktree):
     exclude = subprocess.check_output(
         ["git", "rev-parse", "--path-format=absolute", "--git-path", "info/exclude"],
-        cwd=worktree, text=True,
+        cwd=worktree,
+        env=git_env(),
+        text=True,
     ).strip()
     exclude = Path(exclude)
     exclude.parent.mkdir(parents=True, exist_ok=True)
@@ -73,12 +118,8 @@ def main():
     root = Path(os.environ.get("GDK_ROOT", str(HOME / "gitlab-development-kit")))
     main_checkout = root / "gitlab"
     if (main_checkout / ".git").exists():
-        output = subprocess.check_output(
-            ["git", "worktree", "list", "--porcelain"], cwd=main_checkout, text=True,
-        )
-        for line in output.splitlines():
-            if line.startswith("worktree "):
-                link_worktree(Path(line.removeprefix("worktree ")))
+        for worktree in iter_worktrees(main_checkout):
+            link_worktree(worktree)
     for name in ("wait_for_mr_merge", "run_mr_pipeline"):
         target = HOME / ".local/bin" / name
         source = SOURCE / "skills/mr-pipeline/scripts" / name

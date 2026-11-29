@@ -238,7 +238,8 @@ health checks directly, including the telemetry check's `--fix` mode.
    services and hardware.
 1. Run `zsh -n` on the source file. Execute
    `zsh ~/.config/yadm/scripts/tests/test-run-checks.zsh` and the affected
-   regression tests. Run `yadm enter hk check --all` before committing, but don't
+   regression tests. Run `HK_SKIP_STEPS=standardrb yadm enter hk check --all` from `$HOME` before
+committing, but don't
    rely on it alone: hk's global `.config` exclusion omits these
    scripts. Don't run live checks that launch applications, restart services,
    or change hardware state without explicit approval.

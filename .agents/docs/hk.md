@@ -82,8 +82,8 @@ In hk v2, `hk fix` and `mise run dotfiles:fix` leave fixes unstaged for review.
 Use `yadm enter hk fix --stage` to stage fixes. Only `pre-commit` auto-stages by default.
 
 ```bash
-# Run all checks (all files)
-yadm enter hk check --all
+# Run all checks (all files). Always from $HOME, see below.
+HK_SKIP_STEPS=standardrb yadm enter hk check --all
 
 # Run all fixers (all files)
 yadm enter hk fix --all
@@ -98,8 +98,13 @@ yadm enter hk check --plan
 
 On a machine without `standardrb`, such as the NAS, `hk check --all` fails in that step. Skip it, as
 the pre-push wrapper does: `HK_SKIP_STEPS=standardrb yadm enter hk check --all`. That passes on the NAS
-(checked 2026-11-26). The run is slow, so start it in the background. The step only matches `*.rb` files, so commit
+(checked 2026-11-29). The run is slow, so start it in the background. The step only matches `*.rb` files, so commit
 hooks rarely reach it.
+
+Run it from `$HOME` (the yadm worktree). `yadm enter` wraps `git` to target the yadm repo, but hk
+loads the current directory's `hk.pkl`, so running it from another repository's directory loads that
+repo's steps against the yadm file set and fails spuriously — for example a missing-file error for a
+test script that only exists in the other repository.
 
 ## Configured Steps
 

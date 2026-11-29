@@ -26,10 +26,6 @@ brew "asciinema"
 brew "readline"
 # Bourne-Again SHell, a UNIX command interpreter
 brew "bash"
-# C library implementing the SSH2 protocol
-brew "libssh2"
-# Cryptography and SSL/TLS Toolkit
-brew "openssl@3"
 # Clone of cat(1) with syntax highlighting and Git integration
 brew "bat"
 # Get/set bluetooth power and discoverable state
@@ -52,6 +48,8 @@ brew "coreutils"
 brew "croc"
 # Top-like interface for container metrics
 brew "ctop"
+# C library implementing the SSH2 protocol
+brew "libssh2"
 # Get a file from an HTTP, HTTPS or FTP server
 brew "curl"
 # TIFF library and utilities
@@ -68,6 +66,8 @@ brew "docker"
 brew "docker-buildx"
 # Platform keystore credential helper for Docker
 brew "docker-credential-helper"
+# Cryptography and SSL/TLS Toolkit
+brew "openssl@3"
 # Text processing system for reStructuredText
 brew "docutils"
 # GNU version of the tar archiving utility

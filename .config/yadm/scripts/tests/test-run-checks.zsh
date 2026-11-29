@@ -109,7 +109,7 @@ for identity in Darwin:Personal Darwin:Work Linux:Personal Linux:Work Linux:NAS:
   else
     expected="$common"$'\n070-glibc-compat.zsh'
   fi
-  expected+=$'\n080-geoip-database.zsh'
+  expected+=$'\n080-geoip-database.zsh\n090-yazi-packages.zsh'
   if [[ $parts[1] == Darwin && $parts[2] == Work ]]; then
     expected+=$'\n100-desktop.zsh\n110-peripherals.zsh'
   fi

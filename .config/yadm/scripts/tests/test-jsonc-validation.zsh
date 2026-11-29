@@ -27,6 +27,14 @@ if jq empty "$TEST_SANDBOX/valid.jsonc" >/dev/null 2>&1; then
   test_fail 'strict JSON unexpectedly accepted JSONC'
 fi
 
+# Outside the scripts directory the dependency cannot resolve; the diagnostic
+# must name the fix instead of printing a raw MODULE_NOT_FOUND stack trace.
+cp "$validator_jsonc" "$TEST_SANDBOX/isolated-validate-jsonc.cjs"
+test_expect_status 'missing dependency is reported with a fix command' 1 \
+  node "$TEST_SANDBOX/isolated-validate-jsonc.cjs" "$TEST_SANDBOX/valid.jsonc"
+grep -q 'npm ci --ignore-scripts' "$TEST_SANDBOX/output" ||
+  test_fail 'missing actionable install hint'
+
 for invalid in \
   '{"missing": }' \
   '{"comma": [1,,2]}' \

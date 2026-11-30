@@ -55,7 +55,187 @@ opencode_pane_in_window() {
   return 1
 }
 
+resolve_opencode_bin() {
+  if [[ -n ${OPENCODE_BIN:-} ]]; then
+    [[ -x $OPENCODE_BIN ]] && {
+      printf '%s\n' "$OPENCODE_BIN"
+      return 0
+    }
+    return 1
+  fi
+
+  local candidate
+  if candidate=$(command -v opencode 2>/dev/null) && [[ -x $candidate ]]; then
+    printf '%s\n' "$candidate"
+    return 0
+  fi
+
+  for candidate in "$HOME/.local/share/mise/shims/opencode" "/opt/homebrew/bin/opencode"; do
+    if [[ -x $candidate ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+normalize_dir() {
+  local dir=$1
+  while [[ $dir != "/" && $dir == */ ]]; do
+    dir=${dir%/}
+  done
+  printf '%s' "$dir"
+}
+
+probe_server_session() {
+  local opencode_bin=$1 sid=$2 out_file=$3
+  local form_json perm_json has_wait=false session_json
+
+  if form_json=$("$opencode_bin" api get "/api/session/$sid/form" 2>/dev/null) &&
+    jq -e '(.data | type == "array") and (.data | length > 0)' <<<"$form_json" >/dev/null 2>&1; then
+    has_wait=true
+  fi
+
+  if [[ $has_wait == false ]] &&
+    perm_json=$("$opencode_bin" api get "/api/session/$sid/permission" 2>/dev/null) &&
+    jq -e '(.data | type == "array") and (.data | length > 0)' <<<"$perm_json" >/dev/null 2>&1; then
+    has_wait=true
+  fi
+
+  [[ $has_wait == true ]] || return 0
+
+  session_json=$("$opencode_bin" api get "/api/session/$sid" 2>/dev/null) || session_json='{}'
+  jq -r --arg id "$sid" '
+    [
+      ((.data.title // "") | gsub("[\r\n]+"; " ") | gsub("\\|"; "/") | if length > 0 then . else $id end),
+      ((.data.location.directory // "") | gsub("[\r\n]+"; "")),
+      $id
+    ] | join("|")
+  ' <<<"$session_json" >"$out_file" 2>/dev/null || printf '%s||%s\n' "$sid" "$sid" >"$out_file"
+}
+
+SCRATCH_DIR=
+cleanup_scratch() {
+  [[ -n ${SCRATCH_DIR:-} ]] && rm -rf -- "$SCRATCH_DIR"
+}
+trap cleanup_scratch EXIT
+
+discover_server_candidates() {
+  local service_json service_pid opencode_bin active_json running_ids
+  service_json=${OPENCODE_SERVICE_JSON:-${XDG_STATE_HOME:-$HOME/.local/state}/opencode/service.json}
+  service_pid=
+  if [[ -r $service_json ]]; then
+    service_pid=$(jq -r '.pid // empty' "$service_json" 2>/dev/null || true)
+  fi
+  [[ $service_pid =~ ^[0-9]+$ ]] && kill -0 "$service_pid" 2>/dev/null || return 3
+
+  opencode_bin=$(resolve_opencode_bin) || return 3
+  active_json=$("$opencode_bin" api get /api/session/active 2>/dev/null) || return 3
+  running_ids=$(jq -r '(.data // {}) | to_entries[] | select(.value.type == "running" and (.key | test("^ses[a-zA-Z0-9_-]+$"))) | .key' <<<"$active_json" 2>/dev/null) || return 3
+  [[ -n $running_ids ]] || return 3
+
+  local sid row_file row
+  SCRATCH_DIR=$(mktemp -d "${TMPDIR:-/tmp}/opencode-goto.XXXXXXXX") || return 5
+
+  while IFS= read -r sid; do
+    [[ -n $sid ]] || continue
+    probe_server_session "$opencode_bin" "$sid" "$SCRATCH_DIR/$sid.row" &
+  done <<<"$running_ids"
+  wait
+
+  local -a orphaned_rows=()
+  local unsorted_rows=""
+  for row_file in "$SCRATCH_DIR"/*.row; do
+    [[ -f $row_file ]] || continue
+    while IFS= read -r row; do
+      [[ -n $row ]] || continue
+      unsorted_rows+="${row}"$'\n'
+    done <"$row_file"
+  done
+
+  [[ -n $unsorted_rows ]] || return 3
+
+  while IFS= read -r row; do
+    [[ -n $row ]] || continue
+    orphaned_rows+=("$row")
+  done < <(printf '%s' "$unsorted_rows" | sort -f -t '|' -k1,1 -k2,2 -k3,3)
+
+  ((${#orphaned_rows[@]} > 0)) || return 3
+
+  # Map directory -> first TUI target in stable session/window/pane order.
+  local -a tui_dirs=()
+  local -a tui_targets=()
+  local window_id session_name window_index pane_id option socket info tui_dir existing_dir seen
+
+  while IFS='|' read -r window_id session_name window_index _ pane_id; do
+    [[ -n $pane_id ]] || continue
+    while read -r option _; do
+      [[ $option == @opencode-tui-target-* ]] || continue
+      socket=$("$TMUX_BIN" show-option -pqv -t "$pane_id" "$option" 2>/dev/null)
+      if info=$(curl --silent --show-error --fail --max-time 1 --unix-socket "$socket" \
+        http://localhost/info 2>/dev/null) &&
+        tui_dir=$(jq -er 'if type == "object" and ((.directory == null) or (.directory | type == "string")) then (.directory // "") else error("Invalid info") end' <<<"$info" 2>/dev/null); then
+        [[ -n $tui_dir ]] || continue
+        tui_dir=$(normalize_dir "$tui_dir")
+        seen=false
+        for existing_dir in "${tui_dirs[@]}"; do
+          if [[ $existing_dir == "$tui_dir" ]]; then
+            seen=true
+            break
+          fi
+        done
+        if [[ $seen == false ]]; then
+          tui_dirs+=("$tui_dir")
+          tui_targets+=("$window_id|$session_name|$window_index|$pane_id|$socket")
+        fi
+      elif [[ $DRY_RUN == false ]]; then
+        "$TMUX_BIN" set-option -p -u -t "$pane_id" "$option" 2>/dev/null || true
+      fi
+    done < <("$TMUX_BIN" show-options -p -t "$pane_id" 2>/dev/null)
+  done < <(
+    "$TMUX_BIN" list-panes -a -F '#{window_id}|#{session_name}|#{window_index}|#{pane_index}|#{pane_id}' 2>/dev/null |
+      sort -f -t '|' -k2,2 -k3,3n -k4,4n
+  )
+
+  # Match orphaned waiting sessions against running TUIs in stable TUI order,
+  # sorting matched sessions within a TUI by session_id.
+  local i dir_match title session_dir session_id matched_rows
+  for i in "${!tui_dirs[@]}"; do
+    dir_match=${tui_dirs[i]}
+    IFS='|' read -r window_id session_name window_index pane_id socket <<<"${tui_targets[i]}"
+    matched_rows=""
+    for row in "${orphaned_rows[@]}"; do
+      IFS='|' read -r title session_dir session_id <<<"$row"
+      [[ -n $session_dir ]] || continue
+      if [[ $(normalize_dir "$session_dir") == "$dir_match" ]]; then
+        matched_rows+="${session_id}"$'\n'
+      fi
+    done
+    [[ -n $matched_rows ]] || continue
+    while IFS= read -r session_id; do
+      [[ -n $session_id ]] || continue
+      candidates+=("$window_id|$session_name|$window_index|$pane_id|$socket|$session_id")
+    done < <(printf '%s' "$matched_rows" | LC_ALL=C sort)
+  done
+
+  if ((${#candidates[@]} > 0)); then
+    socket_action=open
+    return 0
+  fi
+
+  for row in "${orphaned_rows[@]}"; do
+    IFS='|' read -r title session_dir session_id <<<"$row"
+    if [[ -n $session_dir ]]; then
+      session_dir=$(normalize_dir "$session_dir")
+    fi
+    printf '%s|%s|%s\n' "$title" "$session_dir" "$session_id"
+  done
+  return 6
+}
+
 declare -a candidates=()
+socket_action=select
 while IFS='|' read -r window_id session_name window_index; do
   had_targets=false
   window_waiting=false
@@ -90,7 +270,11 @@ done < <(
     -F '#{window_id}|#{session_name}|#{window_index}' 2>/dev/null | sort -f -t '|' -k2,2 -k3,3n
 )
 
-((${#candidates[@]} > 0)) || exit 3
+if ((${#candidates[@]} == 0)); then
+  fallback_status=0
+  discover_server_candidates || fallback_status=$?
+  ((fallback_status == 0)) || exit "$fallback_status"
+fi
 
 # Only trust iTerm2's current tab when iTerm2 actually has focus; otherwise its
 # "current session" refers to a tab the user is not looking at.
@@ -167,7 +351,7 @@ fi
 
 if [[ -n $target_socket ]]; then
   result=$(curl --silent --show-error --fail --max-time 4 --unix-socket "$target_socket" \
-    -X POST "http://localhost/select/$target_session_id") || exit 5
+    -X POST "http://localhost/$socket_action/$target_session_id") || exit 5
   [[ $result == true ]] || exit 5
 fi
 

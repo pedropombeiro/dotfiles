@@ -189,14 +189,25 @@ the target session**; the tab that **last displayed** it (its home tab, remember
 per-session `@opencode-home-tty` option); the frontmost tab; the most recently active client. This
 keeps a session in the tab where it usually lives instead of dragging it into the frontmost tab,
 including when the session is detached. Hammerspoon then activates iTerm2 and selects that tab.
-The plugin publishes per-pane `@opencode-waiting-target-*` options containing private Unix
-socket paths. The navigator queries `/waiting` and posts to `/select/SESSION_ID` to bring the
-conversation to the front through the plugin's SDK client. The window indicator stays set
-while any registered plugin instance in that window is waiting.
+The plugin publishes per-pane `@opencode-waiting-target-*` options while waiting and an
+always-on `@opencode-tui-target-*` option for each running TUI, both containing the same
+private Unix socket path. It syncs existing pending permissions and forms for visible
+session families at startup and whenever tabs or routes change. The navigator queries
+`/waiting` and posts to `/select/SESSION_ID` to bring waiting conversations to the front.
+The window indicator stays set while any registered plugin instance in that window is waiting.
+
+When no tmux window is flagged with `@opencode-waiting`, `~/.local/bin/opencode-goto-waiting`
+falls back to the OpenCode server if the managed service PID in `service.json` is alive. It
+queries running sessions for pending forms or permissions, scans `@opencode-tui-target-*`
+sockets via `GET /info` to match a running TUI by directory, and opens the session with
+`POST /open/SESSION_ID`. If no running TUI matches an orphaned waiting session's directory,
+the navigator prints `<title>|<directory>|<session_id>` lines and exits `6` so Hammerspoon
+(`~/.hammerspoon/opencode.lua`) shows an alert instead of spawning a new TUI. Regression
+coverage lives in `~/.config/yadm/scripts/tests/test-opencode-goto-waiting.zsh`.
 
 It stores its cycle cursor in tmux's global `@opencode-goto-cursor` option and removes stale
-socket registrations. The same action is available at Hammerspoon's
-`?action=opencode-goto` endpoint.
+socket registrations (`@opencode-waiting-target-*` and `@opencode-tui-target-*`). The same
+action is available at Hammerspoon's `?action=opencode-goto` endpoint.
 
 Both `cli.base.json` alternates configure `opencode-tmux-indicator`. Follow the
 [plugin pinning policy](opencode-plugins.md#plugin-version-pinning) when updating it. Its source is in

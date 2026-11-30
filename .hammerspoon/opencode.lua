@@ -27,6 +27,36 @@ end
 
 local function playNoWaitingSound() run("/usr/bin/afplay", { "/System/Library/Sounds/Tink.aiff" }) end
 
+local function shortenDirectory(dir)
+  if not dir or dir == "" then return "" end
+  local home = os.getenv("HOME")
+  if home and home ~= "" then
+    if dir == home then
+      return "~"
+    elseif dir:sub(1, #home + 1) == home .. "/" then
+      return "~" .. dir:sub(#home + 1)
+    end
+  end
+  return dir
+end
+
+local function formatOrphanedSessions(stdOut)
+  local lines = {}
+  for line in (stdOut or ""):gmatch("[^\r\n]+") do
+    local title, dir, sessionID = line:match("^([^|]*)|([^|]*)|([^|]*)$")
+    if title then
+      local label = title ~= "" and title or sessionID
+      local shortDir = shortenDirectory(dir)
+      if shortDir ~= "" then
+        table.insert(lines, string.format("%s (%s)", label, shortDir))
+      else
+        table.insert(lines, label)
+      end
+    end
+  end
+  return table.concat(lines, "\n")
+end
+
 local function focusTTY(tty)
   local script = string.format(
     [[
@@ -120,6 +150,12 @@ function M.selectWaiting()
       playNoWaitingSound()
     elseif exitCode == 4 then
       hs.alert.show("tmux is not running", 1)
+    elseif exitCode == 6 then
+      local summary = formatOrphanedSessions(stdOut)
+      if summary == "" then summary = stdOut:gsub("%s+$", "") end
+      log.i("orphaned waiting sessions:\n" .. summary)
+      hs.alert.show("OpenCode waiting (no TUI open):\n" .. summary, 4)
+      playNoWaitingSound()
     else
       log.e("navigator failed (" .. exitCode .. "): " .. stdErr)
       hs.alert.show("Unable to select OpenCode session", 1)

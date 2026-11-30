@@ -135,9 +135,9 @@ input.
 
 The compaction ceiling is the model's own window minus the buffer, and the
 buffer is a share of that window. A Go session therefore compacts around 127k
-tokens, at 15%. The Work class keeps its 83% buffer, because its models are
-not capped and the buffer is what keeps them below the 200k tier. The GitLab
-Duo models keep the catalog limits, so on the NAS their window is the
+tokens, at 15%. The Work class uses a 76% buffer so 1M-context models compact
+around 240k-252k tokens, keeping sessions under ~250k for response quality. The
+GitLab Duo models keep the catalog limits, so on the NAS their window is the
 catalog's, and the same 15% buffer leaves them a much higher ceiling than the
 Go models have.
 

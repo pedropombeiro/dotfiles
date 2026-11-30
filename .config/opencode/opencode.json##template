@@ -188,10 +188,10 @@
     "title": { "model": "{env:OPENCODE_FAST_MODEL}" }
   },
 {% if yadm.class == "Work" %}
-  // Compact around 170k-178k tokens on 1M-context models to stay below the 200k
-  // long-context pricing tier.
+  // Compact around 240k-252k tokens on 1M-context models to keep context
+  // below ~250k for response quality.
   "compaction": {
-    "buffer": "83%"
+    "buffer": "76%"
   },
 {% else %}
   // The buffer is a share of each model's own window. The Go models are

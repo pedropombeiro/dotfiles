@@ -12,7 +12,7 @@ Model selections are defined once in `~/.config/mise/conf.d/` and referenced by
   `~/.config/mise/conf.d/opencode.toml`; Work overrides them to Vertex Gemini 4
   in `~/.config/mise/conf.d/env.work.toml`.
 - `OPENCODE_DUO_PLAN_MODEL`, `OPENCODE_DUO_BUILD_MODEL`, and
-  `OPENCODE_DUO_FAST_MODEL` in `~/.config/mise/conf.d/opencode.toml` name the
+  `OPENCODE_DUO_FAST_MODEL` in `~/.config/mise/conf.d/env.work.toml` name the
   canonical GitLab Duo models used when
   [`confidential-guard`](../../.config/opencode/local-plugins/server/confidential-guard/README.md)
   or `git-ai-commit-msg` switches a confidential/security session to Duo.
@@ -21,10 +21,10 @@ Model selections are defined once in `~/.config/mise/conf.d/` and referenced by
   `~/.config/mise/conf.d/env.work.toml` clears it on Work machines where
   `provider.use` policy denies `ollama`.
 - The Go models share one monthly allowance pool, but each model has its own
-  limit, so a model with a small limit burns the allowance faster. The fast
-  slots use `opencode-go/mimo-v2.6-flash`: it speaks the OpenAI-compatible API
-  that the proxy forwards, and its $60 monthly limit against Claude Haiku's $15
-  makes it cheaper per token of the same request.
+  limit, so a model with a small limit burns the allowance faster. The build
+  and fast slots use `opencode-go/glm-5.3-flash`: it speaks the
+  OpenAI-compatible API that the proxy forwards and avoids Claude Haiku's $15
+  monthly limit.
 
 YADM links `~/Developer/gitlab.com/opencode.jsonc` (plus the GDK and Caproni
 roots) for formatter overrides without forcing GitLab Duo globally. To select a

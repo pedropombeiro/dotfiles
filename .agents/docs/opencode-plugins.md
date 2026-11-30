@@ -22,9 +22,10 @@ The standalone CLI is mise-managed from GitHub releases.
 Use `plannotator annotate` (or `/plannotator-annotate`) for substantial prose
 drafts requiring approval, including MR descriptions, proposals, documentation,
 and proposed agent instructions. Keep short approvals and informational answers
-in chat. Plan approval permits the agreed implementation, and neither plan nor
-draft approval authorizes commits, pushes, or external posting. Closing a review
-without approval does not authorize implementation.
+in chat. Plan approval permits the agreed implementation and creating new
+commits. Neither plan nor draft approval authorizes amending, fixing up, or
+squashing commits, pushes, or external posting. Closing a review without
+approval does not authorize implementation.
 
 OpenCode 2 splits plugins by where they run:
 

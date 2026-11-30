@@ -128,18 +128,20 @@ balance. See
 
 ### Context budget
 
-The Go models report a 1M context window, so a session keeps growing until it
-is far past the long-context pricing tier, and every request re-sends the
-whole conversation. `opencode.json##template` caps the Go models at 150k
-input.
+The Go models report up to a 1M context window, so an uncapped session keeps
+growing until it is far past the long-context pricing tier, and every request
+re-sends the whole conversation. `opencode.json##template` caps most paid Go
+models at 250k input (with lower caps for `claude-haiku-5-5` at 115k for its
+100k pricing tier, `hy3` at its native 192k input limit, and `grok-4.7` at 235k
+for its 200k pricing tier).
 
 The compaction ceiling is the model's own window minus the buffer, and the
-buffer is a share of that window. A Go session therefore compacts around 127k
-tokens, at 15%. The Work class uses a 76% buffer so 1M-context models compact
-around 240k-252k tokens, keeping sessions under ~250k for response quality. The
-GitLab Duo models keep the catalog limits, so on the NAS their window is the
-catalog's, and the same 15% buffer leaves them a much higher ceiling than the
-Go models have.
+buffer is a share of that window. A 250k-capped Go session therefore compacts
+around 212.5k tokens, at 15%. The Work class uses a 76% buffer so 1M-context
+models compact around 240k-252k tokens, keeping sessions under ~250k for
+response quality. The GitLab Duo models keep the catalog limits, so on the NAS
+their window is the catalog's, and the same 15% buffer leaves them a much higher
+ceiling than the Go models have.
 
 The compaction summary re-sends the whole context, so it runs on the fast
 model, which is the cheapest model on the meter. The `tool_output` caps keep a

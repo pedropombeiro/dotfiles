@@ -21,7 +21,14 @@ step_container_hooks() {
   (cd /share/Container && hk install --mise)
 }
 
+# The macOS-only skill repositories step used to run this after pulling clones;
+# QTS needs the relink itself.
+step_relink() {
+  "${YADM_SCRIPTS}/relink-dotfiles.zsh"
+}
+
 _update_register "entware" step_entware
 _update_register "mise" step_mise
 _update_register "grc-rs rules" step_grc_rs
 _update_register "container hk hooks" step_container_hooks
+_update_register "relink dotfiles" step_relink

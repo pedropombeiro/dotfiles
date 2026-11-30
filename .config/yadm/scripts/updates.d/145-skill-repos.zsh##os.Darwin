@@ -1,0 +1,13 @@
+#!/usr/bin/env zsh
+
+# macOS only: the pinchtab skill clone lives under ~/Developer, which the QTS
+# NAS does not use (and its homes symlink is refused by mise running as root).
+typeset -ga skill_repositories=("${HOME}/Developer/github.com/pinchtab/pinchtab")
+
+step_skill_repositories() {
+  mise bootstrap repos update --yes --skip-dirty "${skill_repositories[@]}"
+  "${YADM_SCRIPTS}/relink-dotfiles.zsh"
+}
+
+_update_watch_repos "${skill_repositories[@]}"
+_update_register "skill repositories" step_skill_repositories

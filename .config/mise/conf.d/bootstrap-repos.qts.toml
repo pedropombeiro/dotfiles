@@ -1,0 +1,7 @@
+# QTS declares resolved paths: the admin user is uid 0, and $HOME sits behind
+# the /share/homes symlink, which mise (as root) refuses to traverse for
+# [bootstrap.repos] since 2026.11.15 (jdx/mise#16089).
+# The pinchtab clone is not needed on QTS.
+[bootstrap.repos]
+"/share/CACHEDEV1_DATA/homes/admin/.local/share/zinit/zinit.git" = { url = "https://github.com/zdharma-continuum/zinit.git" }
+"/share/CACHEDEV1_DATA/homes/admin/.local/share/tmux/plugins/tpm" = { url = "https://github.com/tmux-plugins/tpm" }

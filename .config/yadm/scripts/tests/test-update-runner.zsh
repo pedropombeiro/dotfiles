@@ -158,7 +158,8 @@ cp "$scripts/lib/startup-benchmark.zsh" "$sandbox/identity/lib/"
 yd() { yadm --yadm-dir "$sandbox/yadm-config" --yadm-data "$sandbox/yadm-data" "$@"; }
 yd init -w "$sandbox/identity" > "$sandbox/yadm-output" 2>&1
 yd add "$sandbox/identity/updates.d" >> "$sandbox/yadm-output" 2>&1
-common=$'tldr\nzinit\nzsh bytecode\ntmux plugins\nbat theme\nGeoLite2 database\nnpm\nopencode skills\nopencode telemetry\nskill repositories\nzsh benchmark\nyazi plugins\ngit hooks\nneovim plugins\nneovim benchmark\nconfig checks'
+  common_a=$'tldr\nzinit\nzsh bytecode\ntmux plugins\nbat theme\nGeoLite2 database\nnpm\nopencode skills\nopencode telemetry'
+  common_b=$'zsh benchmark\nyazi plugins\ngit hooks\nneovim plugins\nneovim benchmark\nconfig checks'
 for identity in Darwin:Personal Darwin:Work Linux:Personal Linux:Work Linux:NAS:qts; do
   parts=("${(@s/:/)identity}")
   yd config local.os "$parts[1]"
@@ -166,15 +167,15 @@ for identity in Darwin:Personal Darwin:Work Linux:Personal Linux:Work Linux:NAS:
   yd config local.distro "${parts[3]:-test}"
   for link in "$sandbox/identity/updates.d/"*.zsh(@); do rm "$link"; done
   yd alt > "$sandbox/yadm-output" 2>&1
-  expected=$common
+  expected=$common_a$'\n'"$common_b"
   case $identity in
     Darwin:*)
-      expected=$'relink dotfiles\nbrew\napprove downloads\ntmux signature\nmise bootstrap\nmac app store\nmise tools\n'"$common"
+      expected=$'relink dotfiles\nbrew\napprove downloads\ntmux signature\nmise bootstrap\nmac app store\nmise tools\n'"$common_a"$'\nskill repositories\n'"$common_b"
       [[ $identity != Darwin:Work ]] || expected+=$'\ngitlab dotfiles\nwork skill repos\ngdk config\ngdkbox image\nchecks'
       expected+=$'\nbrew dump'
       ;;
-    Linux:Personal) expected=$'apt\nbrew\n'"$common" ;;
-    Linux:NAS:qts) expected=$'entware\nmise\ngrc-rs rules\ncontainer hk hooks\n'"$common" ;;
+    Linux:Personal) expected=$'apt\nbrew\n'"$expected" ;;
+    Linux:NAS:qts) expected=$'entware\nmise\ngrc-rs rules\ncontainer hk hooks\nrelink dotfiles\n'"$expected" ;;
   esac
   actual=$(zsh -f -c '
     YADM_SCRIPTS=$1
@@ -185,9 +186,9 @@ for identity in Darwin:Personal Darwin:Work Linux:Personal Linux:Work Linux:NAS:
   [[ $actual == "$expected" ]] || fail "$identity selection/order: $actual"
   case $identity in
     Darwin:*) expected_managers='brew cask mise mise-plugins npm mas nvim mason zinit tmux skills repos yazi' ;;
-    Linux:Personal) expected_managers='apt brew mise npm nvim mason zinit tmux skills repos yazi' ;;
-    Linux:NAS:qts) expected_managers='opkg mise mise-plugins npm nvim mason zinit tmux skills repos yazi' ;;
-    *) expected_managers='zinit tmux skills repos yazi' ;;
+    Linux:Personal) expected_managers='apt brew mise npm nvim mason zinit tmux skills yazi' ;;
+    Linux:NAS:qts) expected_managers='opkg mise mise-plugins npm nvim mason zinit tmux skills yazi' ;;
+    *) expected_managers='zinit tmux skills yazi' ;;
   esac
   actual_managers=$(zsh -f -c '
     YADM_SCRIPTS=$1

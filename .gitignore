@@ -144,6 +144,7 @@ Thumbs.db
 .config/yadm/scripts/updates.d/010-linux-personal.zsh
 .config/yadm/scripts/updates.d/010-macos.zsh
 .config/yadm/scripts/updates.d/010-qts.zsh
+.config/yadm/scripts/updates.d/145-skill-repos.zsh
 .config/yadm/scripts/updates.d/190-work-repositories.zsh
 .config/yadm/scripts/updates.d/200-work.zsh
 .config/yadm/scripts/updates.d/800-work-checks.zsh

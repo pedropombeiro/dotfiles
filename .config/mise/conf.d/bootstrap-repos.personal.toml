@@ -1,0 +1,6 @@
+# Same set as macOS; separate fragment so Linux machines that select the
+# personal environment (without the macos platform environment) still get it.
+[bootstrap.repos]
+"~/.local/share/zinit/zinit.git" = { url = "https://github.com/zdharma-continuum/zinit.git" }
+"~/.local/share/tmux/plugins/tpm" = { url = "https://github.com/tmux-plugins/tpm" }
+"~/Developer/github.com/pinchtab/pinchtab" = { url = "https://github.com/pinchtab/pinchtab.git" }

@@ -1,7 +1,8 @@
 # Work instructions
 
 OpenCode's Work-specific global `AGENTS.md` summarizes Work tool routing and directs the agent to
-read this file when using Glean, `esquery`, DevEx ClickHouse, GDK dotfiles, or `gdkbox` on Compute Engine.
+read this file when using Glean, `esquery`, DevEx ClickHouse, GDK dotfiles, or `gdkbox` on Compute Engine,
+or when inspecting compressed CI artifacts in a Forgekeeper linked session.
 
 - For GitLab documentation, runbooks, handbook content, or company knowledge,
   use Glean first via `tools["lazy-mcp"].invoke_command({ server: "glean_default", command_name, parameters })`.
@@ -40,3 +41,20 @@ read this file when using Glean, `esquery`, DevEx ClickHouse, GDK dotfiles, or `
 Work-only skills live in `~/.agents/skills.work`, loaded through `skills`
 in the Work branch of `opencode.json##template`. Keep their links out of the automatically
 discovered shared skill directories. See [skill loading](opencode.md#skill-loading).
+
+## Inspect a compressed CI job artifact
+
+In a Forgekeeper linked session, fetch a single `.ndjson.gz` artifact with
+`glab api` and pass it to `gzip -dc` on standard input. Run the pipeline on one
+line without a shell preamble such as `set -o pipefail`, which requires approval.
+
+```sh
+glab api --hostname gitlab.com 'projects/PROJECT_ID/jobs/JOB_ID/artifacts/ARTIFACT_PATH' | gzip -dc | jq -ne 'reduce inputs as $record (0; . + 1) | select(. > 0)'
+```
+
+Replace `PROJECT_ID` with the numeric ID or URL-encoded project path, `JOB_ID`
+with the numeric job ID, and `ARTIFACT_PATH` with the path inside the archive.
+This example counts records and fails if the stream is empty. Check the tool
+output for download or decompression errors before interpreting the count.
+If the command requires approval, give the owning session the job URL, artifact
+path, and filter to run.

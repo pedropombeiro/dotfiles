@@ -788,6 +788,7 @@
     { "action": "shell", "resource": "gdk psql*", "effect": "allow" },
     { "action": "shell", "resource": "gdk status*", "effect": "allow" },
     { "action": "shell", "resource": "gdk version*", "effect": "allow" },
+    { "action": "shell", "resource": "gzip -dc", "effect": "allow" },
     { "action": "shell", "resource": ".opencode/skills/clickhouse/scripts/gdk-clickhouse *", "effect": "allow" },
     { "action": "shell", "resource": ".opencode/skills/issue-state/scripts/start-issue.sh *", "effect": "allow" },
     { "action": "shell", "resource": ".opencode/skills/issue-state/scripts/set-issue-status.sh *", "effect": "allow" },

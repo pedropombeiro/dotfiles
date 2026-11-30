@@ -57,12 +57,20 @@ def resolve_parent_branch_from_log(branch_name, log_lines)
   return @compute_parent_branch_cache[branch_name] = compute_default_branch if parent_branch_line.match?(%r{.* \((origin|security)/(.*)\) .*})
   return @compute_parent_branch_cache[branch_name] = compute_default_branch unless parent_branch_line.match?(/.* \((.*)\) .*/)
 
+  candidate = parent_branch_line
+    .sub(/.* \((.*)\) .*/, '\1')
+    .split(", ")
+    .reject { |b| other_remote_names.any? { |remote_name| b.start_with?("#{remote_name}/") } }
+    .min_by(&:length)
+
+  # A ref on default-branch history can decorate the fork point without being a stack parent.
+  default_branch = compute_default_branch
   @compute_parent_branch_cache[branch_name] =
-    parent_branch_line
-      .sub(/.* \((.*)\) .*/, '\1')
-      .split(", ")
-      .reject { |b| other_remote_names.any? { |remote_name| b.start_with?("#{remote_name}/") } }
-      .min_by(&:length) || compute_default_branch
+    if candidate && !branch_merged_into?(candidate, default_branch)
+      candidate
+    else
+      default_branch
+    end
 end
 
 class String

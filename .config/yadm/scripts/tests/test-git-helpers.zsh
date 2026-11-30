@@ -302,3 +302,31 @@ post_merge_squashed=$(print -r -- "$json" | jq -r '.[] | select(.branch == "test
 [[ $post_merge_squashed == 'false' ]] || \
   fail "post-merge local work: expected squash_merged=false, got $post_merge_squashed"
 print -r -- 'PASS: verified merge commit with pruned upstream and post-merge local work guard'
+
+# 10. A worktree branch on an old master commit is not an inferred stack parent (work-friction#40)
+repo="$sandbox/stale-worktree-parent"
+init_repo "$repo"
+old_master=$(git -C "$repo" rev-parse master)
+git -C "$repo" worktree add -q -b tester/109/worktree "$sandbox/stale-worktree" "$old_master"
+git -C "$repo" checkout -q -b tester/110/feature
+add_commit "$repo" feature.txt 'feature' 'Add unrelated feature'
+git -C "$repo" checkout -q master
+add_commit "$repo" master1.txt 'm2' 'Advance master'
+
+json=$(run_mappings "$repo")
+onto=$(print -r -- "$json" | jq -r '.[] | select(.branch == "tester/110/feature") | .rebase_onto')
+[[ $onto == 'master' ]] || fail "stale worktree parent: expected master, got $onto"
+
+run_rebase_all "$repo" >/dev/null
+git -C "$repo" merge-base --is-ancestor master tester/110/feature || \
+  fail 'stale worktree parent: feature was not rebased onto master'
+[[ $(git -C "$repo" rev-parse tester/109/worktree) == "$old_master" ]] || \
+  fail 'stale worktree parent: worktree branch should have been skipped'
+print -r -- 'PASS: old master worktree branch is ignored as an inferred parent'
+
+git -C "$repo" checkout -q -b tester/111/child tester/110/feature
+add_commit "$repo" child.txt 'child' 'Add stacked feature'
+json=$(run_mappings "$repo")
+onto=$(print -r -- "$json" | jq -r '.[] | select(.branch == "tester/111/child") | .rebase_onto')
+[[ $onto == 'tester/110/feature' ]] || fail "inferred stack parent: expected tester/110/feature, got $onto"
+print -r -- 'PASS: an unmerged feature branch is still inferred as a stack parent'

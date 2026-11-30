@@ -49,6 +49,47 @@ test("expands chained variables and log environment assignments without counting
   expect(writtenPaths(tool("shell", { command: 'LOG=/temp/opencode/read.log; cat "$LOG"' }))).toEqual([])
 })
 
+test("continues past here-strings, process substitutions, and heredocs, and resolves mktemp templates", async () => {
+  const base = await mkdtemp(join(tmpdir(), "opencode-session-test-"))
+  directories.push(base)
+  const directory = join(base, "opencode")
+  await mkdir(directory)
+  const reviewDir = join(base, "guard-backend-review.tQbUywPo")
+  await mkdir(reviewDir)
+  const pushLog = join(reviewDir, "push")
+  await writeFile(pushLog, "push output")
+  const gpsupLog = join(base, "guard-backend-gpsup.JFgYBxc6")
+  await writeFile(gpsupLog, "gpsup output")
+  await utimes(gpsupLog, 1000, 1000)
+  await utimes(pushLog, 2000, 2000)
+
+  const command = [
+    "set -euo pipefail",
+    'jq -e \'.state=="opened"\' <<< "$m" >/dev/null',
+    'diff -u <(sort "$a") <(sort "$b") >/dev/null',
+    "desc=$(cat <<'EOF'",
+    "body text",
+    "EOF",
+    ")",
+    'gpsup_log=$(mktemp "${TMPDIR:-/tmp}/guard-backend-gpsup.XXXXXXXX")',
+    'run-in-tmux-pane "gpsup" </dev/null >"$gpsup_log" 2>&1',
+    'log=$(mktemp -d "${TMPDIR%/}/guard-backend-review.XXXXXXXX")',
+    'git push </dev/null > "$log/push" 2>&1',
+  ].join("\n")
+
+  expect(new Set(writtenPaths(tool("shell", { command })))).toEqual(new Set([
+    "$TMPDIR/guard-backend-gpsup.XXXXXXXX",
+    "$TMPDIR/guard-backend-review.XXXXXXXX",
+    "$TMPDIR/guard-backend-review.XXXXXXXX/push",
+  ]))
+
+  const source: Source = {
+    async messages() { return { data: [tool("shell", { command })], cursor: {} } },
+    async children() { return { data: [], cursor: {} } },
+  }
+  expect(await sessionFile(directory, "parent", source)).toBe(await realpath(pushLog))
+})
+
 test("selects latest modified session/descendant write across pages with canonical paths and TMPDIR expansion", async () => {
   const base = await mkdtemp(join(tmpdir(), "opencode-session-test-"))
   directories.push(base)

@@ -34,13 +34,14 @@ do not qualify. If no session file qualifies, or you are on the home screen,
 it falls back to the latest file anywhere under `$TMPDIR/opencode`.
 
 Recognized writes include `write`, `edit`, patch destinations, shell output
-redirects, `tee`, `touch`, `mkdir`, and the destinations of `cp`, `mv`, and
-`install`. Command-local variable assignments are expanded in these paths,
-and uppercase `*LOG=...` assignments passed to script invocations also qualify.
-Written directories contribute their newest regular file. Shell
-detection is conservative: arbitrary script internals and
-tools nested inside Code Mode are not inspected. Both absolute paths and
-`$TMPDIR` references work, including canonical macOS `/private` paths.
+redirects, `mktemp`, `tee`, `touch`, `mkdir`, and the destinations of `cp`, `mv`, and
+`install`. Command-local variable assignments (including `var=$(mktemp ...)`
+templates) are expanded in these paths, and uppercase `*LOG=...` assignments
+passed to script invocations also qualify. Written directories and `mktemp -d`
+templates contribute their newest regular file. Shell detection is conservative:
+arbitrary script internals and tools nested inside Code Mode are not inspected.
+Both absolute paths and `$TMPDIR` references work, including `${TMPDIR:-/tmp}`,
+`${TMPDIR%/}`, and canonical macOS `/private` paths.
 For example, `git push > "$TMPDIR/push.log" 2>&1` qualifies even though the log
 is outside the `opencode` subdirectory. Files outside `$TMPDIR` do not qualify.
 This is a history-based association, not proof of exclusive file ownership.

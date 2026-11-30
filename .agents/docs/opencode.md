@@ -135,7 +135,8 @@ that no longer exists is silently ignored. The plugin:
   against the shell tool's `workdir`. Metadata commands such as `ls -l`, `stat`, and
   `test -r` still work. The check covers the whole command, so a dump tool anywhere in it
   blocks a protected path anywhere else in it. Run the two in separate commands. An escaped
-  dot, as in the grep pattern `\.env`, isn't read as a path.
+  dot, as in the grep pattern `\.env`, isn't read as a path. The refusal names the dump verb
+  and the protected path, so an unattended run can rewrite the command instead of guessing.
 - Redacts every protected value from all tool output and from replayed history, whether or
   not the command named the file. It matches each value and its hex, base64, base64url, and
   URL-encoded forms, plus any 12-character run of a high-entropy value or its hex form,

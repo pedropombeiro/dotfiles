@@ -37,6 +37,10 @@ const expect = (actual) => {
       if (negate) return assert.doesNotThrow(actual);
       assert.throws(actual, message ? (error) => error.message === message : undefined);
     },
+    toThrowContaining: (message) => {
+      if (negate) return assert.doesNotThrow(actual);
+      assert.throws(actual, (error) => error.message.includes(message));
+    },
   });
   return { ...matchers(false), not: matchers(true) };
 };
@@ -278,7 +282,23 @@ test("blocks byte-dump commands on protected paths, relative to the shell workdi
     "cut -c1-4 data/borg/borg/.pgpass",
     "strings ~/x config/home-assistant/secrets.yaml",
   ]) {
-    expect(() => g.checkToolCall({ tool: "shell", args: { command, workdir } })).toThrow(BYTE_DUMP_ERROR_MSG);
+    expect(() => g.checkToolCall({ tool: "shell", args: { command, workdir } })).toThrowContaining(BYTE_DUMP_ERROR_MSG);
+  }
+});
+
+test("a byte-dump refusal names the verb and the protected path", () => {
+  const g = guards();
+  const workdir = join(root, "repo");
+  try {
+    g.checkToolCall({ tool: "shell", args: { command: "base64 secrets/readeck_secret_key", workdir } });
+    assert.fail("expected a byte-dump refusal");
+  } catch (error) {
+    expect(error.message).toContain(BYTE_DUMP_ERROR_MSG);
+    expect(error.message).toContain("`base64`");
+    expect(error.message).toContain("secrets/readeck_secret_key");
+    expect(error.message).toContain("Run them separately");
+    expect(error.message).toContain("stat, wc -c, test -r");
+    expect(error.message).not.toContain("permissions instead");
   }
 });
 
@@ -363,7 +383,7 @@ test("the plugin loads and redacts tool output and replayed history", async () =
         tool: "shell",
         input: { command: "xxd secrets/readeck_secret_key", workdir: join(root, "repo") },
       }),
-    ).toThrow(BYTE_DUMP_ERROR_MSG);
+    ).toThrowContaining(BYTE_DUMP_ERROR_MSG);
 
     const event = {
       tool: "shell",

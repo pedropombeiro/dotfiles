@@ -33,7 +33,7 @@ export const ERROR_MSG = "Access to protected credential files is not allowed";
 export const EXPOSURE_ERROR_MSG =
   "Refusing to persist or expose a literal secret; use an environment variable or file reference";
 export const BYTE_DUMP_ERROR_MSG =
-  "Refusing to dump or encode a protected credential file; check its length, type, or permissions instead";
+  "Refusing to dump or encode a protected credential file";
 const SHELL_EXPOSURE_PATTERN = /\b(?:echo|printf|print|tee)\b|\bcat\s*<</;
 
 // Commands that print a file's bytes in another form, which exact-value redaction can't
@@ -619,8 +619,15 @@ export const createGuards = ({ directory, worktree, config = loadConfig(), now =
 
     if (tool === "shell") {
       const command = args.command || "";
-      if (BYTE_DUMP_PATTERN.test(command) && protectedPathsInCommand(command, args.workdir).length) {
-        throw new Error(BYTE_DUMP_ERROR_MSG);
+      const verb = command.match(BYTE_DUMP_PATTERN)?.[0];
+      const paths = verb && protectedPathsInCommand(command, args.workdir);
+      if (paths && paths.length) {
+        // The guard can't tell which file the verb targets, so it refuses the pairing:
+        // naming the verb and path tells the run to split the command.
+        throw new Error(
+          `${BYTE_DUMP_ERROR_MSG}: the command names ${paths.join(", ")} and runs \`${verb}\`, which could print their bytes. ` +
+            "Run them separately, or read metadata instead (stat, wc -c, test -r).",
+        );
       }
     }
 

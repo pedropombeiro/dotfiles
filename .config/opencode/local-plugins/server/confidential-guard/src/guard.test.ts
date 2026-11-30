@@ -172,7 +172,12 @@ describe("confidential project & repo detection", () => {
         "https://gitlab.com/gitlab-com/gl-security/appsec/issue-tracker",
       ),
     ).toBe(true);
-    expect(isConfidentialProjectPath("pedropombeiro/work-friction")).toBe(true);
+    expect(isConfidentialProjectPath("pedropombeiro/work-friction")).toBe(
+      false,
+    );
+    expect(isConfidentialProjectPath("pedropombeiro%2Fwork-friction")).toBe(
+      false,
+    );
     expect(isConfidentialProjectPath("gitlab-org/gitlab")).toBe(false);
     expect(isConfidentialProjectPath("gitlab-org/gitlab-runner")).toBe(false);
   });
@@ -187,7 +192,7 @@ describe("confidential project & repo detection", () => {
       confidentialReasonForDirectory(
         "/Users/p/Developer/gitlab.com/pedropombeiro/work-friction",
       ),
-    ).toBeDefined();
+    ).toBeUndefined();
     expect(
       confidentialReasonForDirectory("/Users/p/gitlab-development-kit/gitlab"),
     ).toBeUndefined();
@@ -218,6 +223,13 @@ describe("confidential project & repo detection", () => {
     expect(standaloneSecurity.confidentialReason).toContain(
       "gitlab-org/security/gitlab",
     );
+
+    const workFriction = analyzeGitConfig(
+      "remote.origin.url git@gitlab.com:pedropombeiro/work-friction.git",
+      "main",
+    );
+    expect(workFriction.confidentialReason).toBeUndefined();
+    expect(workFriction.defaultProject).toBe("pedropombeiro/work-friction");
   });
 
   test("extractBranchIssueIid extracts numeric issue IIDs only", () => {
@@ -412,7 +424,10 @@ describe("pre-execution & post-execution tool checks", () => {
       checkToolCallBefore("lazy-mcp_invoke_command", {
         server: "gitlab",
         command_name: "get_issue",
-        parameters: { project_id: "pedropombeiro/work-friction", iid: 12 },
+        parameters: {
+          project_id: "gitlab-com/gl-security/appsec/issue-tracker",
+          iid: 12,
+        },
       }),
     ).toBeDefined();
     expect(
@@ -502,6 +517,19 @@ describe("pre-execution & post-execution tool checks", () => {
       }),
     ).toBeUndefined();
     expect(
+      checkToolCallBefore("lazy-mcp_invoke_command", {
+        server: "gitlab",
+        command_name: "get_issue",
+        parameters: { project_id: "pedropombeiro/work-friction", iid: 12 },
+      }),
+    ).toBeUndefined();
+    expect(
+      checkToolCallBefore("shell", {
+        command:
+          "glab issue view 'https://gitlab.com/pedropombeiro/work-friction/-/work_items/30'",
+      }),
+    ).toBeUndefined();
+    expect(
       checkToolCallBefore("shell", {
         command: "git grep esquery docs/",
       }),
@@ -519,9 +547,8 @@ describe("pre-execution & post-execution tool checks", () => {
   });
 
   test("distinguishes a GitLab URL in shell text from a checkout path", () => {
-    const url =
-      "https://gitlab.com/pedropombeiro/work-friction/-/work_items/30";
-    const path = "/tmp/gitlab.com/pedropombeiro/work-friction/README.md";
+    const url = "https://gitlab.com/gitlab-org/security/gitlab/-/work_items/30";
+    const path = "/tmp/gitlab.com/gitlab-org/security/gitlab/README.md";
     expect(
       checkToolCallBefore("shell", { command: `printf '%s' '${url}'` })?.reason,
     ).toContain("confidential GitLab reference");
@@ -566,6 +593,16 @@ describe("pre-execution & post-execution tool checks", () => {
     expect(
       detectConfidentialOutput('{"iid": 1, "confidential": false}'),
     ).toBeUndefined();
+    expect(
+      detectConfidentialOutput(
+        '{"iid": 30, "confidential": false, "web_url": "https://gitlab.com/pedropombeiro/work-friction/-/issues/30"}',
+      ),
+    ).toBeUndefined();
+    expect(
+      detectConfidentialOutput(
+        '{"iid": 31, "confidential": true, "web_url": "https://gitlab.com/pedropombeiro/work-friction/-/issues/31"}',
+      ),
+    ).toBeDefined();
 
     const redacted = redactToolResult(
       {
@@ -2148,5 +2185,111 @@ describe("confidential-guard plugin integration", () => {
     ).resolves.toBeUndefined();
 
     await cleanup?.();
+  });
+
+  test("pedropombeiro/work-friction relies on per-item confidentiality instead of project name", async () => {
+    const harness = createMockContext({
+      sessions: {
+        ses_public_vent: {
+          id: "ses_public_vent",
+          agent: "plan",
+          model: VERTEX_PLAN,
+          location: { directory: "/gdk/gitlab" },
+        },
+        ses_conf_vent: {
+          id: "ses_conf_vent",
+          agent: "build",
+          model: VERTEX_BUILD,
+          location: { directory: "/gdk/gitlab" },
+        },
+      },
+    });
+
+    const glab = async (args: string[]) => {
+      const endpoint = args[0];
+      if (endpoint === "projects/pedropombeiro%2Fwork-friction/issues/30") {
+        return JSON.stringify({ iid: 30, confidential: false, labels: [] });
+      }
+      if (endpoint === "projects/pedropombeiro%2Fwork-friction/issues/31") {
+        return JSON.stringify({ iid: 31, confidential: true, labels: [] });
+      }
+      return defaultGlab(args);
+    };
+
+    await createPlugin({ git: defaultGit, glab }).setup(harness.ctx);
+
+    // Public work-friction issue stays on upstream across prompt, tool input, and vent output.
+    await harness.emitSession("prompt", {
+      sessionID: "ses_public_vent",
+      prompt: {
+        text: "Review https://gitlab.com/pedropombeiro/work-friction/-/work_items/30",
+      },
+    });
+    await expect(
+      harness.emitTool("execute.before", {
+        sessionID: "ses_public_vent",
+        agent: "plan",
+        tool: "gitlab_get_issue",
+        input: { project_id: "pedropombeiro/work-friction", issue_iid: 30 },
+      }),
+    ).resolves.toBeUndefined();
+
+    const publicVentEvent: any = {
+      sessionID: "ses_public_vent",
+      agent: "plan",
+      tool: "vent",
+      input: { title: "Public friction" },
+      status: "completed",
+      result: {
+        content: [
+          {
+            type: "text",
+            text: '{"action":"created","url":"https://gitlab.com/pedropombeiro/work-friction/-/issues/30","confidential":false}',
+          },
+        ],
+      },
+    };
+    await harness.emitTool("execute.after", publicVentEvent);
+    expect(harness.switched).toEqual([]);
+    expect(publicVentEvent.result.content[0].text).toContain(
+      "work-friction/-/issues/30",
+    );
+
+    // Existing confidential work-friction issue still switches, blocks, and redacts.
+    await expect(
+      harness.emitTool("execute.before", {
+        sessionID: "ses_conf_vent",
+        agent: "build",
+        tool: "gitlab_get_issue",
+        input: { project_id: "pedropombeiro/work-friction", issue_iid: 31 },
+      }),
+    ).rejects.toThrow(/confidential issue pedropombeiro\/work-friction#31/);
+    expect(harness.switched).toEqual([
+      { sessionID: "ses_conf_vent", model: DUO_MODELS.build },
+    ]);
+
+    const confVentEvent: any = {
+      sessionID: "ses_public_vent",
+      agent: "plan",
+      tool: "vent",
+      input: { title: "Existing confidential friction" },
+      status: "completed",
+      result: {
+        content: [
+          {
+            type: "text",
+            text: '{"action":"commented","url":"https://gitlab.com/pedropombeiro/work-friction/-/issues/31","confidential":true}',
+          },
+        ],
+      },
+    };
+    await harness.emitTool("execute.after", confVentEvent);
+    expect(confVentEvent.result.content[0].text).toContain(
+      "withheld from upstream model",
+    );
+    expect(harness.switched).toContainEqual({
+      sessionID: "ses_public_vent",
+      model: DUO_MODELS.plan,
+    });
   });
 });

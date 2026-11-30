@@ -16,10 +16,9 @@ A session is locked to GitLab Duo when any of the following occur:
    switching the owning session.
 2. **Confidential repository or branch remote**: the working directory, `origin`
    remote, or current branch's tracking remote points to
-   `gitlab-org/security/*`, `gitlab-com/gl-security/*`, or
-   `pedropombeiro/work-friction`. Shared checkouts such as `$GDK_ROOT/gitlab`
-   that keep an idle `security` remote stay on upstream models while working on
-   public branches.
+   `gitlab-org/security/*` or `gitlab-com/gl-security/*`. Shared checkouts such
+   as `$GDK_ROOT/gitlab` that keep an idle `security` remote stay on upstream
+   models while working on public branches.
 3. **Prompt, branch, and Forgekeeper target preflight** (`session.hook("prompt")`):
    inspects GitLab URLs/shorthands in the prompt, `forgekeeper-session-target`
    instructions, and `<username>/<issue-iid>/...` branch names via cached

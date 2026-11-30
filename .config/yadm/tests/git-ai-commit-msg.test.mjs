@@ -21,7 +21,7 @@ function setupTestEnv(t, opts = {}) {
   });
 
   const binDir = path.join(dir, "bin");
-  const repoDir = path.join(dir, "repo");
+  const repoDir = path.join(dir, opts.repoSubdir ?? "repo");
   const captureFile = path.join(dir, "captured-request.json");
   const attemptsFile = path.join(dir, "attempts.jsonl");
   execFileSync("mkdir", ["-p", binDir, repoDir]);
@@ -374,4 +374,60 @@ index 1111111..2222222 100644
   );
   assert.match(captured.prompt, /\[generated file: diff content omitted\]/);
   assert.doesNotMatch(captured.prompt, /new minified payload/);
+});
+
+test("treats pedropombeiro/work-friction as public by default while preserving per-item and security-project checks", async (t) => {
+  // 1. work-friction checkout (directory, origin, and diff) on a non-confidential branch routes to OPENCODE_FAST_MODEL.
+  const wfCtx = setupTestEnv(t, {
+    repoSubdir: "gitlab.com/pedropombeiro/work-friction",
+    originUrl: "git@gitlab.com:pedropombeiro/work-friction.git",
+    branch: "main",
+  });
+  const wfDiff = `diff --git a/README.md b/README.md
+index 1111111..2222222 100644
+--- a/README.md
++++ b/README.md
+@@ -1 +1,2 @@
+ # Notes
++See https://gitlab.com/pedropombeiro/work-friction/-/issues/30
+`;
+  const wfRes = runCommitMsg(wfCtx, wfDiff);
+  assert.equal(wfRes.status, 0, wfRes.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(wfCtx.captureFile, "utf8")).model, {
+    providerID: "google-vertex",
+    id: "gemini-4-hydrogen",
+  });
+
+  // 2. work-friction branch tied to a confidential issue still routes to Duo via per-item lookup.
+  const wfConfCtx = setupTestEnv(t, {
+    originUrl: "git@gitlab.com:pedropombeiro/work-friction.git",
+    branch: "pedropombeiro/555/confidential-vent",
+    glabMode: "confidential",
+  });
+  const wfConfRes = runCommitMsg(wfConfCtx, SAMPLE_DIFF);
+  assert.equal(wfConfRes.status, 0, wfConfRes.stderr);
+  assert.deepEqual(
+    JSON.parse(readFileSync(wfConfCtx.captureFile, "utf8")).model,
+    {
+      providerID: "gitlab",
+      id: "duo-chat-gpt-6-luna",
+    },
+  );
+
+  // 3. Diff referencing a security project still routes to Duo.
+  const pubCtx = setupTestEnv(t, { branch: "main" });
+  const secDiff = `diff --git a/notes.md b/notes.md
+index 1111111..2222222 100644
+--- a/notes.md
++++ b/notes.md
+@@ -1 +1,2 @@
+ # Notes
++See https://gitlab.com/gitlab-org/security/gitlab/-/merge_requests/1
+`;
+  const secRes = runCommitMsg(pubCtx, secDiff);
+  assert.equal(secRes.status, 0, secRes.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(pubCtx.captureFile, "utf8")).model, {
+    providerID: "gitlab",
+    id: "duo-chat-gpt-6-luna",
+  });
 });

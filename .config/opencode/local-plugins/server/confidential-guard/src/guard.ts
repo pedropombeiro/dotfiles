@@ -206,13 +206,11 @@ export const execGit: GitRunner = async (args, cwd, signal) => {
 const CONFIDENTIAL_PROJECT_PATTERNS = [
   /^gitlab-org\/security(?:\/|$)/i,
   /^gitlab-com\/gl-security(?:\/|$)/i,
-  /^pedropombeiro\/work-friction(?:\/|$)/i,
 ];
 
 const CONFIDENTIAL_DIR_PATTERNS = [
   /(?:^|\/)gitlab-org\/security(?:\/|$)/i,
   /(?:^|\/)gitlab-com\/gl-security(?:\/|$)/i,
-  /(?:^|\/)pedropombeiro\/work-friction(?:\/|$)/i,
 ];
 
 const RED_MCP_SERVER_PATTERN = /^(?:esquery(?:-staging)?|incident(?:_io)?)$/i;
@@ -245,9 +243,9 @@ const GLAB_SHELL_CMD_PATTERN = new RegExp(
 );
 
 const CONFIDENTIAL_TEXT_URL_PATTERN =
-  /(?:gitlab\.com\/|gitlab\.com:)(gitlab-org\/security(?:\/[\w.-]+)*|gitlab-com\/gl-security(?:\/[\w.-]+)*|pedropombeiro\/work-friction)(?=$|[/#?'"\s)\]}.,;:])/i;
+  /(?:gitlab\.com\/|gitlab\.com:)(gitlab-org\/security(?:\/[\w.-]+)*|gitlab-com\/gl-security(?:\/[\w.-]+)*)(?=$|[/#?'"\s)\]}.,;:])/i;
 const CONFIDENTIAL_ENCODED_PATTERN =
-  /\b(gitlab-org%2Fsecurity(?:%2F[\w.-]+)*|gitlab-com%2Fgl-security(?:%2F[\w.-]+)*|pedropombeiro%2Fwork-friction)\b/i;
+  /\b(gitlab-org%2Fsecurity(?:%2F[\w.-]+)*|gitlab-com%2Fgl-security(?:%2F[\w.-]+)*)\b/i;
 
 const WORK_ITEM_CONFIDENTIAL_QUERY =
   "query($fullPath: ID!, $iid: String!) { namespace(fullPath: $fullPath) { workItem(iid: $iid) { confidential } } }";
@@ -755,7 +753,7 @@ export function checkToolCallBefore(
         };
       }
       const bareConfidential =
-        /(?:^|[\s"'=:/])(gitlab-org\/security(?:\/[\w.-]+)*|gitlab-com\/gl-security(?:\/[\w.-]+)*|pedropombeiro\/work-friction)(?=$|[\s"'/;,)])/i.exec(
+        /(?:^|[\s"'=:/])(gitlab-org\/security(?:\/[\w.-]+)*|gitlab-com\/gl-security(?:\/[\w.-]+)*)(?=$|[\s"'/;,)])/i.exec(
           command,
         );
       if (bareConfidential) {

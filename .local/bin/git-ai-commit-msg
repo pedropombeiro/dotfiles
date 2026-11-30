@@ -46,7 +46,7 @@ done
 
 is_confidential_gitlab_ref() {
   case "$1" in
-  *gitlab-org/security* | *gitlab-com/gl-security* | *pedropombeiro/work-friction*)
+  *gitlab-org/security* | *gitlab-com/gl-security*)
     return 0
     ;;
   *)
@@ -196,7 +196,7 @@ fi
 # or offline fallbacks cannot send confidential diffs to non-gitlab providers.
 confidential_checkout=0
 if is_confidential_checkout ||
-  LC_ALL=C grep -qiE 'gitlab-org/security|gitlab-com/gl-security|pedropombeiro/work-friction' "$tmpfile" "$statusfile" 2>/dev/null; then
+  LC_ALL=C grep -qiE 'gitlab-org/security|gitlab-com/gl-security' "$tmpfile" "$statusfile" 2>/dev/null; then
   confidential_checkout=1
 fi
 

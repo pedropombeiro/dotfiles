@@ -92,7 +92,7 @@ Each local plugin documents its behavior, options, and tests in its own README:
 [`opencode-vent`](https://github.com/pedropombeiro/opencode-plugins/tree/main/packages/vent)
 provides the `vent` tool and the `resolve-vent` skill. For GDK or GitLab
 monorepo friction, omit `destination`. The Work config enforces
-the confidential GitLab route by checkout path or fetch remote. Get explicit
+the GitLab route by checkout path or fetch remote. Get explicit
 user approval before creating or updating a GitLab issue.
 
 For personal or dotfiles friction, use the private GitHub repository

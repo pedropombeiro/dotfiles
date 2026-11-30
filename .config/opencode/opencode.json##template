@@ -154,7 +154,7 @@
             "type": "gitlab",
             "project": "pedropombeiro/work-friction",
             "epic": "https://gitlab.com/groups/gitlab-org/-/epics/24897",
-            "confidential": true,
+            "confidential": false,
             "labels": ["agent-friction"],
             "reopenLabels": ["resolution::cannot-reproduce", "resolution::mitigated"],
             "resolutionLabelPrefix": "resolution::"

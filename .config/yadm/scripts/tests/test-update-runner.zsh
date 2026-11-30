@@ -155,6 +155,7 @@ print 'PASS: public update entry point'
 mkdir -p "$sandbox/identity/updates.d" "$sandbox/identity/lib"
 cp "$scripts/updates.d/"*.zsh*(N.) "$sandbox/identity/updates.d/"
 cp "$scripts/lib/startup-benchmark.zsh" "$sandbox/identity/lib/"
+cp "$scripts/lib/self-update-yadm.zsh" "$sandbox/identity/lib/"
 yd() { yadm --yadm-dir "$sandbox/yadm-config" --yadm-data "$sandbox/yadm-data" "$@"; }
 yd init -w "$sandbox/identity" > "$sandbox/yadm-output" 2>&1
 yd add "$sandbox/identity/updates.d" >> "$sandbox/yadm-output" 2>&1
@@ -170,12 +171,13 @@ for identity in Darwin:Personal Darwin:Work Linux:Personal Linux:Work Linux:NAS:
   expected=$common_a$'\n'"$common_b"
   case $identity in
     Darwin:*)
-      expected=$'relink dotfiles\nbrew\napprove downloads\ntmux signature\nmise bootstrap\nmac app store\nmise tools\n'"$common_a"$'\nskill repositories\n'"$common_b"
+      expected=$'yadm\nrelink dotfiles\nbrew\napprove downloads\ntmux signature\nmise bootstrap\nmac app store\nmise tools\n'"$common_a"$'\nskill repositories\n'"$common_b"
       [[ $identity != Darwin:Work ]] || expected+=$'\ngitlab dotfiles\nwork skill repos\ngdk config\ngdkbox image\nchecks'
       expected+=$'\nbrew dump'
       ;;
-    Linux:Personal) expected=$'apt\nbrew\n'"$expected" ;;
-    Linux:NAS:qts) expected=$'entware\nmise\ngrc-rs rules\ncontainer hk hooks\nrelink dotfiles\n'"$expected" ;;
+    Linux:Personal) expected=$'yadm\napt\nbrew\n'"$expected" ;;
+    Linux:NAS:qts) expected=$'yadm\nentware\nmise\ngrc-rs rules\ncontainer hk hooks\nrelink dotfiles\n'"$expected" ;;
+    *) expected=$'yadm\n'"$expected" ;;
   esac
   actual=$(zsh -f -c '
     YADM_SCRIPTS=$1
@@ -185,10 +187,10 @@ for identity in Darwin:Personal Darwin:Work Linux:Personal Linux:Work Linux:NAS:
   ' _ "$sandbox/identity" "$scripts")
   [[ $actual == "$expected" ]] || fail "$identity selection/order: $actual"
   case $identity in
-    Darwin:*) expected_managers='brew cask mise mise-plugins npm mas nvim mason zinit tmux skills repos yazi' ;;
-    Linux:Personal) expected_managers='apt brew mise npm nvim mason zinit tmux skills yazi' ;;
-    Linux:NAS:qts) expected_managers='opkg mise mise-plugins npm nvim mason zinit tmux skills yazi' ;;
-    *) expected_managers='zinit tmux skills yazi' ;;
+    Darwin:*) expected_managers='repos brew cask mise mise-plugins npm mas nvim mason zinit tmux skills yazi' ;;
+    Linux:Personal) expected_managers='repos apt brew mise npm nvim mason zinit tmux skills yazi' ;;
+    Linux:NAS:qts) expected_managers='repos opkg mise mise-plugins npm nvim mason zinit tmux skills yazi' ;;
+    *) expected_managers='repos zinit tmux skills yazi' ;;
   esac
   actual_managers=$(zsh -f -c '
     YADM_SCRIPTS=$1

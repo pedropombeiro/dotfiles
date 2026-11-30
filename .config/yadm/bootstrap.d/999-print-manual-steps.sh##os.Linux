@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#
+# List the setup that bootstrap leaves to you on purpose. See "Manual steps" in
+# ~/.agents/docs/bootstrap.md.
+
+YADM_SCRIPTS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../scripts" &>/dev/null && pwd)
+
+# shellcheck source=../scripts/lib/colors.sh
+source "${YADM_SCRIPTS}/lib/colors.sh"
+
+steps=()
+if [[ ! -d "${HOME}/.yadm-project/.git" ]]; then
+  steps+=("If yadm is not managed by a package manager, install it as a git checkout: clone https://github.com/yadm-dev/yadm.git to ~/.yadm-project, check out the latest release tag, and symlink it onto PATH. See Manual steps in ~/.agents/docs/bootstrap.md.")
+fi
+
+if (( ${#steps[@]} )); then
+  printf "\n${CYAN}%s${NC}\n" "Bootstrap finished. Remaining manual steps:"
+  for i in "${!steps[@]}"; do
+    printf "  %d. %s\n" "$((i + 1))" "${steps[i]}"
+  done
+fi

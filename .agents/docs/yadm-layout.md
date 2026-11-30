@@ -96,6 +96,14 @@ modules require both `os.Darwin` and `class.Work`, preserving the previous
 macOS-only workflow. QTS package updates use `os.Linux,distro.qts` because they
 depend on Entware and QNAP paths.
 
+`005-yadm.zsh` upgrades a git-checkout yadm (see
+[Manual steps](bootstrap.md#manual-steps)) to the latest upstream release tag.
+It is unconditional because the condition that matters is the install
+mechanism, which yadm alternate conditions cannot express: the helper's
+run-time guard skips hosts whose yadm is package-managed, and the fixture
+expectations stay host-independent. The `yadm` step runs before every `010-*`
+module so `relink-dotfiles.zsh` relinks alternates under the upgraded yadm.
+
 Modules define functions and register steps with
 `_update_register [--interactive] "label" function_name`. They must not run
 updates at source time. Functions must exist before registration, and each
@@ -106,7 +114,7 @@ are deduplicated in registration order. The `skills` manager compares
 `skillFolderHash` values in `~/.agents/.skill-lock.json`, so the summary lists
 skills that `npx skills update` changed. Use `_update_watch_repos dir...` for
 git checkouts that a step pulls, such as repositories that provide linked
-skills.
+skills and the yadm checkout in `~/.yadm-project`.
 
 The runner validates every selected module before loading it, then calculates
 the progress total from registered steps. Empty discovery, invalid entries,
@@ -122,13 +130,15 @@ Failures stop the affected step, not the workflow. `_update_warn` and
 `UPDATE_FAILURE_FILE` carries explicit diagnostics from child scripts.
 The final status is nonzero if any step fails.
 
-Preserve ordering when adding modules. Package updates precede dependent
-maintenance, Zinit precedes bytecode compilation, Work repositories precede
-GDK configuration, and Brew dump runs last. Keep related private helpers with
-their owning module. Shared helpers belong in `lib/`: `update-runner.zsh`
-handles registration and orchestration, `update-ui.zsh` handles step output
-and lifecycle, `update-packages.zsh` handles version comparisons, and
-`startup-benchmark.zsh` handles benchmark history and reporting.
+Preserve ordering when adding modules. The yadm checkout upgrade (005) runs
+first so dependent maintenance relinks under the upgraded yadm. Package updates
+precede dependent maintenance, Zinit precedes bytecode compilation, Work
+repositories precede GDK configuration, and Brew dump runs last. Keep related
+private helpers with their owning module. Shared helpers belong in `lib/`:
+`update-runner.zsh` handles registration and orchestration, `update-ui.zsh`
+handles step output and lifecycle, `update-packages.zsh` handles version
+comparisons, `self-update-yadm.zsh` defines the shared yadm checkout upgrade
+step, and `startup-benchmark.zsh` handles benchmark history and reporting.
 
 Make new modules executable, stage alternate sources with `yadm add`, and run
 `yadm alt` to activate selected links. Never stage generated links. Run

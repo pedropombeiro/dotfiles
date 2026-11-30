@@ -159,6 +159,22 @@ Bootstrap leaves these to you on purpose. Don't automate or flag them as gaps.
   exports `GDK_ROOT` when `~/gitlab-development-kit` or `~/gdk` exists, preferring
   `~/gitlab-development-kit` when both exist. If you choose another installation
   directory, set `GDK_ROOT` to that directory before running the update.
+- **yadm itself:** bootstrap runs under yadm, so installing yadm cannot be
+  automated. Upstream documents Clone as the install method for hosts without a
+  yadm package — the OpenWRT-style path, which covers Entware (opkg ships no
+  yadm): clone the upstream checkout, put it on the path, and rerun bootstrap:
+
+  ```sh
+  git clone https://github.com/yadm-dev/yadm.git ~/.yadm-project
+  git -C ~/.yadm-project checkout "$(git -C ~/.yadm-project tag --list --sort=-v:refname | head -n 1)"
+  mkdir -p ~/opt/bin && ln -sf ~/.yadm-project/yadm ~/opt/bin/yadm
+  ```
+
+  Symlink into a directory on your PATH. Upstream's example uses `~/bin`; this
+  NAS uses `~/opt/bin`, following the Entware prefix. The `dotfiles:update` run
+  then keeps this checkout at the latest release tag automatically. Hosts that
+  install yadm from a package manager (brew, apt) rely on that manager's update
+  step instead.
 
 ## 1Password Secrets
 

@@ -109,14 +109,19 @@ start_socket() {
 "$tmux_iso" -f /dev/null new-session -d -s alpha 'sleep 120'
 "$tmux_iso" new-session -d -s beta 'sleep 120'
 
-zpty client "env -u TMUX ${(q)tmux_iso} attach-session -t alpha"
+# Provide a real TERM so tmux attaches cleanly in headless CI (where TERM is unset or dumb).
+zpty client "env -u TMUX TERM=xterm-256color ${(q)tmux_iso} attach-session -t alpha"
 client_tty=
 repeat 50; do
   client_tty=$("$tmux_iso" list-clients -F '#{client_tty}' 2>/dev/null | head -n 1 || true)
   [[ -n $client_tty ]] && break
   sleep 0.05
 done
-[[ -n $client_tty ]] || test_fail 'tmux client failed to attach'
+if [[ -z $client_tty ]]; then
+  zpty_out=
+  zpty -r -t client zpty_out 2>/dev/null || true
+  test_fail "tmux client failed to attach${zpty_out:+: ${zpty_out//$'\r'/}}"
+fi
 
 alpha_window=$("$tmux_iso" list-windows -t alpha -F '#{window_id}')
 alpha_pane=$("$tmux_iso" list-panes -t alpha:0 -F '#{pane_id}')

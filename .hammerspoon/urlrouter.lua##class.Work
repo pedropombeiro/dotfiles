@@ -1,8 +1,10 @@
 local log = hs.logger.new("urlrouter", "info")
 local workBrowser = "com.google.Chrome"
+-- Keyed by 1-based user Space position on the active screen (ignoring
+-- fullscreen Spaces) because macOS reassigns internal Space IDs over time.
 local spaceBrowsers = {
   [1] = workBrowser, -- Work Space
-  [3] = "com.microsoft.edgemac", -- Personal Space
+  [2] = "com.microsoft.edgemac", -- Personal Space
 }
 local routes = {
   {
@@ -62,22 +64,42 @@ local function slackDeepLink(fullURL)
   return deepLink
 end
 
+local function currentSpacePosition()
+  local ok, pos = pcall(function()
+    local uuid = hs.screen.mainScreen():getUUID()
+    local activeID = hs.spaces.activeSpaceOnScreen(uuid)
+    local spaces = hs.spaces.spacesForScreen(uuid)
+    if not activeID or not spaces then return nil end
+
+    local userPos = 0
+    for _, spaceID in ipairs(spaces) do
+      if hs.spaces.spaceType(spaceID) == "user" then
+        userPos = userPos + 1
+        if spaceID == activeID then return userPos end
+      end
+    end
+    return nil
+  end)
+  if ok then return pos end
+  return nil
+end
+
 local function browserForCurrentSpace()
-  local ok, spaceID = pcall(function() return hs.spaces.activeSpaceOnScreen(hs.screen.mainScreen():getUUID()) end)
-  if ok and spaceID and spaceBrowsers[spaceID] then return spaceBrowsers[spaceID] end
-  return workBrowser
+  local pos = currentSpacePosition()
+  if pos and spaceBrowsers[pos] then return spaceBrowsers[pos], pos end
+  return workBrowser, pos
 end
 
 local M = {}
 
 function M.assignCurrentSpaceTo(bundleID)
-  local ok, spaceID = pcall(function() return hs.spaces.activeSpaceOnScreen(hs.screen.mainScreen():getUUID()) end)
-  if not ok or not spaceID then
-    log.e("assignCurrentSpaceTo: could not determine active Space ID")
+  local pos = currentSpacePosition()
+  if not pos then
+    log.e("assignCurrentSpaceTo: could not determine active user Space position")
     return
   end
-  spaceBrowsers[spaceID] = bundleID
-  log.i("assigned Space " .. spaceID .. " to " .. bundleID)
+  spaceBrowsers[pos] = bundleID
+  log.i("assigned Space #" .. pos .. " to " .. bundleID)
 end
 
 hs.urlevent.httpCallback = function(scheme, host, params, fullURL, senderPID)
@@ -113,8 +135,8 @@ hs.urlevent.httpCallback = function(scheme, host, params, fullURL, senderPID)
     end
   end
 
-  local browser = browserForCurrentSpace()
-  log.i("routing to default browser: " .. browser)
+  local browser, spacePos = browserForCurrentSpace()
+  log.i("routing to default browser: " .. browser .. " (space #" .. tostring(spacePos) .. ")")
   hs.urlevent.openURLWithBundle(fullURL, browser)
 end
 

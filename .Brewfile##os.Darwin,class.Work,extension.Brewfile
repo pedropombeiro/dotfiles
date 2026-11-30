@@ -82,8 +82,6 @@ brew "dust"
 brew "duti"
 # Run arbitrary commands when files change
 brew "entr"
-# Interpreted, interactive, object-oriented programming language
-brew "python@3.13"
 # Command-line EPUB reader
 brew "epr"
 # Perl lib for reading and writing EXIF metadata
@@ -224,6 +222,8 @@ brew "poppler"
 brew "pspg"
 # Generic syntax highlighter
 brew "pygments"
+# Interpreted, interactive, object-oriented programming language
+brew "python@3.13"
 # Sampling profiler for Ruby
 brew "rbspy"
 # Alternative to backtracking PCRE-style regular expression engines

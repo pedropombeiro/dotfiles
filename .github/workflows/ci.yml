@@ -59,11 +59,17 @@ jobs:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
           read -r -a tools <<< "$CI_MISE_TOOLS"
-          if mise install "${tools[@]}"; then
-            exit 0
-          fi
-          echo "::warning::Tool installation failed; retrying once in 10 seconds with debug logging"
-          sleep 10
+          for attempt in 1 2 3 4; do
+            if mise install "${tools[@]}"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              delay=$(( attempt * 10 ))
+              echo "::warning::Tool installation failed (attempt $attempt/4); retrying in ${delay}s"
+              sleep "$delay"
+            fi
+          done
+          echo "::warning::Tool installation failed 3 times; one final attempt with debug logging"
           MISE_LOG_LEVEL=debug mise install --verbose "${tools[@]}"
 
       # Install zsh for syntax checking

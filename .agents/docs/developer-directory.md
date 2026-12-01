@@ -1,21 +1,26 @@
 # Developer Directory
 
-All cloned repositories live under `~/Developer` following a **go-style** path convention:
+All cloned repositories live under the local clone root following a **go-style** path
+convention:
 
 Use SSH URLs for clones and Git remotes, including both `origin` and `upstream`
 (for example, `git@github.com:pedropombeiro/models.dev.git`). SSH uses the
 machine's configured keys and avoids interactive HTTPS credential prompts.
 
 ```text
-~/Developer/<forge-host>/<owner>/<repo>
+<clone-root>/<forge-host>/<owner>/<repo>
 ```
 
-> **macOS only.** The QTS NAS has no `~/Developer`; see "QTS NAS" below.
+- macOS: `<clone-root>` is `~/Developer`.
+- QTS NAS: `<clone-root>` is `~/opt`; see "QTS NAS" below.
+
+The path is derived identically from the remote URL on both platforms — check this
+document before cloning anywhere.
 
 ## Examples
 
-- `~/Developer/github.com/pedropombeiro/opencode-plugins`
-- `~/Developer/gitlab.com/pedropombeiro/playground`
+- `~/Developer/github.com/pedropombeiro/opencode-plugins` (macOS)
+- `~/opt/github.com/pedropombeiro/king_smith` (QTS NAS)
 
 ## Forge conventions
 
@@ -28,29 +33,30 @@ To locate a cloned project, construct the path from the remote URL:
 
 ```text
 https://github.com/pedropombeiro/opencode-plugins
-→ ~/Developer/github.com/pedropombeiro/opencode-plugins
+→ ~/Developer/github.com/pedropombeiro/opencode-plugins (macOS)
 ```
 
 If the exact owner is unknown, list candidates:
 
 ```bash
-ls ~/Developer/github.com/
+ls ~/Developer/github.com/  # macOS
+ls ~/opt/github.com/        # QTS NAS
 ```
 
 ## QTS NAS
 
-The NAS does not use `~/Developer` or the go-style nesting. Clones live **flat** under
-`~/opt`:
+The NAS clone root is `~/opt` (the machine's home opt directory, **not** `/opt`,
+which is the Entware package root). Clones use the same go-style nesting as macOS:
 
 ```text
-~/opt/<repo>
+~/opt/<forge-host>/<owner>/<repo>
 ```
 
-Examples: `~/opt/vscode-home-assistant`.
+Examples: `~/opt/github.com/pedropombeiro/qnapexporter`.
 
-`~/opt` also holds non-repo build support (e.g. `~/opt/qts-glibc-shim`), so treat it
-as "local software", not purely a clone root. The skill symlinks described below are a
-macOS arrangement and are not present there.
+Loose entries at the `~/opt` root (e.g. `bin`, `virtualenvs`) are local software,
+not clones: nested paths are repo clones, flat paths are not. The skill symlinks
+described below are a macOS arrangement and are not present there.
 
 ## Global agent skills
 

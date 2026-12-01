@@ -14,11 +14,13 @@ This file contains core instructions applicable to most tasks. For specialized t
 
 ## Remote Machines
 
-Never open an SSH connection to another machine without the user's prior
-agreement. Read-only work counts as well: reading a file, checking a service
-status, or pulling a repository. Ask first, name the host and the commands, and
-wait for the answer. Agreement covers the machine and the task it was given
-for. See [SSH](~/.agents/docs/ssh.md).
+Never run commands or copy files on another machine over SSH (`ssh`, `scp`,
+`rsync`) without the user's prior agreement. Read-only remote commands count as
+well: reading a file, checking a service status, or pulling a repository on that
+host. Ask first, name the host and the commands, and wait for the answer.
+Agreement covers the machine and the task it was given for. Local Git commands
+using SSH remotes (`git`/`yadm` `push`, `pull`, `fetch`) are exempt. See
+[SSH](~/.agents/docs/ssh.md).
 
 ## Dotfiles (YADM)
 

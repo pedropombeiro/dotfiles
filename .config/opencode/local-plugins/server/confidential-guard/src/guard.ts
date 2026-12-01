@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import { homedir } from "node:os";
+import path from "node:path";
 import { promisify } from "node:util";
 
 export const DUO_PROVIDER_ID = "gitlab";
@@ -879,17 +881,80 @@ function extractStructuredGitLabRefs(
   return refs;
 }
 
+const CWD_CHANGE_BEFORE_PATTERN = new RegExp(
+  `${COMMAND_BOUNDARY}(?:cd|pushd)(?=$|[\\s;&|)\\n])|(?:^|[\\s;&|(\\n` +
+    "`" +
+    String.raw`])GIT_DIR=`,
+  "i",
+);
+
+const GLAB_REPO_PLACEHOLDER_PATTERN = /^:(?:id|fullpath|namespace\/:repo)$/i;
+
+function extractGlabPlaceholders(command: string): Map<string, string> {
+  const placeholders = new Map<string, string>();
+  const pattern =
+    /(?:^|\s)--placeholder(?:=|\s+)(?:"([^"]+)"|'([^']+)'|([^\s"']+))/g;
+  for (const match of command.matchAll(pattern)) {
+    const raw = match[1] ?? match[2] ?? match[3] ?? "";
+    const eq = raw.indexOf("=");
+    if (eq > 0) {
+      const name = raw.slice(0, eq).trim();
+      const value = raw.slice(eq + 1).trim();
+      if (name && value) {
+        placeholders.set(name, value);
+      }
+    }
+  }
+  return placeholders;
+}
+
+export function resolveShellWorkdir(
+  tool: string,
+  input: unknown,
+  baseDirectory?: string,
+  homeDirectory = homedir(),
+): string | undefined {
+  if (tool !== "shell" || !input || typeof input !== "object") {
+    return undefined;
+  }
+  const raw = (input as Record<string, unknown>).workdir;
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const expanded =
+    trimmed === "~"
+      ? homeDirectory
+      : trimmed.startsWith("~/")
+        ? path.join(homeDirectory, trimmed.slice(2))
+        : trimmed;
+  if (path.isAbsolute(expanded)) return path.resolve(expanded);
+  return baseDirectory ? path.resolve(baseDirectory, expanded) : undefined;
+}
+
 function extractGlabCommandRefs(
   command: string,
   defaultProject?: string,
 ): GitLabRef[] {
   const refs = extractGitLabRefs(command, defaultProject);
+  const placeholders = extractGlabPlaceholders(command);
 
   // `glab api projects/<project>/(issues|merge_requests)/<iid>...`
   const apiMatch =
     /\bprojects\/([^\s/"']+)\/(issues|merge_requests)\/([1-9]\d*)\b/gi;
   for (const match of command.matchAll(apiMatch)) {
-    const project = normalizeGitLabProject(match[1]);
+    const normalized = normalizeGitLabProject(match[1]);
+    let project = normalized;
+    if (GLAB_REPO_PLACEHOLDER_PATTERN.test(normalized)) {
+      const prefix = command.slice(0, match.index ?? 0);
+      if (defaultProject && !CWD_CHANGE_BEFORE_PATTERN.test(prefix)) {
+        project = defaultProject;
+      }
+    } else if (normalized.startsWith(":")) {
+      const custom = placeholders.get(normalized.slice(1));
+      if (custom) {
+        project = normalizeGitLabProject(custom);
+      }
+    }
     const kind =
       match[2].toLowerCase() === "merge_requests" ? "merge_request" : "issue";
     refs.push({ kind, path: project, iid: match[3] });
@@ -900,17 +965,20 @@ function extractGlabCommandRefs(
     /(?:^|\s)(?:-R|--repo)(?:=|\s+)["']?((?:gitlab\.com\/)?(?:[\w.-]+\/)+[\w.-]+)["']?/i.exec(
       command,
     );
-  const project = repoFlag
-    ? normalizeGitLabProject(repoFlag[1])
-    : defaultProject;
-  if (project) {
-    const subcommandMatch =
-      /\bglab\s+(issue|mr)\s+(?:view|note|comment|diff|checkout|show|list)\s+(?:-[^\s]+\s+)*([1-9]\d*)\b/i.exec(
-        command,
-      );
-    if (subcommandMatch) {
-      const kind =
-        subcommandMatch[1].toLowerCase() === "mr" ? "merge_request" : "issue";
+  const subcommandMatch =
+    /\bglab\s+(issue|mr)\s+(?:view|note|comment|diff|checkout|show|list)\s+(?:-[^\s]+\s+)*([1-9]\d*)\b/i.exec(
+      command,
+    );
+  if (subcommandMatch) {
+    const kind =
+      subcommandMatch[1].toLowerCase() === "mr" ? "merge_request" : "issue";
+    const prefix = command.slice(0, subcommandMatch.index);
+    const project = repoFlag
+      ? normalizeGitLabProject(repoFlag[1])
+      : CWD_CHANGE_BEFORE_PATTERN.test(prefix)
+        ? ":id"
+        : defaultProject;
+    if (project) {
       refs.push({ kind, path: project, iid: subcommandMatch[2] });
     }
   }
@@ -1433,6 +1501,16 @@ export class GitLabConfidentialityChecker {
       };
     }
     if (!ref.iid) return { status: "public" };
+    if (ref.path.startsWith(":")) {
+      const label =
+        ref.kind === "merge_request"
+          ? `merge request ${ref.path}!${ref.iid}`
+          : `item ${ref.path}#${ref.iid}`;
+      return {
+        status: "unknown",
+        reason: `unverified GitLab ${label} (unresolved glab placeholder)`,
+      };
+    }
 
     const cacheKey = `${ref.kind}:${ref.path.toLowerCase()}:${ref.iid}`;
     const cached = this.cache.get(cacheKey);

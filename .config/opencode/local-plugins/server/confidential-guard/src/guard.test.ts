@@ -22,6 +22,7 @@ import {
   redactToolResult,
   resolveDefaultModels,
   resolveDuoModels,
+  resolveShellWorkdir,
   splitCompactionCheckpoint,
 } from "../index.ts";
 
@@ -2291,5 +2292,283 @@ describe("confidential-guard plugin integration", () => {
       sessionID: "ses_public_vent",
       model: DUO_MODELS.plan,
     });
+  });
+
+  test("resolves glab api placeholders and shell workdir", async () => {
+    expect(
+      extractToolInputRefs(
+        "shell",
+        { command: "glab api projects/:id/merge_requests/276178" },
+        "gitlab-org/gitlab",
+      ),
+    ).toEqual([
+      { kind: "merge_request", path: "gitlab-org/gitlab", iid: "276178" },
+    ]);
+    expect(
+      extractToolInputRefs(
+        "shell",
+        { command: "glab api projects/:fullpath/issues/555" },
+        "gitlab-org/gitlab",
+      ),
+    ).toEqual([{ kind: "issue", path: "gitlab-org/gitlab", iid: "555" }]);
+    expect(
+      extractToolInputRefs(
+        "shell",
+        { command: "glab api projects/:namespace%2F:repo/merge_requests/111" },
+        "gitlab-org/gitlab",
+      ),
+    ).toEqual([
+      { kind: "merge_request", path: "gitlab-org/gitlab", iid: "111" },
+    ]);
+    expect(
+      extractToolInputRefs(
+        "shell",
+        {
+          command:
+            "glab api projects/:proj/merge_requests/111 --placeholder proj=gitlab-org/gitlab",
+        },
+        undefined,
+      ),
+    ).toEqual([
+      { kind: "merge_request", path: "gitlab-org/gitlab", iid: "111" },
+    ]);
+    expect(
+      extractToolInputRefs(
+        "shell",
+        { command: "glab api projects/:id/merge_requests/276178" },
+        undefined,
+      ),
+    ).toEqual([{ kind: "merge_request", path: ":id", iid: "276178" }]);
+    expect(
+      extractToolInputRefs(
+        "shell",
+        {
+          command: "cd /other/repo && glab api projects/:id/merge_requests/111",
+        },
+        "gitlab-org/gitlab",
+      ),
+    ).toEqual([{ kind: "merge_request", path: ":id", iid: "111" }]);
+    expect(
+      extractToolInputRefs(
+        "shell",
+        {
+          command:
+            "GIT_DIR=/other/.git glab api projects/:id/merge_requests/111",
+        },
+        "gitlab-org/gitlab",
+      ),
+    ).toEqual([{ kind: "merge_request", path: ":id", iid: "111" }]);
+    expect(
+      extractToolInputRefs(
+        "shell",
+        { command: "cd /other/repo && glab mr view 111" },
+        "gitlab-org/gitlab",
+      ),
+    ).toEqual([{ kind: "merge_request", path: ":id", iid: "111" }]);
+
+    expect(
+      resolveShellWorkdir(
+        "shell",
+        { command: "glab api projects/:id/merge_requests/111", workdir: "~/repo" },
+        "/base",
+        "/Users/p",
+      ),
+    ).toBe("/Users/p/repo");
+    expect(
+      resolveShellWorkdir(
+        "shell",
+        { command: "glab api projects/:id/merge_requests/111", workdir: "sub" },
+        "/base",
+        "/Users/p",
+      ),
+    ).toBe("/base/sub");
+    expect(
+      resolveShellWorkdir("read", { workdir: "/repo" }, "/base", "/Users/p"),
+    ).toBeUndefined();
+
+    // Unresolved placeholders fail closed without invoking glab.
+    let glabCalls = 0;
+    const checker = new GitLabConfidentialityChecker(async () => {
+      glabCalls += 1;
+      throw new Error("should not call glab");
+    });
+    expect(
+      await checker.checkRefsAssessment([
+        { kind: "merge_request", path: ":id", iid: "276178" },
+      ]),
+    ).toEqual({
+      status: "unknown",
+      reason:
+        "unverified GitLab merge request :id!276178 (unresolved glab placeholder)",
+    });
+    expect(glabCalls).toBe(0);
+
+    // Integration: session in non-repo directory (~) with shell workdir pointing
+    // to a public checkout resolves :id, while a confidential remote blocks.
+    const gitByCwd = async (args: string[], cwd: string) => {
+      if (cwd === "/repos/gitlab") {
+        if (args[0] === "config") {
+          return "remote.origin.url git@gitlab.com:gitlab-org/gitlab.git\n";
+        }
+        return "master";
+      }
+      if (cwd === "/repos/alias-sec") {
+        if (args[0] === "config") {
+          return "remote.origin.url git@gitlab.com:gitlab-org/security/gitlab.git\n";
+        }
+        return "master";
+      }
+      throw new Error(`not a git repo: ${cwd}`);
+    };
+
+    const harness = createMockContext({
+      directory: "/Users/p",
+      sessions: {
+        ses_placeholder_public: {
+          id: "ses_placeholder_public",
+          agent: "plan",
+          model: VERTEX_PLAN,
+          location: { directory: "/Users/p" },
+        },
+        ses_placeholder_conf_mr: {
+          id: "ses_placeholder_conf_mr",
+          agent: "build",
+          model: VERTEX_BUILD,
+          location: { directory: "/Users/p" },
+        },
+        ses_placeholder_conf_repo: {
+          id: "ses_placeholder_conf_repo",
+          agent: "build",
+          model: VERTEX_BUILD,
+          location: { directory: "/Users/p" },
+        },
+        ses_placeholder_unresolved: {
+          id: "ses_placeholder_unresolved",
+          agent: "plan",
+          model: VERTEX_PLAN,
+          location: { directory: "/Users/p" },
+        },
+      },
+    });
+
+    await createPlugin({ git: gitByCwd, glab: defaultGlab }).setup(harness.ctx);
+
+    await expect(
+      harness.emitTool("execute.before", {
+        sessionID: "ses_placeholder_public",
+        agent: "plan",
+        tool: "shell",
+        input: {
+          command: "glab api projects/:id/merge_requests/111",
+          workdir: "/repos/gitlab",
+        },
+      }),
+    ).resolves.toBeUndefined();
+    expect(harness.switched).toEqual([]);
+
+    await expect(
+      harness.emitTool("execute.before", {
+        sessionID: "ses_placeholder_conf_mr",
+        agent: "build",
+        tool: "shell",
+        input: {
+          command: "glab api projects/:id/merge_requests/777",
+          workdir: "/repos/gitlab",
+        },
+      }),
+    ).rejects.toThrow(/confidential issue gitlab-org\/gitlab#555/);
+
+    await expect(
+      harness.emitTool("execute.before", {
+        sessionID: "ses_placeholder_conf_repo",
+        agent: "build",
+        tool: "shell",
+        input: {
+          command: "glab api projects/:id/merge_requests/111",
+          workdir: "/repos/alias-sec",
+        },
+      }),
+    ).rejects.toThrow(/confidential origin remote \(gitlab-org\/security\/gitlab\)/);
+
+    await expect(
+      harness.emitTool("execute.before", {
+        sessionID: "ses_placeholder_unresolved",
+        agent: "plan",
+        tool: "shell",
+        input: {
+          command: "glab api projects/:id/merge_requests/111",
+        },
+      }),
+    ).rejects.toThrow(/unresolved glab placeholder/);
+
+    // Post-compaction re-evaluation also resolves shell workdir for :id.
+    const sesCompact = "ses_placeholder_compact";
+    const compactHarness = createMockContext({
+      directory: "/Users/p",
+      sessions: {
+        [sesCompact]: {
+          id: sesCompact,
+          agent: "plan",
+          model: DUO_MODELS.plan,
+          location: { directory: "/Users/p" },
+        },
+      },
+      contextMessages: {
+        [sesCompact]: [
+          {
+            id: "cmp_placeholder_1",
+            type: "compaction",
+            status: "completed",
+            summary: "Checked public MR after compaction.",
+          },
+          {
+            type: "assistant",
+            content: [
+              {
+                type: "tool",
+                name: "shell",
+                state: {
+                  status: "completed",
+                  input: {
+                    command: "glab api projects/:id/merge_requests/111",
+                    workdir: "/repos/gitlab",
+                  },
+                  content: '{"iid":111}',
+                },
+              },
+            ],
+          },
+        ],
+      },
+    });
+    compactHarness.storage.set(`confidential-guard/sessions/${sesCompact}`, {
+      version: 1,
+      findings: [
+        {
+          id: "old_1",
+          origin: sesCompact,
+          source: "tool input",
+          reason: "unverified GitLab merge request :id!111 (lookup failed)",
+          ref: { kind: "merge_request", path: ":id", iid: "111" },
+          markedAt: 1,
+        },
+      ],
+      confidential: true,
+      reason: "unverified GitLab merge request :id!111 (lookup failed)",
+      markedAt: 1,
+    });
+    await createPlugin({
+      git: gitByCwd,
+      glab: defaultGlab,
+      env: { OPENCODE_PLAN_MODEL: "google-vertex/gemini-4-argon" },
+    }).setup(compactHarness.ctx);
+
+    const statusAfter = await compactHarness.call("status", {
+      sessionID: sesCompact,
+    });
+    expect(statusAfter.findings).toEqual([]);
+    expect(compactHarness.switched).toEqual([
+      { sessionID: sesCompact, model: VERTEX_PLAN },
+    ]);
   });
 });

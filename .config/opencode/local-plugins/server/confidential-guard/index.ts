@@ -26,6 +26,7 @@ import {
   redactToolResult,
   resolveDefaultModels,
   resolveDuoModels,
+  resolveShellWorkdir,
   splitCompactionCheckpoint,
   type CliRunner,
   type DefaultModels,
@@ -75,6 +76,7 @@ export {
   redactToolResult,
   resolveDefaultModels,
   resolveDuoModels,
+  resolveShellWorkdir,
   splitCompactionCheckpoint,
   type ConfidentialityAssessment,
   type ConfidentialityStatus,
@@ -598,10 +600,16 @@ export function createPlugin(options: CreatePluginOptions = {}) {
 
       async function currentBranch(
         session?: DirectorySessionLike,
+        directoryOverride?: string,
       ): Promise<string | undefined> {
-        const directory =
+        const sessionDir =
           session?.location?.directory ?? ctx.location?.directory;
-        if (session?.location && ctx.vcs?.get) {
+        const directory = directoryOverride ?? sessionDir;
+        if (
+          (!directoryOverride || directoryOverride === sessionDir) &&
+          session?.location &&
+          ctx.vcs?.get
+        ) {
           try {
             const vcs = await ctx.vcs.get({
               location: session.location as never,
@@ -624,12 +632,17 @@ export function createPlugin(options: CreatePluginOptions = {}) {
         }
       }
 
-      async function inspectRepo(session?: DirectorySessionLike): Promise<{
+      async function inspectRepo(
+        session?: DirectorySessionLike,
+        directoryOverride?: string,
+      ): Promise<{
         readonly analysis: GitRepoAnalysis;
         readonly branch?: string;
       }> {
         const directory =
-          session?.location?.directory ?? ctx.location?.directory;
+          directoryOverride ??
+          session?.location?.directory ??
+          ctx.location?.directory;
         if (!directory) return { analysis: {} };
 
         const dirReason = confidentialReasonForDirectory(directory);
@@ -637,7 +650,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
           return { analysis: { confidentialReason: dirReason } };
         }
 
-        const branch = await currentBranch(session);
+        const branch = await currentBranch(session, directoryOverride);
         const cached = repoCache.get(directory);
         if (cached && cached.expiresAt > now() && cached.branch === branch) {
           return { analysis: cached.analysis, branch: cached.branch };
@@ -790,21 +803,45 @@ export function createPlugin(options: CreatePluginOptions = {}) {
         completedText: string | undefined,
         defaultProject?: string,
         fresh: boolean | GitLabConfidentialityChecker = true,
+        baseDirectory?: string,
       ): Promise<Observation[]> {
         const observations: Observation[] = [];
         const direct = checkToolCallBefore(tool, input);
         if (direct) {
           observations.push({ source: "tool input", reason: direct.reason });
         } else {
-          const inputRefs = extractToolInputRefs(tool, input, defaultProject);
-          if (inputRefs.length > 0) {
-            observations.push(
-              ...(await assessRefs(
-                tool === "set_session_target" ? "target" : "tool input",
-                inputRefs,
-                fresh,
-              )),
+          const shellWorkdir = resolveShellWorkdir(
+            tool,
+            input,
+            baseDirectory ?? ctx.location?.directory,
+          );
+          let effectiveProject = defaultProject;
+          if (shellWorkdir) {
+            if (fresh) repoCache.delete(shellWorkdir);
+            const { analysis } = await inspectRepo(undefined, shellWorkdir);
+            if (analysis.confidentialReason) {
+              observations.push({
+                source: "tool input",
+                reason: `tool "${tool}" targets ${analysis.confidentialReason}`,
+              });
+            }
+            effectiveProject = analysis.defaultProject;
+          }
+          if (observations.length === 0) {
+            const inputRefs = extractToolInputRefs(
+              tool,
+              input,
+              effectiveProject,
             );
+            if (inputRefs.length > 0) {
+              observations.push(
+                ...(await assessRefs(
+                  tool === "set_session_target" ? "target" : "tool input",
+                  inputRefs,
+                  fresh,
+                )),
+              );
+            }
           }
         }
         if (completedText && isGitLabOutputTool(tool, input)) {
@@ -821,6 +858,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
         rawRecent?: string,
         defaultProject?: string,
         fresh: boolean | GitLabConfidentialityChecker = true,
+        baseDirectory?: string,
       ): Promise<Observation[]> {
         const observations: Observation[] = [];
         const { summaryText, recentText } = splitCompactionCheckpoint(
@@ -853,6 +891,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
                 undefined,
                 defaultProject,
                 fresh,
+                baseDirectory,
               )),
             );
           } else if (entry.kind === "tool_result") {
@@ -890,6 +929,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
                 entry.output,
                 defaultProject,
                 fresh,
+                baseDirectory,
               )),
             );
           }
@@ -954,6 +994,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
         messages: readonly Record<string, unknown>[],
         defaultProject?: string,
         fresh: boolean | GitLabConfidentialityChecker = true,
+        baseDirectory?: string,
       ): Promise<Observation[]> {
         const observations: Observation[] = [];
         const toolCallsByID = new Map<
@@ -979,6 +1020,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
                 recent,
                 defaultProject,
                 fresh,
+                baseDirectory,
               )),
             );
             continue;
@@ -1001,6 +1043,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
                   undefined,
                   defaultProject,
                   fresh,
+                  baseDirectory,
                 )),
               );
             } else {
@@ -1030,6 +1073,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
                 output,
                 defaultProject,
                 fresh,
+                baseDirectory,
               )),
             );
             continue;
@@ -1121,6 +1165,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
                     undefined,
                     defaultProject,
                     fresh,
+                    baseDirectory,
                   )),
                 );
                 continue;
@@ -1145,6 +1190,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
                   completedText,
                   defaultProject,
                   fresh,
+                  baseDirectory,
                 )),
               );
             }
@@ -1232,6 +1278,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
             activeMessages,
             defaultProject,
             freshChecker,
+            chain.session?.location?.directory,
           );
           checker.mergeCacheFrom(freshChecker);
           const allObservations = [...repoAndTarget, ...contextObservations];
@@ -1482,14 +1529,30 @@ export function createPlugin(options: CreatePluginOptions = {}) {
           : [];
 
         if (!direct) {
-          const { analysis } = await inspectRepo(chain.session);
-          const inputRefs = extractToolInputRefs(
+          const sessionDir =
+            chain.session?.location?.directory ?? ctx.location?.directory;
+          const shellWorkdir = resolveShellWorkdir(
             event.tool,
             event.input,
-            analysis.defaultProject,
+            sessionDir,
           );
-          if (inputRefs.length > 0) {
-            observations.push(...(await assessRefs("tool input", inputRefs)));
+          const { analysis } = shellWorkdir
+            ? await inspectRepo(chain.session, shellWorkdir)
+            : await inspectRepo(chain.session);
+          if (shellWorkdir && analysis.confidentialReason) {
+            observations.push({
+              source: "tool input",
+              reason: `tool "${event.tool}" targets ${analysis.confidentialReason}`,
+            });
+          } else {
+            const inputRefs = extractToolInputRefs(
+              event.tool,
+              event.input,
+              analysis.defaultProject,
+            );
+            if (inputRefs.length > 0) {
+              observations.push(...(await assessRefs("tool input", inputRefs)));
+            }
           }
         }
 

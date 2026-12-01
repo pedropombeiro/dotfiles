@@ -15,8 +15,10 @@ upstream planning prompt includes question-block guidance, so keep prompt
 injection disabled even though it also mentions the native question tool.
 The plugin registers
 `/plannotator-review`, `/plannotator-annotate`, and `/plannotator-last` natively,
-so no installer-managed command files or hooks are needed. Use code review
-manually when requested, rather than adding another automatic approval step.
+so no installer-managed command files or hooks are needed. Use Plannotator for
+code review only when the user wants to review changes the agent made (such as
+on request or for protected-config patches), rather than adding an automatic
+approval step or opening it when asked to review something.
 The standalone CLI is mise-managed from GitHub releases.
 
 Use `plannotator annotate` (or `/plannotator-annotate`) for substantial prose

@@ -33,7 +33,8 @@ yamllint = "latest"
 # package from the OpenCode install script (https://opencode.ai/v2/install).
 # `allow_builds` lets its postinstall pick the platform binary; without it the
 # `opencode` shim only prints "postinstall script was not run".
-"npm:@opencode/cli" = { version = "latest", allow_low_downloads = true, allow_builds = ["@opencode/cli"] }
+# Temporary pin for the Plan-to-Build regression: https://github.com/anomalyco/opencode/issues/67512
+"npm:@opencode/cli" = { version = "2.4.1", allow_low_downloads = true, allow_builds = ["@opencode/cli"] }
 # A CLI tool for tracking token usage
 "npm:tokscale" = "latest"
 

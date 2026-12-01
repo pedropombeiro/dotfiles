@@ -255,8 +255,11 @@ cask "elgato-stream-deck"
 cask "eqmac"
 # Web browser
 cask "firefox"
+# Monospaced coding face with a tall lowercase and programming ligatures
 cask "font-jetbrains-mono"
+# Meslo LG patched with Nerd Fonts developer icons
 cask "font-meslo-lg-nerd-font"
+# Neo-grotesque sans serif typeface for Latin, Greek and Cyrillic
 cask "font-roboto"
 # Git client
 cask "fork"

@@ -3,6 +3,7 @@
 
 require "English"
 require "json"
+require "open3"
 require "shellwords"
 
 REJECTED_LABELS = /^(workflow:|missed:|estimate:|Effort:|\[Deprecated|auto updated).*/
@@ -213,30 +214,166 @@ TEAM_LABEL_PROJECTS = %w[
   gitlab-org/ci-cd/runner-tools/runner-fleet-dashboards
 ].freeze
 
-# Derive the GitLab project path ("group/subgroup/project") from a remote URL.
-# Handles both SSH (git@gitlab.com:group/project.git) and HTTPS
-# (https://gitlab.com/group/project.git) forms. Returns nil if it can't parse.
-def project_path_from_remote(remote)
-  url = `git remote get-url #{remote} 2>/dev/null`.strip
-  return nil if url.empty?
+def gpsup_source_path(remote)
+  output, status = Open3.capture2("git", "remote", "get-url", "--push", "--all", remote)
+  return unless status.success? && output.lines.size == 1
 
-  path =
-    if url.include?("://")
-      url.sub(%r{\A[^:]+://}, "").sub(%r{\A[^/]+/}, "")
+  path = output.strip[%r{\A(?:(?:https|ssh)://(?:[^/@]+@)?gitlab\.com(?::\d+)?/|[^/@]+@gitlab\.com:)([\w.-]+(?:/[\w.-]+)+)/?\z}i, 1]
+  path&.delete_suffix(".git")
+end
+
+def gpsup_api(*args, body: nil)
+  cmd = %w[op plugin run -- glab api --hostname gitlab.com] + args
+  cmd += %w[--input -] if body
+  output, status = Open3.capture2(*cmd, stdin_data: body ? JSON.generate(body) : "")
+  output if status.success?
+end
+
+def gpsup_project_ids(project_path, target_path, assignees)
+  query = <<~GQL
+    query($source: ID!, $target: ID!, $useDefault: Boolean!, $usernames: [String!]) {
+      source: project(fullPath: $source) {
+        id
+        defaultMergeRequestTarget @include(if: $useDefault) { id }
+      }
+      target: project(fullPath: $target) @skip(if: $useDefault) { id }
+      currentUser { id }
+      users(usernames: $usernames) { nodes { id } }
+    }
+  GQL
+  usernames = assignees.reject { |name| name.match?(/\A\d+\z/) }
+  result = gpsup_api("graphql", body: {
+    query: query,
+    variables: {source: project_path, target: target_path || project_path, useDefault: target_path.nil?, usernames: usernames}
+  })
+  data = JSON.parse(result || "{}")
+  return if data["errors"]
+
+  source = data.dig("data", "source")
+  target = target_path ? data.dig("data", "target") : source&.dig("defaultMergeRequestTarget")
+  source_id = source&.fetch("id", nil)&.slice(%r{\Agid://gitlab/Project/(\d+)\z}, 1)
+  target_id = target&.fetch("id", nil)&.slice(%r{\Agid://gitlab/Project/(\d+)\z}, 1)
+  return unless source_id && target_id
+
+  user_ids = [data.dig("data", "currentUser", "id"), *data.dig("data", "users", "nodes").to_a.map { |user| user["id"] }]
+    .filter_map { |id| id&.slice(%r{\Agid://gitlab/User/(\d+)\z}, 1)&.to_i }
+  [source_id.to_i, target_id.to_i, (user_ids + (assignees - usernames).map(&:to_i)).uniq]
+end
+
+def gpsup_push_options(args)
+  args = args.dup
+  options = []
+  fallback_safe = true
+  until args.empty?
+    arg = args.shift
+    case arg
+    when "-o", "--push-option"
+      options << args.shift
+    when /\A(?:-o|--push-option=)(.+)\z/m
+      options << Regexp.last_match(1)
+    when /\A(?:-f|-v|-q|--force|--force-with-lease(?:=.*)?|--force-if-includes|--verbose|--quiet|--progress|--atomic)\z/
+      # These flags do not alter which refs or MR options are pushed.
     else
-      url.sub(/\A.*:/, "")
+      fallback_safe = false
     end
+  end
+  [options.compact, fallback_safe]
+end
 
-  path = path.sub(/\.git\z/, "").sub(%r{\A/}, "").sub(%r{/\z}, "")
-  path.empty? ? nil : path
+def gpsup_mr_attributes(options)
+  mr = {"label" => [], "assign" => []}
+  options.each do |option|
+    namespace, pair = option.split(".", 2)
+    next unless %w[merge_request mr].include?(namespace)
+
+    key, value = pair.to_s.split("=", 2)
+    if %w[label assign].include?(key)
+      mr[key] << value unless value.to_s.empty?
+    else
+      mr[key] = value || true
+    end
+  end
+  mr
+end
+
+def gpsup_find_mr(source_id, target_id, branch, target_branch)
+  result = gpsup_api("projects/#{target_id}/merge_requests", "--method", "GET", "--paginate", "--output", "ndjson",
+    "-f", "scope=all", "-f", "state=opened", "-f", "source_branch=#{branch}", "-f", "target_branch=#{target_branch}",
+    "-F", "source_project_id=#{source_id}")
+  abort "gpsup: could not verify whether an open merge request exists" unless result
+
+  mrs = result.lines.reject { |line| line.strip.empty? }.map { |line| JSON.parse(line) }
+  unless mrs.all? { |mr| mr.is_a?(Hash) && mr["iid"].is_a?(Integer) }
+    abort "gpsup: unexpected response from GitLab while looking up merge requests"
+  end
+
+  mrs.find do |mr|
+    gpsup_matching_mr?(mr, source_id, target_id, branch, target_branch)
+  end
+end
+
+def gpsup_matching_mr?(mr, source_id, target_id, branch, target_branch)
+  mr.is_a?(Hash) && mr.values_at("source_project_id", "target_project_id", "source_branch", "target_branch", "state") ==
+    [source_id, target_id, branch, target_branch, "opened"] && !mr["web_url"].to_s.empty?
+end
+
+def gpsup_verify_mr(project_path, branch, mr, up_to_date:, fallback_safe:)
+  target_branch = mr["target"]
+  target_path = mr["target_project"]
+  valid_target_project = target_path.nil? || target_path.is_a?(String)
+  unless target_branch.is_a?(String) && valid_target_project
+    abort "gpsup: could not determine the requested merge request target"
+  end
+
+  ids = gpsup_project_ids(project_path, target_path, mr.fetch("assign"))
+  abort "gpsup: could not resolve the source and target GitLab projects" unless ids
+
+  source_id, target_id, assignee_ids = ids
+  existing = gpsup_find_mr(source_id, target_id, branch, target_branch)
+  if existing
+    puts existing.fetch("web_url")
+    return
+  end
+
+  abort "gpsup: push succeeded, but GitLab did not report a matching open merge request" unless up_to_date
+
+  supported = %w[create squash target target_project title description draft label assign milestone remove_source_branch]
+  unless fallback_safe && mr["create"] && (mr.keys - supported).empty?
+    abort "gpsup: branch is up to date, but the API fallback does not support these push arguments"
+  end
+  if mr.fetch("label").any? { |label| label.include?(",") } || %w[title description milestone].any? { |key| mr[key] == true }
+    abort "gpsup: the API fallback cannot preserve these merge request options"
+  end
+
+  title = mr["title"] || Open3.capture2("git", "log", "-1", "--format=%s", "refs/heads/#{branch}").first.strip
+  title = branch if title.to_s.empty?
+  title = "Draft: #{title}" if mr["draft"] && !title.match?(/\A(?:Draft:|\[Draft\]|\(Draft\))/i)
+  body = {
+    source_branch: branch, target_branch: target_branch, target_project_id: target_id, title: title,
+    description: mr["description"]&.gsub('\\n', "\n"), labels: mr.fetch("label").uniq,
+    milestone: mr["milestone"], assignee_ids: assignee_ids, squash: mr["squash"],
+    remove_source_branch: mr["remove_source_branch"]
+  }.compact
+
+  result = gpsup_api("projects/#{source_id}/merge_requests", "--method", "POST", body: body)
+  created = JSON.parse(result) if result
+  unless gpsup_matching_mr?(created, source_id, target_id, branch, target_branch)
+    # Another caller may have created the MR after our first lookup.
+    created = gpsup_find_mr(source_id, target_id, branch, target_branch)
+  end
+  abort "gpsup: could not confirm merge request creation through the GitLab API" unless created
+
+  puts created.fetch("web_url")
+rescue JSON::ParserError
+  abort "gpsup: invalid JSON in GitLab merge request response"
 end
 
 def gpsup(remote, issue_iid)
   require "date"
 
-  project_path = project_path_from_remote(remote)
+  project_path = gpsup_source_path(remote)
   if project_path.nil?
-    warn "gpsup: could not determine project path from remote '#{remote}'".red
+    warn "gpsup: expected one GitLab.com push URL for remote '#{remote}'".red
     exit(1)
   end
 
@@ -292,14 +429,23 @@ def gpsup(remote, issue_iid)
   push_options = options.uniq.flat_map { |option| ["-o", "merge_request.#{option}"] }
   extra_args = ARGV.map do |arg|
     # Git rejects literal newlines in push options. GitLab decodes \n in descriptions.
-    if arg.match?(/\A(?:-o|--push-option=)?merge_request\.description=/)
+    if arg.match?(/\A(?:-o|--push-option=)?(?:merge_request|mr)\.description=/)
       arg.gsub(/\r\n|\n/) { '\n' }
     else
       arg
     end
   end
-  cmd = ["git", "push", "--set-upstream", remote, branch, *push_options, *extra_args]
+  cmd = ["git", "push", "--porcelain", "--set-upstream", remote, branch, *push_options, *extra_args]
 
   puts cmd.shelljoin
-  exit(1) unless system(*cmd)
+  output, status = Open3.capture2(*cmd)
+  print output
+  exit(1) unless status.success?
+  return if extra_args.intersect?(%w[--dry-run -n])
+
+  extra_options, fallback_safe = gpsup_push_options(extra_args)
+  ref = "refs/heads/#{branch}"
+  up_to_date = output.each_line.any? { |line| line.start_with?("=\t#{ref}:#{ref}\t") }
+  mr = gpsup_mr_attributes(options.uniq.map { |option| "merge_request.#{option}" } + extra_options)
+  gpsup_verify_mr(project_path, branch, mr, up_to_date: up_to_date, fallback_safe: fallback_safe)
 end

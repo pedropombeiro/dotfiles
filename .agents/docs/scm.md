@@ -209,6 +209,20 @@ other forges, such as GitHub, use a plain `git push --set-upstream origin <branc
 required timeouts. Pass extra `git push` arguments
 as trailing args (e.g., `run-in-tmux-pane gpsup --force-with-lease`).
 
+`gpsup` verifies the open MR in the target project and prints its URL. If the
+push is already up to date and no matching MR exists, `gpsup` creates it through
+the authenticated GitLab API without changing the branch. It uses GitLab's
+default MR target for the source project unless you pass
+`-o merge_request.target_project=GROUP/PROJECT`. Confirm the source and target
+before approval, including when the branch was already pushed to a fork.
+
+The API fallback preserves the title, description, draft status, labels,
+milestone, assignees, squash, and source-branch removal options. If you don't
+pass a title, it uses the tip commit's subject. The API fallback doesn't load
+the project's MR description template. If verification fails or the
+fallback can't preserve your options, `gpsup` exits nonzero. Check the target
+project before retrying. Don't rewrite the branch to trigger MR creation.
+
 After `gpsup` creates the MR, open it and **fill in the MR description** using the
 project's default template (`.gitlab/merge_request_templates/`).
 

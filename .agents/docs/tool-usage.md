@@ -2,6 +2,15 @@
 
 Tool discovery and recovery from failed file operations.
 
+## Scope searches to tracked files
+
+Prefer `git grep` and direct file reads over recursive `grep -rn` or `rg` from a
+repo root. Repo trees often contain large application-data or dependency
+directories that a recursive search walks needlessly; `git grep` covers tracked
+files only, and a targeted read of a known file beats both. Keep the local
+example in mind: the Container repo's `data/` directories hold service
+application data that recursive searches should never walk.
+
 ## MCP server names
 
 - When a server name is unknown, discover it with

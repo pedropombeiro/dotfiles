@@ -26,26 +26,49 @@
       "options": {
         "delivery": { "reviews": "summary", "lifecycle": "summary" },
         "lifecycleExecution": { "parentMerged": { "mode": "prepare", "actions": ["retarget"] } },
-{% if yadm.class == "Work" %}
         "automation": {
           // Models trusted to prepare fixes from review feedback and investigate jobs.
           "modelGroups": {
             "coding": [
               "{env:OPENCODE_PLAN_MODEL}",
               "{env:OPENCODE_BUILD_MODEL}",
+{% if yadm.class == "Work" %}
               "{env:OPENCODE_DUO_PLAN_MODEL}",
               "{env:OPENCODE_DUO_BUILD_MODEL}",
               "gitlab/duo-chat-opus-5-5",
+{% endif %}
             ],
+{% if yadm.class == "Work" %}
             "duo": [
               "{env:OPENCODE_DUO_PLAN_MODEL}",
               "{env:OPENCODE_DUO_BUILD_MODEL}",
               "gitlab/duo-chat-opus-5-5",
               "gitlab/duo-chat-sonnet-5-5",
             ],
+{% endif %}
           },
           "rules": [
             {
+              // Prepares fixes for Copilot PR reviews on personal GitHub repos.
+              "on": "review",
+              "host": "github.com",
+              "projects": ["pedropombeiro/*"],
+              "reviewers": ["copilot-pull-request-reviewer[bot]"],
+              "action": "prepare",
+              "execution": "environment",
+              "allowedModelGroup": "coding",
+            },
+            {
+              // Investigates failed CI checks on personal GitHub repos. Changes nothing.
+              "on": "job-failed",
+              "host": "github.com",
+              "projects": ["pedropombeiro/*"],
+              "action": "investigate",
+              "execution": "environment",
+            },
+{% if yadm.class == "Work" %}
+            {
+              // Prepares fixes on gitlab-org/gitlab, including distiller MRs.
               "on": "review",
               "host": "gitlab.com",
               "projects": ["gitlab-org/gitlab"],
@@ -61,6 +84,42 @@
               "allowedModelGroup": "coding",
             },
             {
+              // Prepares fixes on other gitlab-org and personal GitLab repos, excluding security forks.
+              "on": "review",
+              "host": "gitlab.com",
+              "projects": ["gitlab-org/*", "pedropombeiro/*"],
+              "excludeProjects": [
+                "gitlab-org/gitlab",
+                "gitlab-org/security/gitlab",
+                "gitlab-org/security/gitlab-runner",
+                "gitlab-org/security/www-gitlab-com",
+              ],
+              "reviewers": [
+                "GitLabDuo",
+                "ai-appsec-security-mr-reviewer-gitlab-org",
+                "duo-security-review-gitlab-org",
+                "gitlab-release-tools-bot",
+              ],
+              "action": "prepare",
+              "execution": "environment",
+              "allowedModelGroup": "coding",
+            },
+            {
+              // Prepares fixes on security MRs using Duo models only.
+              "on": "review",
+              "host": "gitlab.com",
+              "projects": ["gitlab-org/security/*", "gitlab-com/gl-security/*"],
+              "reviewers": [
+                "GitLabDuo",
+                "ai-appsec-security-mr-reviewer-gitlab-org",
+                "duo-security-review-gitlab-org",
+                "gitlab-release-tools-bot",
+              ],
+              "action": "prepare",
+              "execution": "environment",
+              "allowedModelGroup": "duo",
+            },
+            {
               // Investigates failed jobs on public MRs you wrote or review. Changes nothing.
               "on": "job-failed",
               "host": "gitlab.com",
@@ -72,14 +131,14 @@
               // Investigates failed jobs on security MRs using Duo models only. Changes nothing.
               "on": "job-failed",
               "host": "gitlab.com",
-              "projects": ["gitlab-org/security/gitlab"],
+              "projects": ["gitlab-org/security/*", "gitlab-com/gl-security/*"],
               "action": "investigate",
               "execution": "environment",
               "allowedModelGroup": "duo",
             },
+{% endif %}
           ],
         },
-{% endif %}
       },
     },
 {% if yadm.class == "Work" %}

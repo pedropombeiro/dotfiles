@@ -42,6 +42,13 @@ Work-only skills live in `~/.agents/skills.work`, loaded through `skills`
 in the Work branch of `opencode.json##template`. Keep their links out of the automatically
 discovered shared skill directories. See [skill loading](opencode.md#skill-loading).
 
+## Refresh a Grafana Playground preview
+
+After validating a GitLab dashboard change, refresh its existing live Grafana
+Playground preview before handing back the change. Reuse the preview UID,
+verify the updated dashboard in the Playground folder, and include its link
+in the handoff. Do not update the production dashboard.
+
 ## Inspect a compressed CI job artifact
 
 In a Forgekeeper linked session, fetch a single `.ndjson.gz` artifact with

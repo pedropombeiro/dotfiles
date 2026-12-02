@@ -12,8 +12,9 @@ step_yadm() {
     return 0
   fi
   git -C "${repo}" fetch --tags --quiet || return 1
-  local latest
-  latest=$(git -C "${repo}" tag --list --sort=-v:refname | head -n 1) || return 1
+  # Capturing the whole tag list avoids the head -n 1 SIGPIPE race: with
+  # pipefail set, git exiting on a broken pipe (141) fails the step silently.
+  local latest=${"${(f)$(git -C "${repo}" tag --list --sort=-v:refname)}"[1]}
   if [[ -z "${latest}" ]]; then
     _update_warn 'no yadm release tags found'
     return 1

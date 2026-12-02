@@ -3,12 +3,31 @@
 #MISE raw=true
 set -eu
 
-if [ -n "$(yadm status -s)" ]; then
+yadm fetch
+
+# List the files that the hard reset would change and that have local edits:
+# uncommitted changes, plus changes from local commits that origin/master lacks.
+# Files whose content already matches origin/master are safe to reset.
+at_risk=$(
+  {
+    yadm diff --name-only --no-renames HEAD
+    yadm diff --name-only --no-renames origin/master...HEAD
+  } | sort -u | while IFS= read -r file; do
+    yadm diff --quiet origin/master -- ":(top,literal)${file}" || printf '%s\n' "${file}"
+  done
+)
+
+if [ -n "${at_risk}" ]; then
   if [ -r /dev/tty ]; then
-    printf "This will discard local dotfile changes. Continue? [y/N] " >/dev/tty
+    {
+      echo "These local dotfile changes differ from origin/master and will be discarded:"
+      printf '%s\n' "${at_risk}" | sed 's/^/  /'
+      printf "Continue? [y/N] "
+    } >/dev/tty
     read -r reply </dev/tty
   else
-    echo "Refusing to discard local dotfile changes (no TTY)." >&2
+    echo "Refusing to discard local dotfile changes (no TTY):" >&2
+    printf '%s\n' "${at_risk}" | sed 's/^/  /' >&2
     exit 1
   fi
   case "${reply}" in
@@ -16,5 +35,5 @@ if [ -n "$(yadm status -s)" ]; then
   *) exit 1 ;;
   esac
 fi
-yadm fetch
+
 yadm reset --hard origin/master

@@ -2,7 +2,7 @@
 
 OpenCode's Work-specific global `AGENTS.md` summarizes Work tool routing and directs the agent to
 read this file when using Glean, `esquery`, DevEx ClickHouse, GDK dotfiles, or `gdkbox` on Compute Engine,
-or when inspecting compressed CI artifacts in a Forgekeeper linked session.
+or when inspecting CI job traces or artifacts in a Forgekeeper linked session.
 
 - For GitLab documentation, runbooks, handbook content, or company knowledge,
   use Glean first via `tools["lazy-mcp"].invoke_command({ server: "glean_default", command_name, parameters })`.
@@ -48,6 +48,22 @@ After validating a GitLab dashboard change, refresh its existing live Grafana
 Playground preview before handing back the change. Reuse the preview UID,
 verify the updated dashboard in the Playground folder, and include its link
 in the handoff. Do not update the production dashboard.
+
+## Search a full CI job trace
+
+The GitLab job-log tool returns only the tail of long traces. If the tail omits
+the evidence you need, stream the full trace from a finished job and filter it
+locally. In a Forgekeeper linked session, use one pipeline without a shell
+preamble such as `set -o pipefail`, which requires approval.
+
+```sh
+glab api --hostname gitlab.com 'projects/PROJECT_ID/jobs/JOB_ID/trace' | rg --color never -in -m 10 -e 'failed|error'
+```
+
+Replace `PROJECT_ID` with the numeric ID or URL-encoded project path and `JOB_ID`
+with the numeric job ID. Adjust the search pattern to match the evidence you need.
+Check for GitLab API errors before treating no matches as a result. If the command
+requires approval, give the owning session the job URL and the filter to run.
 
 ## Inspect a compressed CI job artifact
 

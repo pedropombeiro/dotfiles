@@ -181,18 +181,23 @@ OpenCode 1 fallbacks (`plugin`, `tui.json`, `server()` plugin entrypoints, `--pu
 OpenCode rewrites `~/.config/opencode/cli.json` through a temp file and a rename whenever
 a setting changes in the UI, so a yadm alternate symlink there does not survive. The
 tracked terminal config (keybinds, scroll, CLI plugins) lives in `cli.base.json##default`
-and `cli.base.json##class.Work` instead. `~/.shellrc/rc.d/opencode.sh` exports it as
-`OPENCODE_CLI_CONFIG_CONTENT`, which overrides `cli.json` and is never written back.
+and `cli.base.json##class.Work` instead. `~/.config/yadm/scripts/sync-opencode-cli-config.py`
+(called by `relink-dotfiles.zsh` on `yadm alt`, `yadm reset`, and bootstrap) parses
+`cli.base.json` as JSONC and merges its keys atomically into `~/.config/opencode/cli.json`.
 
-- `cli.json` is untracked and belongs to OpenCode; it holds UI choices such as theme and
-  sidebar. Do not track it or link it.
-- Keys set in `cli.base.json` win over the UI, and arrays such as `plugins` replace the
-  `cli.json` value instead of merging. Put settings there only when they must be the same
-  on every machine.
-- Open a new shell after editing `cli.base.json` so the environment variable picks it up.
-- `cli.base.json` is JSONC: it carries comments, and OpenCode parses the variable with a
-  JSONC parser. Anything else that reads `OPENCODE_CLI_CONFIG_CONTENT` must parse JSONC
-  too, as `permission-mode` does. Plain `JSON.parse` fails on the first comment.
+- `cli.json` is untracked and belongs to OpenCode; it holds UI choices such as theme,
+  sidebar, and permission mode alongside the merged base settings. Do not track or symlink it.
+- Nested objects in `cli.base.json` merge into `cli.json`, while arrays such as `plugins`
+  and scalar values replace the existing value. Put settings in `cli.base.json` only when
+  they should be managed across machines.
+- After editing `cli.base.json##*`, run `yadm alt` to merge the change into `cli.json`.
+  OpenCode watches `cli.json` and reloads valid changes live without restarting or opening
+  a new shell.
+- The sync helper records the last applied base snapshot in
+  `~/.local/state/yadm/opencode-cli-base.json` so keys removed from `cli.base.json` are
+  pruned from `cli.json` when their values have not been customized in the UI.
+- `cli.base.json` is JSONC: it carries comments, which the sync helper strips before
+  writing strict JSON to `cli.json`.
 
 Both `cli.base.json` alternates disable `agent.cycle`, so Shift+Tab is free for the
 [`permission-mode`](../../.config/opencode/local-plugins/tui/permission-mode/README.md)

@@ -49,8 +49,8 @@ The plugin loads through a path entry in `plugins` in both `cli.base.json` alter
 "./local-plugins/tui/queue-command"
 ```
 
-Open a new shell after editing `cli.base.json` so that `OPENCODE_CLI_CONFIG_CONTENT`
-picks up the change, then restart the TUI.
+Run `yadm alt` after editing `cli.base.json` to merge the change into `cli.json`.
+OpenCode watches `cli.json` and reloads valid changes live.
 
 ## Tests
 

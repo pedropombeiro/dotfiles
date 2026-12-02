@@ -9,8 +9,7 @@ Press ``<leader>` `` (`Ctrl+X`, then `` ` `` by default) or choose
 **Switch to last session tab** in the command palette.
 
 Both `cli.base.json` alternates load the plugin. After changing the plugin list
-or options, launch OpenCode from a new shell to refresh
-`OPENCODE_CLI_CONFIG_CONTENT`.
+or options, run `yadm alt` to merge `cli.base.json` into `cli.json`.
 
 ## Configuration
 

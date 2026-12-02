@@ -82,7 +82,7 @@ local preference, remove its entry from `local.json`, then run `apply`.
 For OpenCode, `apply` updates only
 `theme.name` and `theme.mode` in the untracked `opencode/cli.json`, preserving other
 preferences. All profiles use native OpenCode themes in dark mode. Avoid setting
-`theme` in `cli.base.json` or `OPENCODE_CLI_CONFIG_CONTENT`, which override this file.
+`theme` in `cli.base.json`, which `yadm alt` merges into `cli.json`.
 Other managed outputs are replaced from their sources, so copy any
 application-written changes into the source
 before applying again.

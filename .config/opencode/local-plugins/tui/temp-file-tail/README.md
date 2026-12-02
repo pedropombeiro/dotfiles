@@ -55,8 +55,7 @@ a warning without opening a pane.
 
 The command is also available as **Toggle temp-file tail** in the
 command palette. Both `cli.base.json` alternates load the plugin. After changing
-the plugin list, launch OpenCode from a new shell to refresh
-`OPENCODE_CLI_CONFIG_CONTENT`.
+the plugin list, run `yadm alt` to merge `cli.base.json` into `cli.json`.
 
 ## Tests
 

@@ -37,6 +37,12 @@ for opencode_orphan in tui.json cli.json; do
 done
 unset opencode_orphan
 
+if [[ -r ${XDG_CONFIG_HOME:-${HOME}/.config}/opencode/cli.base.json ]]; then
+  if ! python3 "${YADM_SCRIPTS}/sync-opencode-cli-config.py"; then
+    print -ru2 -- 'Warning: OpenCode CLI settings were not updated. Fix the reported error and run sync-opencode-cli-config.py.'
+  fi
+fi
+
 "${YADM_SCRIPTS}/migrate-legacy-dirs.zsh"
 
 printf "${YELLOW}%s${NC}\n" "Linking run-in-tmux-pane..."

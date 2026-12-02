@@ -87,8 +87,8 @@ Paths below are relative to `~/.config/opencode/` unless stated otherwise.
 | Change or symptom | File or first action |
 | --- | --- |
 | Change agents, providers, permissions, or server plugins | Edit `opencode.json##template`, then run `yadm alt`. Never edit the rendered file as the source of truth. |
-| Change managed keybindings or terminal plugins | Edit `cli.base.json##class.Work` or `cli.base.json##default`, then launch OpenCode from a fresh shell. |
-| Change theme, sidebar, or other UI preferences | Use **Open settings** in the palette. OpenCode owns the untracked `cli.json`. Managed base settings take precedence. |
+| Change managed keybindings or terminal plugins | Edit `cli.base.json##class.Work` or `cli.base.json##default`, then run `yadm alt` to merge into `cli.json` (reloads live). |
+| Change theme, sidebar, or other UI preferences | Use **Open settings** in the palette. OpenCode owns the untracked `cli.json`, and `yadm alt` reapplies managed base keys on top. |
 | Force a config reload | Run `opencode reload`. Ordinary watched config changes apply automatically. |
 | Apply model or other service environment changes | From a fresh interactive shell, run `mise exec -- opencode service restart`. This affects the shared service. |
 | Check service health | Run `opencode service status`, then `opencode api get /api/info`. |

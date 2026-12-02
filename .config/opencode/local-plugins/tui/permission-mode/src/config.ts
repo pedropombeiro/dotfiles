@@ -12,11 +12,11 @@ function object(value: unknown): Object {
   return value as Object
 }
 
-// OpenCode reads OPENCODE_CLI_CONFIG_CONTENT as JSONC, and cli.base.json carries
-// comments, so the inline value needs a tolerant parse. This drops line and block
-// comments and trailing commas, and copies strings through untouched so a value
-// such as "https://opencode.ai" survives. cli.json stays on strict JSON.parse
-// because toggle() rewrites it and would silently discard comments.
+// OpenCode reads OPENCODE_CLI_CONFIG_CONTENT as JSONC, so any ad-hoc inline
+// override needs a tolerant parse. This drops line and block comments and
+// trailing commas, and copies strings through untouched so a value such as
+// "https://opencode.ai" survives. cli.json stays on strict JSON.parse because
+// toggle() rewrites it and would silently discard comments.
 export function parseJsonc(text: string): unknown {
   let out = ""
   let i = 0

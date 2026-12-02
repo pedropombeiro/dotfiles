@@ -28,7 +28,9 @@ rust = { version = "1.100.1", profile = "minimal", targets = "x86_64-unknown-lin
 "pipx:neovim-remote" = { version = "latest", install_env = { CPPFLAGS = "-include /opt/include/limits.h" } }
 
 # Pre-built releases compatible with QTS's old glibc.
-"github:neovim/neovim-releases[exe=nvim]" = "latest"
+# No exe option: the github backend never supported it, and mise 2026.12.0
+# rejects unknown backend options.
+"github:neovim/neovim-releases" = "latest"
 "github:pedropombeiro/opencode-legacy-glibc" = "latest"
 # Build ets from source on QTS instead of using the shared release binary.
 "go:github.com/zmwangx/ets" = "0.2.2"

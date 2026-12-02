@@ -204,12 +204,16 @@ The `require-gpsup` OpenCode plugin blocks `git push -u`/`--set-upstream` only w
 target remote resolves to `gitlab.com`, or when the remote can't be resolved. Pushes to
 other forges, such as GitHub, use a plain `git push --set-upstream origin <branch>`.
 
-For GitLab.com MR batches, prefer the non-interactive `gpsup` workflow with an
-already authenticated `glab` session and HTTPS credential helper
-(`!glab auth git-credential`). Avoid opening a new tmux pane per push, which can
-trigger a separate 1Password approval. Keep commit signing and push hooks enabled.
-If interactive `gpsup` is necessary, use the
-[`run-in-tmux-pane` skill](../skills/run-in-tmux-pane/SKILL.md).
+Run `gpsup` inline from the shell tool for both single pushes and batches. Set the
+tool's working directory to the branch checkout and run:
+
+```sh
+zsh -ic 'gpsup'
+```
+
+Do not open a tmux pane for `gpsup`. The first inline call may prompt for Touch ID,
+and later calls may reuse that approval. Approval reuse was verified with a
+read-only GitLab lookup, not a full publish. Keep commit signing and push hooks enabled.
 
 `gpsup` verifies the open MR in the target project and prints its URL. If the
 push is already up to date and no matching MR exists, `gpsup` creates it through

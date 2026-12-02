@@ -285,7 +285,8 @@
     { "action": "provider.use", "resource": "claude-agent", "effect": "allow" },
     { "action": "provider.use", "resource": "google-vertex", "effect": "allow" }
 {% else %}
-    { "action": "provider.use", "resource": "opencode-go", "effect": "allow" }
+    { "action": "provider.use", "resource": "opencode-go", "effect": "allow" },
+    { "action": "provider.use", "resource": "openrouter", "effect": "allow" }
 {% endif %}
   ],
   "providers": {
@@ -344,6 +345,37 @@
         "qwen3.8-max": { "limit": { "input": 250000 } },
         "qwen4-max": { "limit": { "input": 250000 } },
         "step-5-preview": { "limit": { "input": 250000 } }
+      }
+    },
+    // OpenRouter pay-as-you-go, enabled as the successor to OpenCode Go.
+    // The input caps mirror the Go block above: they keep sessions under the
+    // long-context pricing tiers and preserve the ~212.5k compaction ceiling
+    // for response quality.
+    // claude-haiku-5-5 and longcat-2.5 are not on OpenRouter, and Go's
+    // qwen3.8-max maps to the dated snapshot qwen3.8-max-0902.
+    "openrouter": {
+      "models": {
+        "deepseek/deepseek-v4-pro": { "limit": { "input": 250000 } },
+        "deepseek/deepseek-v4.1-flash": { "limit": { "input": 250000 } },
+        "google/gemini-4-argon": { "limit": { "input": 250000 } },
+        "minimax/minimax-m3": { "limit": { "input": 250000 } },
+        "minimax/minimax-m3.1-flash": { "limit": { "input": 250000 } },
+        "moonshotai/kimi-k2.7-code": { "limit": { "input": 250000 } },
+        "moonshotai/kimi-k3": { "limit": { "input": 250000 } },
+        "moonshotai/kimi-k3.1-pro": { "limit": { "input": 250000 } },
+        "openai/gpt-6-luna": { "limit": { "input": 250000 } },
+        "qwen/qwen3.7-plus": { "limit": { "input": 250000 } },
+        "qwen/qwen3.8-flash": { "limit": { "input": 250000 } },
+        "qwen/qwen3.8-max-0902": { "limit": { "input": 250000 } },
+        "qwen/qwen4-max": { "limit": { "input": 250000 } },
+        "stepfun/step-5-preview": { "limit": { "input": 250000 } },
+        "tencent/hy3": { "limit": { "input": 192000 } },
+        "tencent/hy4": { "limit": { "input": 250000 } },
+        "tencent/hy4-preview": { "limit": { "input": 250000 } },
+        "xiaomi/mimo-v2.6-flash": { "limit": { "input": 250000 } },
+        "xiaomi/mimo-v2.6-pro": { "limit": { "input": 250000 } },
+        "z-ai/glm-5.3": { "limit": { "input": 250000 } },
+        "z-ai/glm-5.3-flash": { "limit": { "input": 250000 } }
       }
     },
 {% endif %}

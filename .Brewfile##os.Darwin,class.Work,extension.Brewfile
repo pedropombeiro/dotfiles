@@ -66,8 +66,6 @@ brew "docker"
 brew "docker-buildx"
 # Platform keystore credential helper for Docker
 brew "docker-credential-helper"
-# Cryptography and SSL/TLS Toolkit
-brew "openssl@3"
 # Text processing system for reStructuredText
 brew "docutils"
 # GNU version of the tar archiving utility
@@ -82,6 +80,8 @@ brew "dust"
 brew "duti"
 # Run arbitrary commands when files change
 brew "entr"
+# Cryptography and SSL/TLS Toolkit
+brew "openssl@3"
 # Command-line EPUB reader
 brew "epr"
 # Perl lib for reading and writing EXIF metadata

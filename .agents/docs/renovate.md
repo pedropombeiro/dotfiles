@@ -133,6 +133,73 @@ its locks.
 - **Wrong version**: Verify regex in custom manager, check datasource
 - **Auto-merge not working**: Verify status checks pass, check rule matches update type
 
+## Docker Updates Pending Forever
+
+**Symptom:** Docker Hub version and digest updates (especially the
+LinuxServer fleet: `linuxserver/radarr`, `sonarr`, `bazarr`, `tautulli`,
+`prowlarr`, `nzbget`) sit under **Pending Status Checks** on the Dependency
+Dashboard with no branch or PR, long after the `minimumReleaseAge` window
+has passed. Only a few packages keep flowing.
+
+**Cause chain:**
+
+1. The Docker Hub tags API caps anonymous pagination at 10 pages and
+   replies `403` past that point:
+   `pagination offset too large for anonymous requests; sign in to page further`.
+2. Renovate pages images with thousands of tags (`ordering=last_updated`)
+   and aborts the whole listing on the 403. It falls back to the registry
+   tag list, which carries no `tag_last_pushed` timestamps.
+3. Since Renovate 41.150.0, `minimumReleaseAgeBehaviour` defaults to
+   `timestamp-required`, so a release without a timestamp never passes the
+   age check (<https://github.com/renovatebot/renovate/issues/45236>).
+4. With `internalChecksFilter: strict`, Renovate logs
+   `Branch ... creation is disabled because internalChecksFilter was not
+   met` and no branch or PR is ever created.
+
+**Diagnose** with a read-only debug dry-run in the renovate container
+(no PRs are created):
+
+```sh
+docker exec -e LOG_LEVEL=debug -e RENOVATE_AUTODISCOVER=false renovate \
+  flock --nonblock /tmp/renovate-debug.lock renovate \
+  --dry-run=full <owner>/<repo>
+```
+
+The dry-run shares the clone with active runs, so `/tmp/renovate-debug.lock` does
+not protect it: overlap with a real run corrupts both (see
+[Manual Runs](#manual-runs)). While a scheduled run is in flight, take
+`/tmp/renovate-run.lock` instead, or wait for it to finish.
+
+Grep the output for `Marking .* release(s) as pending` (lists the depName
+and versions missing timestamps), `internalChecksFilter was not met`, and
+`pagination offset too large`.
+
+**Fix options:**
+
+- Set `minimumReleaseAgeBehaviour: "timestamp-optional"` on the
+  `minimumReleaseAge` docker rules: updates without timestamps proceed,
+  while timestamps that do exist still honor the age gate.
+- Set `dockerMaxPages: 10` in the global config
+  (`compose/renovate/config.js`): pagination stops exactly before the
+  anonymous offset cap, so the newest 1000 tags keep their
+  `tag_last_pushed` timestamps and only the stale tail is dropped. Do not
+  rely on `hostRules` for this: Renovate sends Basic auth, which the Hub
+  API ignores for pagination, and the docker datasource has no JWT
+  exchange (`/v2/users/login`) at all — see
+  <https://github.com/renovatebot/renovate/discussions/45374> and
+  <https://github.com/renovatebot/renovate/discussions/46554>.
+- The GHCR/Quay rule already dodges the same problem by setting
+  `minimumReleaseAge: "0 hours"` for those registries, which lack
+  release timestamps by design.
+- To unblock a specific update immediately, tick its checkbox on the
+  Dependency Dashboard: unpend bypasses the internal checks.
+
+**Renovate-side defects to watch for** (fix upstream and this whole
+section shrinks): the 403 should surface at INFO level instead of debug,
+`_getDockerHubTags` should keep the pages it already fetched instead of
+returning `null` before `cache.save()`, and a JWT exchange for
+`hub.docker.com` hostRules would restore full pagination.
+
 ## Guidelines
 
 - Order packageRules from generic to specific

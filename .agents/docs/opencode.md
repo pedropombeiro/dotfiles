@@ -150,6 +150,14 @@ that no longer exists is silently ignored. The plugin:
   only when they print or write text (`echo`, `printf`, `tee`, heredocs), because commands
   such as `curl -H` can legitimately pass a token.
 
+Passing a secret to a command is supported: `key=$(cat /share/Container/.secrets/name); curl -H
+"Authorization: Bearer $key" ...` runs, and redaction covers the value in the tool output. To
+keep the value out of the command text entirely, pass the header from a file with
+`curl -H @/share/Container/.secrets/name`, or probe from inside a container that mounts the
+secret at `/run/secrets` and so bypasses the host-side hook. The behavior is deterministic
+across calls. A session that started before a guards change keeps the previously loaded plugin,
+so an inconsistency with this section is staleness, not a rule change: restart the session.
+
 These are guardrails against mistakes, not a boundary: an agent running as the same user can
 still read a protected file in ways the plugin doesn't recognize.
 

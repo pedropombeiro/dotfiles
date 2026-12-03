@@ -31,7 +31,9 @@ rust = { version = "1.100.1", profile = "minimal", targets = "x86_64-unknown-lin
 # No exe option: the github backend never supported it, and mise 2026.12.0
 # rejects unknown backend options.
 "github:neovim/neovim-releases" = "latest"
-"github:pedropombeiro/opencode-legacy-glibc" = "latest"
+# Pin OpenCode 2.4.1: 2.4.2+ breaks switching from Plan to Build mode.
+# Unpin once a fixed release ships.
+"github:pedropombeiro/opencode-legacy-glibc" = "2.4.1"
 # Build ets from source on QTS instead of using the shared release binary.
 "go:github.com/zmwangx/ets" = "0.2.2"
 # Upstream ipinfo binaries need glibc 2.32+. Build a static binary instead.

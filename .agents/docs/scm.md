@@ -79,6 +79,17 @@ yadm diff --cached -- "$file_path"
 If a scan is already running, wait for it to exit before retrying. Don't remove
 the index lock while the scan still owns it.
 
+### Commit identity
+
+`~/.config/git/config` sets the default committer email `noreply@pedro.pombei.ro`, which is
+verified on the GitHub account. Work-class machines override it to `ppombeiro@gitlab.com`
+through `config-specific##class.Work,extension..gitconfig`, so commits made there — including
+dotfiles commits pushed to GitHub — carry the GitLab identity. GitHub reports such commits as
+`no_user` and a verified-signatures branch rule flags them, because that email is not linked
+to the GitHub account. This split is deliberate: work commits keep the GitLab identity. When
+a GitHub repo's branch rule requires verified commits, commit from a machine where the
+personal identity applies, or verify `ppombeiro@gitlab.com` on GitHub first.
+
 ### Workflow
 
 1. Use `yadm ls-files` to find relevant files quickly

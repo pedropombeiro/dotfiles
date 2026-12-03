@@ -93,6 +93,18 @@ the index lock while the scan still owns it.
 - Pipe worktree creation output through `tail` (`git worktree add … 2>&1 | tail`) to keep checkout progress out of the
   conversation. Enable `pipefail` so a failed checkout is not hidden by the pipe.
 
+## Detached rebases
+
+`~/.config/git/config` sets `rebase.updateRefs = true` for stacked branches. Git
+applies that setting to detached-`HEAD` rebases as well, and linked worktrees share
+`refs/heads/*` with the main checkout.
+
+When you replay commits on a detached `HEAD` without modifying existing local
+branches, pass `--no-update-refs` to `git rebase`. That flag stays active across
+`git rebase --continue`. If other worktrees depend on local branch tips, compare
+`git for-each-ref --format='%(refname) %(objectname)' refs/heads/` before and after
+the replay.
+
 ## Amending commits
 
 - Amend an unreviewed local commit when needed to correct its contents or commit message.

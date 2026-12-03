@@ -86,6 +86,12 @@
       "groupName": "mise shared opencode"
     },
     {
+      "description": "Hold the OpenCode 2.4.1 pin while 2.4.2+ keeps the Plan-to-Build mode-switch regression (https://github.com/anomalyco/opencode/issues/67512). Covers the shared npm:@opencode/cli pin and the NAS opencode-legacy-glibc fork pin in tools.qts.toml. Lift the hold once a fixed release ships.",
+      "matchManagers": ["mise"],
+      "matchPackageNames": ["npm:@opencode/cli", "pedropombeiro/opencode-legacy-glibc"],
+      "enabled": false
+    },
+    {
       "description": "Group opencode npm plugin updates (after the mise opencode rule so it wins for opencode.json and cli.base.json)",
       "matchManagers": ["custom.regex"],
       "matchFileNames": [".config/opencode/opencode.json##**", ".config/opencode/cli.base.json##**"],

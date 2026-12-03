@@ -107,20 +107,23 @@ Rules are evaluated in order; place specific rules after generic ones:
 
 ## Manual Runs
 
-- `renovate <repo>` (zsh function in `.shellrc/zshrc.d/functions/renovate##class.NAS`)
-  runs Renovate inside the container on one repository, `renovate` on all of them,
-  while holding the container lock.
 - `mise run renovate:run` in the Container checkout runs the same script as cron,
   then pulls and restarts stacks. Add `--ignore-window` to run inside the
-  00:00-06:30 maintenance window.
+  00:00-06:30 maintenance window. Pass a repository (`mise run renovate:run nas`)
+  for a targeted single-repo run: it holds the same locks and guards, skips the
+  pull, deploy and healthcheck pings, and still logs to
+  `/share/Container/log/renovate/`.
 
-Never run `docker exec ... renovate` without the container lock
-(`/tmp/renovate-run.lock`, taken with `flock --nonblock --conflict-exit-code 75`).
-Concurrent Renovate processes share `/tmp/renovate/repos/<platform>/<repo>`: the
-second run fails git operations with `index.lock ... File exists`, and later with
-`spawn git ENOENT` after the first run deletes the shared clone. A run whose log
-never appears in `/share/Container/log/renovate/` bypassed `run-renovate.sh` and
-its locks.
+Never run `docker exec ... renovate` or the local `renovate` CLI without the
+container lock (`/tmp/renovate-run.lock`, taken with
+`flock --nonblock --conflict-exit-code 75`). Concurrent Renovate processes share
+`/tmp/renovate/repos/<platform>/<repo>`: the second run fails git operations with
+`index.lock ... File exists`, and later with `spawn git ENOENT` after the first
+run deletes the shared clone. A run whose log never appears in
+`/share/Container/log/renovate/` bypassed `run-renovate.sh` and its locks. The
+`renovate` command in every shell resolves to a mise-installed local CLI, not
+the container: agents and scripts must use `mise run renovate:run` or the
+lock-taking `docker exec` directly.
 
 ## Troubleshooting
 

@@ -25,5 +25,11 @@ test -f db/structure.sql && git restore db/ package.json
 mise x ruby -- ruby -r "${SCRIPT_DIR}/git-helpers.rb" -e rebase_all
 local exit_code=$?
 
-spring_binstubs generate
+if [[ -d "$(git rev-parse --git-path rebase-merge)" || -d "$(git rev-parse --git-path rebase-apply)" ]]; then
+  print -u2 'rebase_all: Skipping Spring binstub generation while the rebase is paused.'
+  print -u2 'After finishing or aborting the rebase, run from the repository root:'
+  print -ru2 -- '  source "${HOME}/.shellrc/zshrc.d/functions/scripts/spring-binstubs.zsh" && spring_binstubs generate'
+else
+  spring_binstubs generate
+fi
 return $exit_code

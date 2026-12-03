@@ -28,6 +28,7 @@ local ensure_installed = {
   "ssh_config",
   "toml",
   "tmux",
+  "vhs",
   "vim",
   "vimdoc",
   "yaml",

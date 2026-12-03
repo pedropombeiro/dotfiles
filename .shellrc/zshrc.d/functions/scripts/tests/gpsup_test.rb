@@ -83,6 +83,20 @@ class GpsupTest < Minitest::Test
     assert_empty @writes
   end
 
+  def test_project_lookup_failure_reports_successful_push_and_read_only_recovery
+    @project_lookup_failed = true
+    _, error = capture_io do
+      assert_equal 1, assert_raises(SystemExit) { verify(up_to_date: false) }.status
+    end
+    assert_includes error, "Push succeeded"
+    assert_includes error, "Merge request creation is unverified"
+    assert_includes error, "check for an existing merge request from #{SOURCE} before pushing again"
+    assert_includes error, "--method GET"
+    assert_includes error, "source_branch\\=#{BRANCH}"
+    assert_empty @lookups
+    assert_empty @writes
+  end
+
   def test_failed_or_malformed_lookup_never_falls_back_to_creation
     [nil, "invalid JSON", "{}", "[]"].each do |response|
       @list = response
@@ -128,7 +142,7 @@ class GpsupTest < Minitest::Test
   def gpsup_api(endpoint, *args, body: nil)
     if endpoint == "graphql"
       @variables = body.fetch(:variables)
-      PROJECTS.to_json
+      PROJECTS.to_json unless @project_lookup_failed
     elsif args.include?("POST")
       @writes << [endpoint, body]
       @list = @after_create if @after_create

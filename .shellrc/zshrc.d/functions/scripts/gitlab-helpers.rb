@@ -326,7 +326,15 @@ def gpsup_verify_mr(project_path, branch, mr, up_to_date:, fallback_safe:)
   end
 
   ids = gpsup_project_ids(project_path, target_path, mr.fetch("assign"))
-  abort "gpsup: could not resolve the source and target GitLab projects" unless ids
+  unless ids
+    lookup = ["glab", "api", "--hostname", "gitlab.com", "merge_requests", "--method", "GET", "--paginate",
+      "-f", "scope=created_by_me", "-f", "source_branch=#{branch}", "-f", "target_branch=#{target_branch}"]
+    abort <<~MESSAGE
+      gpsup: Push succeeded, but GitLab project lookup failed. Merge request creation is unverified.
+      After restoring GitLab API access, check for an existing merge request from #{project_path} before pushing again:
+        #{lookup.shelljoin}
+    MESSAGE
+  end
 
   source_id, target_id, assignee_ids = ids
   existing = gpsup_find_mr(source_id, target_id, branch, target_branch)

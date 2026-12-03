@@ -7,9 +7,11 @@ source "${YADM_SCRIPTS}/lib/colors.sh"
 
 set -e
 
+# QTS's /usr/bin/rsync (3.0.7) exits 1 after every recursive local copy, so tree copies and diffs
+# must use the Entware rsync instead.
 opkg install bind-dig column coreutils entr \
   file findutils-locate flock gawk git git-http grep iftop htop \
-  mount-utils nmap nethogs make tar terminfo tmux whois whereis zsh
+  mount-utils nmap nethogs make rsync tar terminfo tmux whois whereis zsh
 opkg install procps-ng-ps      # installs a more modern version of ps, supporting command line switches
 opkg install coreutils-mkfifo  # required for powerlevel10k ZSH theme
 opkg install coreutils-timeout # required for run-renovate cron job

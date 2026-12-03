@@ -180,6 +180,8 @@ brew "trippy"
 brew "uv"
 # Syntax-aware linter for prose
 brew "vale"
+# Your CLI home video recorder
+brew "vhs"
 # Modern watch command
 brew "viddy"
 # Use ViM as PAGER

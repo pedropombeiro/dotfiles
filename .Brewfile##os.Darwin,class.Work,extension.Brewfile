@@ -270,6 +270,8 @@ brew "unbound"
 brew "vale"
 # Modern watch command
 brew "viddy"
+# Your CLI home video recorder
+brew "vhs"
 # Use ViM as PAGER
 brew "vimpager"
 # Terminal spreadsheet multitool for discovering and arranging data

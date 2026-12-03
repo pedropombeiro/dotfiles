@@ -1,49 +1,59 @@
 {
-  "version": 3,
-  "skills": {
-    "clickhouse-best-practices": {
-      "source": "ClickHouse/agent-skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/ClickHouse/agent-skills.git",
-      "skillPath": "skills/clickhouse-best-practices/SKILL.md",
-      "skillFolderHash": "0dd0af522c5ce2fd56af99b8b6ecbf1d56d1e099",
-      "pluginName": "clickhouse-best-practices",
-      "installedAt": "2026-09-07T08:03:05.918Z",
-      "updatedAt": "2026-11-17T22:38:47.401Z",
-      "commit": "19b32426959fe67b692aa1ed944e2259c0a82a9e"
-    },
-    "grill-me": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/productivity/grill-me/SKILL.md",
-      "skillFolderHash": "3df14e2d3a89459bf300614be9247e3ce74798f8",
-      "pluginName": "mattpocock-skills",
-      "installedAt": "2026-09-26T05:10:09.088Z",
-      "updatedAt": "2026-09-26T05:10:09.088Z"
-    },
-    "grilling": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/productivity/grilling/SKILL.md",
-      "skillFolderHash": "f551b6e0d219fdda0b6abf277f8f915b3127d1e9",
-      "installedAt": "2026-09-26T05:10:09.090Z",
-      "updatedAt": "2026-10-29T11:26:22.431Z"
-    },
-    "esquery": {
-      "source": "https://gitlab.com/gitlab-com/gl-infra/esquery.git",
-      "sourceType": "gitlab",
-      "sourceUrl": "https://gitlab.com/gitlab-com/gl-infra/esquery.git",
-      "skillPath": "skill/SKILL.md",
-      "skillFolderHash": "7caa26c9fc0dbcfe9188362749148fa62d2963eab5fa6ba380b6ad2d59159687",
-      "installedAt": "2026-10-26T16:37:23.866Z",
-      "updatedAt": "2026-11-17T22:38:47.458Z",
-      "commit": "77653ce1320295e5f861165f31d645978b13faeb"
-    }
-  },
   "dismissed": {
     "findSkillsPrompt": true
   },
-  "lastSelectedAgents": ["codex", "gemini-cli", "github-copilot", "opencode"]
+  "lastSelectedAgents": ["codex", "gemini-cli", "github-copilot", "opencode"],
+  "skills": {
+    "clickhouse-best-practices": {
+      "commit": "19b32426959fe67b692aa1ed944e2259c0a82a9e",
+      "installedAt": "2026-09-07T08:03:05.918Z",
+      "pluginName": "clickhouse-best-practices",
+      "skillFolderHash": "0dd0af522c5ce2fd56af99b8b6ecbf1d56d1e099",
+      "skillPath": "skills/clickhouse-best-practices/SKILL.md",
+      "source": "ClickHouse/agent-skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/ClickHouse/agent-skills.git",
+      "updatedAt": "2026-11-17T22:38:47.401Z"
+    },
+    "esquery": {
+      "commit": "77653ce1320295e5f861165f31d645978b13faeb",
+      "installedAt": "2026-10-26T16:37:23.866Z",
+      "skillFolderHash": "7caa26c9fc0dbcfe9188362749148fa62d2963eab5fa6ba380b6ad2d59159687",
+      "skillPath": "skill/SKILL.md",
+      "source": "https://gitlab.com/gitlab-com/gl-infra/esquery.git",
+      "sourceType": "gitlab",
+      "sourceUrl": "https://gitlab.com/gitlab-com/gl-infra/esquery.git",
+      "updatedAt": "2026-11-17T22:38:47.458Z"
+    },
+    "grill-me": {
+      "installedAt": "2026-09-26T05:10:09.088Z",
+      "pluginName": "mattpocock-skills",
+      "skillFolderHash": "3df14e2d3a89459bf300614be9247e3ce74798f8",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "updatedAt": "2026-09-26T05:10:09.088Z"
+    },
+    "grilling": {
+      "installedAt": "2026-09-26T05:10:09.090Z",
+      "skillFolderHash": "f551b6e0d219fdda0b6abf277f8f915b3127d1e9",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "updatedAt": "2026-10-29T11:26:22.431Z"
+    },
+    "vhs": {
+      "commit": "db92474a54f2599438ce9508f9a145b95842520c",
+      "installedAt": "2026-12-03T23:25:55.667Z",
+      "skillFolderHash": "103b63b13f8706f229b03c71a927dcaa5c0271d9",
+      "skillPath": "vhs/SKILL.md",
+      "source": "marcfargas/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/marcfargas/skills.git",
+      "updatedAt": "2026-12-03T23:25:55.667Z"
+    }
+  },
+  "version": 3
 }

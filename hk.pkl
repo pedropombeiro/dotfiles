@@ -164,7 +164,9 @@ local fast_steps = new Mapping<String, Step> {
             ".agents/skills/opencode-refine/*",
             // Tracked copies of mattpocock/skills, see .agents/.skill-lock.json
             ".agents/skills/grill-me/*",
-            ".agents/skills/grilling/*"
+            ".agents/skills/grilling/*",
+            // Tracked copy of marcfargas/skills, see .agents/.skill-lock.json
+            ".agents/skills/vhs/*"
         )
         check = "mise x npm:markdownlint-cli2 -- markdownlint-cli2 {{files}}"
         fix = "mise x npm:markdownlint-cli2 -- markdownlint-cli2 --fix {{files}}"

@@ -197,7 +197,6 @@ Thumbs.db
 .shellrc/zshrc.d/functions/mr_rate
 .shellrc/zshrc.d/functions/pbcopy
 .shellrc/zshrc.d/functions/rebase_all
-.shellrc/zshrc.d/functions/renovate
 .shellrc/zshrc.d/functions/scripts/psql
 .shellrc/zshrc.d/functions/setup_gitlab_secrets
 .shellrc/zshrc.d/functions/test_mr

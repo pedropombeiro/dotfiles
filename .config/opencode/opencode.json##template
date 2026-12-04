@@ -298,6 +298,22 @@
         "claude-fable-5-2": {
           "name": "Fable 5.2",
           "cost": [{ "input": 8, "output": 40, "cache": { "read": 0.20, "write": 10 } }]
+        },
+        // @opencode/claude-agent omits cost metadata for built-in aliases.
+        "fable": {
+          "cost": [{ "input": 8, "output": 40, "cache": { "read": 0.20, "write": 10 } }]
+        },
+        "opus": {
+          "cost": [{ "input": 4, "output": 20, "cache": { "read": 0.20, "write": 5 } }]
+        },
+        "sonnet": {
+          "cost": [{ "input": 2, "output": 10, "cache": { "read": 0.10, "write": 2.50 } }]
+        },
+        "haiku": {
+          "cost": [
+            { "input": 0.10, "output": 0.50, "cache": { "read": 0.01, "write": 0.125 } },
+            { "tier": { "type": "context", "size": 100000 }, "input": 0.50, "output": 2.50, "cache": { "read": 0.05, "write": 0.625 } }
+          ]
         }
       }
     },

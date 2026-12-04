@@ -14,9 +14,13 @@
 #
 # Usage: 020-opencode-telemetry.zsh [--fix]
 #   --fix  Restart the service once when only its launch context fails, unless
-#          a session is running, then check again.
+#          a session is running, then check again. On macOS, also restart the
+#          local relay to reset a stale export-failure counter once queues are
+#          empty and collector.log has been quiet for at least an hour.
 
 setopt EXTENDED_GLOB
+zmodload zsh/datetime
+zmodload -F zsh/stat b:zstat
 
 YADM_SCRIPTS=${${(%):-%x}:A:h:h}
 
@@ -42,6 +46,16 @@ function print_warn() {
 fix=0
 [[ $1 == --fix ]] && fix=1
 
+function restart_local_relay() {
+  launchctl kickstart -k "gui/$(id -u)/dev.mise.otelcol" >/dev/null 2>&1 || return 1
+  local attempt
+  for attempt in {1..15}; do
+    curl -fsS --max-time 2 http://127.0.0.1:13133 >/dev/null 2>&1 && return 0
+    sleep 0.5
+  done
+  return 1
+}
+
 # A successful localhost probe says nothing about delivery to the NAS. Report
 # the persistent queues as well, without treating an ordinary outage as fatal.
 function check_local_relay() {
@@ -58,9 +72,34 @@ function check_local_relay() {
     print_ok "(local relay forwarding queues empty)"
   fi
   local failed=$(awk '/^otelcol_exporter_send_failed_/ {total += $NF} END {printf "%.0f", total}' <<<"$metrics")
-  if (( failed > 0 )); then
-    print_warn "Local relay reports ${failed} failed export items since startup; inspect ~/.local/state/otelcol/collector.log"
+  (( failed > 0 )) || return 0
+
+  local log_file="${XDG_STATE_HOME:-${HOME}/.local/state}/otelcol/collector.log"
+  local display_log="${log_file/#${HOME}/~}"
+  local sent=$(awk '/^otelcol_exporter_sent_/ {total += $NF} END {printf "%.0f", total}' <<<"$metrics")
+  local log_quiet=1
+  local -A st
+  if [[ -s "$log_file" ]] && zstat -H st "$log_file" 2>/dev/null; then
+    (( EPOCHSECONDS - st[mtime] >= 3600 )) || log_quiet=0
   fi
+
+  if (( queued == 0 && sent > 0 && log_quiet )); then
+    if (( fix )) && [[ $(uname -s) == Darwin ]]; then
+      if restart_local_relay; then
+        print_ok "(reset stale local relay error counter of ${failed}; no recent errors in ${display_log})"
+        return 0
+      fi
+      print_warn "Failed to restart local relay to clear ${failed} stale export errors; inspect ${display_log}"
+      return 0
+    fi
+    print_warn "Local relay reports ${failed} failed export items since startup (no recent errors in ${display_log})"
+    if [[ $(uname -s) == Darwin ]]; then
+      print_warn "To reset the counter, restart the relay: launchctl kickstart -k gui/$(id -u)/dev.mise.otelcol"
+    fi
+    return 0
+  fi
+
+  print_warn "Local relay reports ${failed} failed export items since startup; inspect ${display_log}"
 }
 
 # Asks the service to probe the collector now. Prints the status JSON.

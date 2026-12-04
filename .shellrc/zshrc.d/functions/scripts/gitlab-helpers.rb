@@ -222,11 +222,15 @@ def gpsup_source_path(remote)
   path&.delete_suffix(".git")
 end
 
-def gpsup_api(*args, body: nil)
+def gpsup_api(*args, body: nil, bounded: false)
   cmd = %w[op plugin run -- glab api --hostname gitlab.com] + args
   cmd += %w[--input -] if body
+  cmd = %w[timeout --kill-after=2s 30s] + cmd if bounded
   output, status = Open3.capture2(*cmd, stdin_data: body ? JSON.generate(body) : "")
   output if status.success?
+rescue Errno::ENOENT => e
+  warn "gpsup: #{e.message}"
+  nil
 end
 
 def gpsup_project_ids(project_path, target_path, assignees)
@@ -317,12 +321,72 @@ def gpsup_matching_mr?(mr, source_id, target_id, branch, target_branch)
     [source_id, target_id, branch, target_branch, "opened"] && !mr["web_url"].to_s.empty?
 end
 
-def gpsup_verify_mr(project_path, branch, mr, up_to_date:, fallback_safe:)
+def gpsup_remote_mr_url(stderr, branch)
+  banner = "remote: View merge request for #{branch}:"
+  lines = stderr.lines.map(&:strip)
+  urls = lines.each_cons(2).filter_map do |heading, link|
+    link[%r{\Aremote: +(https://gitlab\.com/[\w.-]+(?:/[\w.-]+)+/-/merge_requests/[1-9]\d*)\z}, 1] if heading == banner
+  end.uniq
+  urls.first if urls.one?
+end
+
+def gpsup_read_remote_mr(url)
+  target, iid = url.delete_prefix("https://gitlab.com/").split("/-/merge_requests/", 2)
+  query = <<~GQL
+    query($target: ID!, $iid: String!) {
+      project(fullPath: $target) {
+        mergeRequest(iid: $iid) {
+          webUrl state sourceBranch targetBranch sourceProject { fullPath }
+          milestone { title }
+          labels(first: 100) { nodes { title } pageInfo { hasNextPage } }
+        }
+      }
+    }
+  GQL
+  result = gpsup_api("graphql", body: {query: query, variables: {target: target, iid: iid}}, bounded: true)
+  data = JSON.parse(result || "{}")
+  data.dig("data", "project", "mergeRequest") if data.is_a?(Hash) && !data["errors"]
+rescue JSON::ParserError, TypeError
+  nil
+end
+
+def gpsup_verify_remote_mr(url, project_path, branch, mr)
+  2.times do
+    found = gpsup_read_remote_mr(url)
+    next unless found.is_a?(Hash) && found.values_at("webUrl", "state", "sourceBranch", "targetBranch") ==
+      [url, "opened", branch, mr["target"]] && found.dig("sourceProject", "fullPath") == project_path
+
+    puts url
+    if mr["milestone"].is_a?(String) && found.dig("milestone", "title") != mr["milestone"]
+      warn "gpsup: requested milestone not applied: #{mr["milestone"]}"
+    end
+    requested_labels = mr.fetch("label").uniq
+    unless requested_labels.empty?
+      labels = found.dig("labels", "nodes")
+      if !labels.is_a?(Array) || found.dig("labels", "pageInfo", "hasNextPage") != false
+        warn "gpsup: could not verify all requested labels: #{requested_labels.join(", ")}"
+        return
+      end
+
+      missing = requested_labels - labels.map { |label| label.fetch("title") }
+      warn "gpsup: requested labels not applied: #{missing.join(", ")}" unless missing.empty?
+    end
+    return
+  end
+
+  abort "gpsup: Push succeeded, but the merge request at #{url} is unverified. Check that URL before pushing again."
+end
+
+def gpsup_verify_mr(project_path, branch, mr, up_to_date:, fallback_safe:, remote_url: nil)
   target_branch = mr["target"]
   target_path = mr["target_project"]
   valid_target_project = target_path.nil? || target_path.is_a?(String)
   unless target_branch.is_a?(String) && valid_target_project
     abort "gpsup: could not determine the requested merge request target"
+  end
+
+  if remote_url && fallback_safe && (!target_path || remote_url.start_with?("https://gitlab.com/#{target_path}/-/merge_requests/"))
+    return gpsup_verify_remote_mr(remote_url, project_path, branch, mr)
   end
 
   ids = gpsup_project_ids(project_path, target_path, mr.fetch("assign"))
@@ -376,28 +440,35 @@ rescue JSON::ParserError
   abort "gpsup: invalid JSON in GitLab merge request response"
 end
 
-def gpsup(remote, issue_iid)
-  require "date"
-
-  project_path = gpsup_source_path(remote)
-  if project_path.nil?
-    warn "gpsup: expected one GitLab.com push URL for remote '#{remote}'".red
-    exit(1)
+def gpsup_push(cmd, branch)
+  stderr = +""
+  Open3.popen3(*cmd) do |input, stdout, errors, child|
+    input.close
+    output = Thread.new { stdout.read }
+    errors.each_line do |line|
+      $stderr.print line
+      stderr << line if line.start_with?("remote: ")
+    end
+    [output.value, child.value, gpsup_remote_mr_url(stderr, branch)]
   end
+end
+
+def gpsup_mr_defaults(project_path, issue_iid)
+  require "date"
 
   # Fetch the active milestone covering today (including inherited group
   # milestones) and, when the branch encodes an issue iid, that issue's labels
   # so the MR inherits them. Scoped to the *current* project rather than a
   # hardcoded one.
-  res = graphql_execute_raw(<<~GQL, projectPath: project_path, today: Date.today.to_s, iid: issue_iid.to_s)
-    query mrDefaults($projectPath: ID!, $today: Time, $iid: String) {
+  query = <<~GQL
+    query mrDefaults($projectPath: ID!, $today: Time, $iid: String, $hasIssue: Boolean!) {
       project(fullPath: $projectPath) {
         milestones(includeAncestors: true, state: active, containingDate: $today) {
           nodes {
             title
           }
         }
-        issue(iid: $iid) {
+        issue(iid: $iid) @include(if: $hasIssue) {
           labels {
             nodes {
               title
@@ -407,20 +478,32 @@ def gpsup(remote, issue_iid)
       }
     }
   GQL
+  has_issue = !issue_iid.to_s.empty?
+  result = gpsup_api("graphql", body: {
+    query: query, variables: {projectPath: project_path, today: Date.today.to_s, iid: issue_iid.to_s, hasIssue: has_issue}
+  })
+  data = JSON.parse(result || "{}")
+  project = data.dig("data", "project") if data.is_a?(Hash) && !data["errors"]
+  return unless project
 
-  milestone = nil
-  labels = []
-  if $CHILD_STATUS == 0
-    json_res = parse_json(res, fatal: false)
-    if json_res
-      milestone = json_res.dig(*%w[data project milestones nodes])
-        &.map { |h| h["title"] }
-        &.find { |title| title.match?(/^[0-9]+\.[0-9]+/) }
-      labels = json_res.dig(*%w[data project issue labels nodes])
-        &.map { |h| h["title"] }
-        &.reject { |label| label.match?(REJECTED_LABELS) }
-    end
+  milestone = project.dig("milestones", "nodes").to_a.map { |node| node.fetch("title") }
+    .find { |title| title.match?(/^[0-9]+\.[0-9]+/) }
+  labels = project.dig("issue", "labels", "nodes").to_a.map { |node| node.fetch("title") }
+    .reject { |label| label.match?(REJECTED_LABELS) }
+  [milestone, labels]
+rescue JSON::ParserError, TypeError
+  nil
+end
+
+def gpsup(remote, issue_iid)
+  project_path = gpsup_source_path(remote)
+  if project_path.nil?
+    warn "gpsup: expected one GitLab.com push URL for remote '#{remote}'".red
+    exit(1)
   end
+
+  defaults = gpsup_mr_defaults(project_path, issue_iid)
+  milestone, labels = defaults
 
   require_relative "git-helpers"
   branch = `git rev-parse --abbrev-ref HEAD`.strip
@@ -446,7 +529,7 @@ def gpsup(remote, issue_iid)
   cmd = ["git", "push", "--porcelain", "--set-upstream", remote, branch, *push_options, *extra_args]
 
   puts cmd.shelljoin
-  output, status = Open3.capture2(*cmd)
+  output, status, remote_url = gpsup_push(cmd, branch)
   print output
   exit(1) unless status.success?
   return if extra_args.intersect?(%w[--dry-run -n])
@@ -455,5 +538,11 @@ def gpsup(remote, issue_iid)
   ref = "refs/heads/#{branch}"
   up_to_date = output.each_line.any? { |line| line.start_with?("=\t#{ref}:#{ref}\t") }
   mr = gpsup_mr_attributes(options.uniq.map { |option| "merge_request.#{option}" } + extra_options)
-  gpsup_verify_mr(project_path, branch, mr, up_to_date: up_to_date, fallback_safe: fallback_safe)
+  unless defaults
+    skipped = []
+    skipped << "active milestone" unless mr["milestone"].is_a?(String)
+    skipped << "labels from issue ##{issue_iid}" unless issue_iid.to_s.empty?
+    warn "gpsup: could not load MR defaults; omitted #{skipped.join(" and ")} from the push" unless skipped.empty?
+  end
+  gpsup_verify_mr(project_path, branch, mr, up_to_date: up_to_date, fallback_safe: fallback_safe, remote_url: remote_url)
 end

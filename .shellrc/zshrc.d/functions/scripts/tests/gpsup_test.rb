@@ -2,6 +2,7 @@
 
 require "minitest/autorun"
 require "tmpdir"
+require "rbconfig"
 require_relative "../gitlab-helpers"
 
 class GpsupTest < Minitest::Test
@@ -22,6 +23,12 @@ class GpsupTest < Minitest::Test
   OPEN_MR = {
     "iid" => 9, "source_project_id" => 1, "target_project_id" => 2, "source_branch" => BRANCH,
     "target_branch" => "main", "state" => "opened", "web_url" => URL
+  }.freeze
+
+  DIRECT_MR = {
+    "webUrl" => URL, "state" => "opened", "sourceBranch" => BRANCH, "targetBranch" => "main",
+    "sourceProject" => {"fullPath" => SOURCE}, "milestone" => {"title" => "19.7"},
+    "labels" => {"nodes" => [{"title" => "custom"}, {"title" => "type::maintenance"}], "pageInfo" => {"hasNextPage" => false}}
   }.freeze
 
   def setup
@@ -97,6 +104,88 @@ class GpsupTest < Minitest::Test
     assert_empty @writes
   end
 
+  def test_push_captures_remote_url_and_preserves_stderr
+    remote_output = "remote: View merge request for #{BRANCH}:\nremote:   #{URL}        \n"
+    assert_output("", remote_output) do
+      output, status, url = gpsup_push([RbConfig.ruby, "-e", "warn ARGV[0].chomp; puts 'Done'", remote_output], BRANCH)
+      assert_equal "Done\n", output
+      assert status.success?
+      assert_equal URL, url
+    end
+  end
+
+  def test_remote_url_requires_unambiguous_gitlab_mr_banner_for_this_branch
+    banner = "remote: View merge request for #{BRANCH}:\n"
+    assert_nil gpsup_remote_mr_url("remote: #{URL}\n", BRANCH)
+    assert_nil gpsup_remote_mr_url("#{banner}remote: #{URL}\n", "another/branch")
+    assert_nil gpsup_remote_mr_url("#{banner}remote: #{URL.sub("gitlab.com", "gitlab.com.example.com")}\n", BRANCH)
+    assert_nil gpsup_remote_mr_url("#{banner}remote: #{URL}\n#{banner}remote: #{URL.succ}\n", BRANCH)
+  end
+
+  def test_remote_url_retries_direct_read_after_authorization_failure
+    @direct_responses = [nil, direct_response]
+    assert_output("#{URL}\n", "") { verify(up_to_date: false, remote_url: URL) }
+    assert_equal [{target: TARGET, iid: "9"}] * 2, @direct_lookups
+    assert_nil @variables
+    assert_empty @lookups
+    assert_empty @writes
+  end
+
+  def test_unverified_remote_url_never_creates_an_mr_even_on_up_to_date_push
+    @direct_responses = ["[]", direct_response(DIRECT_MR.merge("sourceProject" => {"fullPath" => "other/fork"}))]
+    assert_output("", /Push succeeded.*#{Regexp.escape(URL)}.*unverified/o) do
+      assert_equal 1, assert_raises(SystemExit) { verify(remote_url: URL) }.status
+    end
+    assert_equal 2, @direct_lookups.size
+    assert_empty @lookups
+    assert_empty @writes
+  end
+
+  def test_verified_mr_reports_requested_metadata_that_gitlab_did_not_apply
+    @direct_responses = [direct_response(DIRECT_MR.merge("milestone" => nil, "labels" => {
+      "nodes" => [{"title" => "custom"}], "pageInfo" => {"hasNextPage" => false}
+    }))]
+    assert_output("#{URL}\n", "gpsup: requested milestone not applied: 19.7\ngpsup: requested labels not applied: type::maintenance\n") do
+      verify(up_to_date: false, remote_url: URL)
+    end
+    assert_empty @writes
+  end
+
+  def test_unavailable_defaults_are_distinct_from_an_empty_successful_lookup
+    assert_nil gpsup_mr_defaults(SOURCE, "64")
+    @defaults = {"data" => {"project" => {"milestones" => {"nodes" => []}, "issue" => nil}}}.to_json
+    assert_equal [nil, []], gpsup_mr_defaults(SOURCE, nil)
+  end
+
+  def test_push_with_failed_defaults_warns_and_verifies_without_pushing_again
+    @direct_responses = [direct_response]
+    pushes = []
+    define_singleton_method(:gpsup_source_path) { |_remote| SOURCE }
+    define_singleton_method(:compute_parent_branch) { |_branch| "main" }
+    define_singleton_method(:gpsup_push) do |cmd, branch|
+      pushes << cmd
+      assert_equal BRANCH, branch
+      ["Done\n", Struct.new(:success?).new(true), URL]
+    end
+
+    Dir.mktmpdir do |dir|
+      Dir.chdir(dir) do
+        assert system("git", "init", "--quiet")
+        assert system("git", "symbolic-ref", "HEAD", "refs/heads/#{BRANCH}")
+        assert system("git", "-c", "core.hooksPath=/dev/null", "-c", "user.name=Test", "-c", "user.email=test@example.com",
+          "commit", "--allow-empty", "--no-gpg-sign", "--quiet", "-m", "Fixture")
+        assert_output(/Done\n#{Regexp.escape(URL)}\n\z/o, /omitted active milestone and labels from issue #64/) do
+          gpsup("origin", "64")
+        end
+      end
+    end
+
+    assert_equal 1, pushes.size
+    refute pushes.first.any? { |arg| arg.start_with?("merge_request.milestone=") }
+    assert_equal [{target: TARGET, iid: "9"}], @direct_lookups
+    assert_empty @writes
+  end
+
   def test_failed_or_malformed_lookup_never_falls_back_to_creation
     [nil, "invalid JSON", "{}", "[]"].each do |response|
       @list = response
@@ -131,16 +220,26 @@ class GpsupTest < Minitest::Test
 
   private
 
-  def verify(*overrides, up_to_date: true)
+  def direct_response(mr = DIRECT_MR)
+    {"data" => {"project" => {"mergeRequest" => mr}}}.to_json
+  end
+
+  def verify(*overrides, up_to_date: true, remote_url: nil)
     flags = ["--force-with-lease", "-o", "mr.draft", "--push-option=mr.assign=someone", "-omr.assign=42"]
     defaults = %w[create squash target=main title=My\ title description=line\ 1\nline\ 2 label=type::maintenance
       label=custom milestone=19.7 remove_source_branch].map { |option| "merge_request.#{option}" }
     extra, safe = gpsup_push_options(flags)
-    gpsup_verify_mr(SOURCE, BRANCH, gpsup_mr_attributes(defaults + extra + overrides), up_to_date: up_to_date, fallback_safe: safe)
+    gpsup_verify_mr(SOURCE, BRANCH, gpsup_mr_attributes(defaults + extra + overrides), up_to_date: up_to_date,
+      fallback_safe: safe, remote_url: remote_url)
   end
 
-  def gpsup_api(endpoint, *args, body: nil)
-    if endpoint == "graphql"
+  def gpsup_api(endpoint, *args, body: nil, bounded: false)
+    if bounded
+      (@direct_lookups ||= []) << body.fetch(:variables)
+      @direct_responses.shift
+    elsif body && body[:query]&.include?("query mrDefaults")
+      @defaults
+    elsif endpoint == "graphql"
       @variables = body.fetch(:variables)
       PROJECTS.to_json unless @project_lookup_failed
     elsif args.include?("POST")

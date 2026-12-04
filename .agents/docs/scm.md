@@ -245,6 +245,13 @@ default MR target for the source project unless you pass
 `-o merge_request.target_project=GROUP/PROJECT`. Confirm the source and target
 before approval, including when the branch was already pushed to a fork.
 
+If GitLab prints an MR URL during the push, `gpsup` verifies that MR directly.
+It makes at most two read-only attempts and never retries the push. If both
+attempts fail, open the reported URL before pushing again. `gpsup` also warns
+if it couldn't load the active milestone or issue labels, or if it verifies
+that GitLab didn't apply requested metadata. Check the MR and add any missing
+metadata there.
+
 The API fallback preserves the title, description, draft status, labels,
 milestone, assignees, squash, and source-branch removal options. If you don't
 pass a title, it uses the tip commit's subject. The API fallback doesn't load

@@ -34,6 +34,16 @@ build, upload, and commit, into one command chained with `&&`, rather than
 running them as consecutive commands. Prefer the file tools for reads and edits,
 since they don't prompt.
 
+## Shell tool runs zsh
+
+The OpenCode shell tool executes ad hoc commands in zsh. Do not assign to
+`status`: zsh treats it as a read-only special parameter, so
+`status=$?` aborts the command with `read-only variable: status` and any
+remaining steps in a chained batch never run. Capture exit codes in
+`rc=$?` instead, and use `$?` directly where no capture is needed. Run
+Bash-specific scripts explicitly with `bash script.sh` rather than relying
+on the tool's shell.
+
 ## PinchTab browser
 
 PinchTab requires Google Chrome. The NAS has no local browser, so don't offer local

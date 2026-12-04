@@ -68,7 +68,9 @@ checkout ownership as the job user before starting the workload.
    then reruns the checks without calling OpenCode. Collect the checkpoint and
    phase logs from persistent storage even when verification fails. A
    `verified.json` proves the runner's gates passed; still restore the exact
-   tree on the host and review the patch before publication or cleanup.
+   tree on the host in a disposable worktree under `$TMPDIR`, review the patch,
+   and remove the worktree with `git worktree remove --force` before
+   publication or cleanup.
 
 The [GCP runbook](../../../docs/gdkbox-gcp.md) covers VM ownership, shutdown,
 and recovery. The runner assumes the launcher provides the VM deadline,

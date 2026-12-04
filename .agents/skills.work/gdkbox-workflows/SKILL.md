@@ -87,19 +87,27 @@ needed to proceed.
    same index. Record the job ID, exact restore base, saved tree ID, completed
    phase, and next step. Finish writing
    the checkpoint before marking it complete or starting the next phase. Copy
-   it incrementally to a private, durable host directory outside `$TMPDIR`.
+   it incrementally to a private, durable host directory under
+   `~/.local/state/gdkbox-workflows/<job-id>` (outside `$TMPDIR`). Keep only
+   durable artifacts (patches, bundles, manifests, logs, and checkpoint
+   metadata) in that directory; never create disposable checkouts there.
     Collect verification reports and exit codes even if an independent gate fails,
     when it is safe to continue. On verification timeout, resume from the saved
     tree without rerunning the agent. A checkpoint isn't a validated deliverable.
 6. **Verify on the host before handing back.** Match the job ID and tested
-   revision, inspect the logs, and verify required artifacts. Restore the latest
-   checkpoint in a disposable host checkout at its exact base: for a patch, run
+   revision, inspect the logs, and verify required artifacts. Create the
+   disposable host verification checkout as a detached Git worktree under
+   `$TMPDIR` (for example,
+   `git worktree add --detach "$(mktemp -d "$TMPDIR/gdkbox-verify.XXXXXX")/checkout" BASE_SHA`).
+   Restore the latest checkpoint at its exact base: for a patch, run
    `git apply --check`, then `git apply --index` and compare `git write-tree` with
    the saved tree ID. For a bundle, verify and import it, then compare the restored
-   commit's tree. Review the diff and never apply it automatically to the main
-   checkout. Recheck the MR head before any separately authorized posting. Keep
-   pushes, MR creation, approvals, and comments on the host and require explicit
-   authorization.
+   commit's tree. Review the diff, never apply it automatically to the main
+   checkout, and remove the temporary worktree with
+   `git worktree remove --force <path>` (followed by `rmdir` on its empty parent
+   directory) as soon as verification finishes. Recheck the MR head before any
+   separately authorized posting. Keep pushes, MR creation, approvals, and
+   comments on the host and require explicit authorization.
 7. **Gate destructive cleanup on recovery.** A terminal job status doesn't
    authorize cleanup. Don't delete a workspace or return a container to the pool
    until the host has verified the required artifacts and restored a checkpoint of
@@ -108,7 +116,12 @@ needed to proceed.
    Compute Engine, also stop the VM and retain its disk.
    Record the recovery location, next step, owner, and deadline. Keep the local
    container claim valid through the recovery window, if applicable. Follow the
-   GCP runbook to recover and verify deletion. Don't leave idle environments running.
+   GCP runbook to recover and verify deletion. Don't leave idle environments
+   running. Once host verification succeeds or recovery is explicitly abandoned,
+   clear any disposable checkouts left under `~/.local/state/gdkbox-workflows`
+   with `python3 scripts/cleanup.py --checkouts --run <run-dir>`, and prune
+   expired runs older than 14 days with
+   `python3 scripts/cleanup.py --prune-older-than 14`.
 
 | Mode | Work in the job checkout | Return to the host |
 | --- | --- | --- |

@@ -194,7 +194,7 @@
     },
     {
       // Exposes the `vent` tool and `resolve-vent` skill for recording and resolving friction.
-      "package": "opencode-vent@0.3.0",
+      "package": "opencode-vent@0.4.0",
       "options": {
 {% if yadm.class == "Work" %}
         "defaultDestination": "gitlab",
@@ -215,7 +215,8 @@
             "confidential": false,
             "labels": ["agent-friction"],
             "reopenLabels": ["resolution::cannot-reproduce", "resolution::mitigated"],
-            "resolutionLabelPrefix": "resolution::"
+            "resolutionLabelPrefix": "resolution::",
+            "changeRequest": { "mode": "required", "approval": "auto" }
           },
 {% endif %}
           "github": {
@@ -224,6 +225,7 @@
             "labels": ["agent-friction"],
             "reopenLabels": ["resolution::cannot-reproduce", "resolution::mitigated"],
             "resolutionLabelPrefix": "resolution::",
+            "changeRequest": { "mode": "required", "approval": "auto" },
 {% if yadm.class == "Work" %}
             // Personal friction found in an enforced GitLab checkout, with an `unrelatedReason`.
             "acceptsUnrelated": true

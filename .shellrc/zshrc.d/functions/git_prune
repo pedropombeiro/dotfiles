@@ -102,7 +102,7 @@ local landing_candidates limit unpushed
 local work_landed glab_auth_status
 local glab_auth_checked=false
 
-local gdk_root=${GDK_ROOT:-} detached_head
+local gdk_root=${GDK_ROOT:-} detached_head mr_iid mr_head
 local origin_default="refs/remotes/origin/$default_branch"
 local worktree_status git_dir state current_head ref_status open_paths open_path canonical_path reason
 local result=0
@@ -144,14 +144,29 @@ if [[ -n $gdk_root && ${main_worktree:A} == "${gdk_root:A}/gitlab" ]]; then
           set -o pipefail
           glab api --hostname gitlab.com --paginate \
             "projects/gitlab-org%2Fgitlab/repository/commits/$detached_head/merge_requests?state=merged" 2>/dev/null |
-            jq -r --arg head "$detached_head" --arg target "$default_branch" '
-              .[] | select(.state == "merged" and .sha == $head and .target_branch == $target)
-              | (.merge_commit_sha, .squash_commit_sha) | strings | select(test("^[0-9a-f]{40}$"))'
+            jq -r --arg target "$default_branch" '
+              .[] | select(.state == "merged" and .target_branch == $target)
+              | select(.sha | type == "string" and test("^[0-9a-f]{40}$")) as $mr
+              | ($mr.merge_commit_sha, $mr.squash_commit_sha) | strings | select(test("^[0-9a-f]{40}$"))
+              | [($mr.iid // "-"), $mr.sha, .] | @tsv'
         )}"); then
-          for landing_sha in "${mr_lines[@]}"; do
-            [[ -n $landing_sha ]] || continue
-            if git merge-base --is-ancestor "$landing_sha" "$origin_default" 2>/dev/null; then
+          for mr_line in "${mr_lines[@]}"; do
+            IFS=$'\t' read -r mr_iid mr_head landing_sha <<< "$mr_line"
+            [[ -n $landing_sha ]] && git merge-base --is-ancestor "$landing_sha" "$origin_default" 2>/dev/null || continue
+            if [[ $mr_head == "$detached_head" ]]; then
               detached_landed[$worktree_path]='matches merged MR tip'
+              break
+            fi
+
+            # Require the published revision to still be in the final source history.
+            [[ $mr_iid == <-> ]] && git merge-base --is-ancestor "$detached_head" "$mr_head" 2>/dev/null || continue
+            if (
+              set -o pipefail
+              glab api --hostname gitlab.com --paginate \
+                "projects/gitlab-org%2Fgitlab/merge_requests/$mr_iid/versions" 2>/dev/null |
+                jq -e -s --arg head "$detached_head" 'any(.[][]; .head_commit_sha == $head)' >/dev/null
+            ); then
+              detached_landed[$worktree_path]='matches published revision of merged MR'
               break
             fi
           done

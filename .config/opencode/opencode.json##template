@@ -371,24 +371,9 @@
     // for response quality.
     // claude-haiku-5-5 and longcat-2.5 are not on OpenRouter, and Go's
     // qwen3.8-max maps to the dated snapshot qwen3.8-max-0902.
-    // amazon/ergo-1.0 is missing from the models.dev catalog, so it carries a
-    // full definition copied from OpenRouter's /api/v1/models entry.
     "openrouter": {
       "models": {
-        "amazon/ergo-1.0": {
-          "name": "Amazon Ergo 1.0",
-          "family": "ergo",
-          "releaseDate": "2026-12-01",
-          "capabilities": {
-            "tools": true,
-            "temperature": true,
-            "reasoning": { "supported": true },
-            "input": ["text"],
-            "output": ["text"]
-          },
-          "cost": [{ "input": 1, "output": 3, "cache": { "read": 0.03 } }],
-          "limit": { "context": 1048576, "input": 250000, "output": 131072 }
-        },
+        "amazon/ergo-1.0": { "limit": { "input": 250000 } },
         "deepseek/deepseek-v4-pro": { "limit": { "input": 250000 } },
         "deepseek/deepseek-v4.1-flash": { "limit": { "input": 250000 } },
         "google/gemini-4-argon": { "limit": { "input": 250000 } },

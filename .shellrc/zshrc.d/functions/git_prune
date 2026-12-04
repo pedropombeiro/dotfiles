@@ -1,6 +1,7 @@
 #!/usr/bin/env zsh
 
 # Delete local branches and their worktrees when upstream disappeared or work landed.
+# Also remove landed detached GitLab worktrees under GDK_ROOT.
 # Branches prefixed with _ are intentionally retained.
 
 local dry_run=false
@@ -18,14 +19,15 @@ fi
 
 for argument in "$@"; do
   case "$argument" in
-    -n|--dry-run)
+    -n | --dry-run)
       dry_run=true
       ;;
-    -f|--force)
+    -f | --force)
       force=true
       ;;
-    -h|--help)
+    -h | --help)
       print 'Usage: git_prune [-n|--dry-run] [-f|--force]'
+      print 'Also removes clean, idle, landed detached GitLab worktrees under GDK_ROOT (never forced).'
       return 0
       ;;
     *)
@@ -41,7 +43,7 @@ for remote in origin security; do
   git remote get-url "$remote" >/dev/null 2>&1 && remotes+=("$remote")
 done
 
-(( ${#remotes} )) || {
+((${#remotes})) || {
   print -u2 'git_prune: no origin or security remote configured'
   return 1
 }
@@ -58,9 +60,9 @@ default_branch=$(git_main_branch) || return
 local current_branch
 current_branch=$(git branch --show-current) || return
 
-local -A worktree_paths worktree_locked
-local worktree_path worktree_branch field main_worktree='' current_worktree
-local locked=false prunable=false
+local -A worktree_paths worktree_locked detached_heads detached_landed
+local worktree_path worktree_branch worktree_head field main_worktree='' current_worktree
+local locked=false prunable=false detached=false
 current_worktree=$(git rev-parse --show-toplevel) || return
 # NUL-delimited fields preserve spaces and newlines in worktree paths.
 while IFS= read -r -d '' field; do
@@ -70,16 +72,24 @@ while IFS= read -r -d '' field; do
       [[ -n $main_worktree ]] || main_worktree=$worktree_path
       ;;
     'branch refs/heads/'*) worktree_branch=${field#branch refs/heads/} ;;
+    'HEAD '*) worktree_head=${field#HEAD } ;;
+    detached) detached=true ;;
     locked*) locked=true ;;
     prunable*) prunable=true ;;
     '')
-      if [[ -n $worktree_branch && ( $prunable != true || $locked == true ) ]]; then
+      if [[ -n $worktree_branch && ($prunable != true || $locked == true) ]]; then
         worktree_paths[$worktree_branch]=$worktree_path
         worktree_locked[$worktree_branch]=$locked
       fi
+      if [[ $detached == true && $prunable == false && -n $worktree_head ]]; then
+        detached_heads[$worktree_path]=$worktree_head
+        worktree_locked[$worktree_path]=$locked
+      fi
       worktree_branch=''
+      worktree_head=''
       locked=false
       prunable=false
+      detached=false
       ;;
   esac
 done < <(git worktree list --porcelain -z)
@@ -91,6 +101,104 @@ local mr_line mr_target landing_sha api_merge_base mr_merged
 local landing_candidates limit unpushed
 local work_landed glab_auth_status
 local glab_auth_checked=false
+
+local gdk_root=${GDK_ROOT:-} detached_head
+local origin_default="refs/remotes/origin/$default_branch"
+local worktree_status git_dir state current_head ref_status open_paths open_path canonical_path reason
+local result=0
+if [[ -n $gdk_root && ${main_worktree:A} == "${gdk_root:A}/gitlab" ]]; then
+  remote_url=$(git remote get-url origin 2>/dev/null)
+  for worktree_path in "${(@k)detached_heads}"; do
+    [[ ${worktree_path:A:h} == ${gdk_root:A} && ${worktree_path:t} == gitlab-* ]] || continue
+    reason=''
+    if [[ ${worktree_path:A} == ${current_worktree:A} || $worktree_locked[$worktree_path] == true ]]; then
+      reason='current or locked worktree'
+    elif ! worktree_status=$(git -C "$worktree_path" status --porcelain --untracked-files=all) ||
+      ! git_dir=$(git -C "$worktree_path" rev-parse --absolute-git-dir); then
+      reason='cannot inspect worktree'
+    elif [[ -n $worktree_status ]]; then
+      reason='dirty worktree'
+    else
+      for state in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-apply rebase-merge sequencer BISECT_START; do
+        if [[ -e "$git_dir/$state" ]]; then
+          reason='Git operation in progress'
+          break
+        fi
+      done
+    fi
+    if [[ -n $reason ]]; then
+      print -r -- "${yellow}⚠  $worktree_path: $reason, skipping${reset}"
+      continue
+    fi
+
+    detached_head=$detached_heads[$worktree_path]
+    if git merge-base --is-ancestor "$detached_head" "$origin_default" 2>/dev/null; then
+      detached_landed[$worktree_path]='on origin default branch'
+      continue
+    fi
+
+    case "$remote_url" in
+      git@gitlab.com:gitlab-org/gitlab(|.git) | https://gitlab.com/gitlab-org/gitlab(|.git) | ssh://git@gitlab.com/gitlab-org/gitlab(|.git))
+        # Commit membership alone does not establish that the detached tip was merged.
+        if mr_lines=("${(@f)$(
+          set -o pipefail
+          glab api --hostname gitlab.com --paginate \
+            "projects/gitlab-org%2Fgitlab/repository/commits/$detached_head/merge_requests?state=merged" 2>/dev/null |
+            jq -r --arg head "$detached_head" --arg target "$default_branch" '
+              .[] | select(.state == "merged" and .sha == $head and .target_branch == $target)
+              | (.merge_commit_sha, .squash_commit_sha) | strings | select(test("^[0-9a-f]{40}$"))'
+        )}"); then
+          for landing_sha in "${mr_lines[@]}"; do
+            [[ -n $landing_sha ]] || continue
+            if git merge-base --is-ancestor "$landing_sha" "$origin_default" 2>/dev/null; then
+              detached_landed[$worktree_path]='matches merged MR tip'
+              break
+            fi
+          done
+        fi
+        ;;
+    esac
+    if [[ -z $detached_landed[$worktree_path] ]]; then
+      print -r -- "${yellow}⚠  $worktree_path: could not verify detached HEAD landed, skipping${reset}"
+    fi
+  done
+
+  for worktree_path in "${(@k)detached_landed}"; do
+    # Fail closed when process activity cannot be checked.
+    if ! open_paths=$(lsof -nP -a -u "$EUID" -F0n 2>/dev/null); then
+      print -r -- "${yellow}⚠  Detached worktrees: cannot inspect open files, skipping${reset}"
+      break
+    fi
+    reason=''
+    canonical_path=${worktree_path:A}
+    for field in "${(@0)open_paths}"; do
+      field=${field#$'\n'}
+      [[ $field == n/* ]] || continue
+      open_path=${field#n}
+      if [[ $open_path == "$canonical_path" || $open_path == "$canonical_path/"* ]]; then
+        reason='worktree in use'
+        break
+      fi
+    done
+    if [[ -z $reason ]]; then
+      ref_status=0
+      git -C "$worktree_path" symbolic-ref -q HEAD >/dev/null 2>&1 || ref_status=$?
+      if ((ref_status != 1)) || ! current_head=$(git -C "$worktree_path" rev-parse HEAD) ||
+        [[ $current_head != $detached_heads[$worktree_path] ]]; then
+        reason='worktree HEAD changed'
+      fi
+    fi
+    if [[ -n $reason ]]; then
+      print -r -- "${yellow}⚠  $worktree_path: $reason, skipping${reset}"
+      continue
+    fi
+    print -r -- "${yellow}🗑  $worktree_path: ${detached_landed[$worktree_path]} (detached worktree)${reset}"
+    if [[ $dry_run != true ]] && ! git worktree remove -- "$worktree_path"; then
+      print -ru2 -- "${yellow}⚠  $worktree_path: could not remove worktree${reset}"
+      result=1
+    fi
+  done
+fi
 
 branches=("${(@f)$(git for-each-ref --format='%(refname:short)' refs/heads)}")
 for branch in "${branches[@]}"; do
@@ -132,11 +240,11 @@ for branch in "${branches[@]}"; do
 
   merge_base=$(git merge-base "$default_ref" "$upstream") || continue
   changed_paths=("${(@f)$(git diff --name-only "$merge_base" "$upstream")}")
-  (( ${#changed_paths} )) || continue
+  ((${#changed_paths})) || continue
 
   # If the default branch never touched these paths, the work cannot have landed.
   landing_candidates=$(git rev-list --count "$merge_base..$default_ref" -- "${changed_paths[@]}")
-  if (( ! landing_candidates )); then
+  if ((! landing_candidates)); then
     print -r -- "${green}✓  $branch: active${reset}"
     continue
   fi
@@ -183,7 +291,7 @@ for branch in "${branches[@]}"; do
   # Read-only mode judges the upstream, so never drop unpushed local commits.
   limit=$(git merge-base "$default_ref" "$branch") || continue
   unpushed=$(git cherry "$upstream" "$branch" "$limit" 2>/dev/null | grep -c '^+')
-  if (( unpushed )); then
+  if ((unpushed)); then
     print -r -- "${green}✓  $branch: active (unpushed local work)${reset}"
     continue
   fi
@@ -208,15 +316,14 @@ for branch in "${branches[@]}"; do
   print -r -- "${yellow}🗑  $branch: work-landed${reset}"
 done
 
-if (( ! ${#candidates} )); then
-  print -r -- "${green}✓  nothing to prune${reset}"
-  return 0
+if ((! ${#candidates})); then
+  print -r -- "${green}✓  no branches to prune${reset}"
+  return $result
 fi
 
 print -r -- $'\n'"${bold}Branches to prune:${reset}"
 local -a deletions remove_options
-local worktree_status annotation
-local result=0
+local annotation
 [[ $force == true ]] && remove_options+=(--force)
 for argument in "${candidates[@]}"; do
   branch=${argument%%|*}

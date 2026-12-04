@@ -62,7 +62,7 @@ pane_id=$(tmux split-window -v -l 30% -d -P -F '#{pane_id}' -t "${TMUX_PANE}" \
   "zsh -ilc '${escaped_cmd}; echo \"${_sentinel}:\$?\"' 2>&1 | tee '${tmpfile}'; sleep ${linger}")
 
 _deadline=$(($(date +%s) + _timeout))
-while tmux list-panes -a -F '#{pane_id}' 2>/dev/null | grep -qxF "${pane_id}"; do
+while grep -qxF "${pane_id}" <<<"$(tmux list-panes -a -F '#{pane_id}' 2>/dev/null)"; do
   sleep 0.5
   if [[ $(date +%s) -ge $_deadline ]]; then
     tmux kill-pane -t "$pane_id" 2>/dev/null || true

@@ -4,10 +4,32 @@ set -o pipefail
 setopt EXTENDED_GLOB
 source "${${(%):-%x}:A:h:h}/lib/check-helpers.zsh"
 
+# Pass -q to hs: hs.ipc initializes `console = "none"` (truthy in Lua), so
+# without -q any concurrent Hammerspoon print/logger output is cloned to stdout.
+read_hs_usb_port() {
+  local port_field=$1 raw parsed
+  raw=$(hs -q -c "local c = require('constants'); return c.usbHub .. ' ' .. c.${port_field}" 2>&1) || {
+    print -r -- "$raw"
+    return 1
+  }
+  parsed=$(print -r -- "$raw" | jq -Rer 'capture("^(?<hub>[0-9]+([.-][0-9]+)*) (?<port>[0-9]+)$") | .hub, .port' 2>&1) && [[ -n "$parsed" ]] || {
+    print -r -- "${parsed:-$raw}"
+    return 1
+  }
+  print -r -- "$parsed"
+}
+
 check_stream_deck_usb() {
   print_op_stay "Checking Stream Deck USB port location"
-  local hub port
-  eval "$(hs -c 'local c = require("constants"); return "hub=" .. c.usbHub .. " port=" .. c.streamDeckPort')"
+  local stream_deck_config hub port
+  if ! stream_deck_config=$(read_hs_usb_port streamDeckPort); then
+    echo
+    print_failure "Cannot read Stream Deck hub configuration from Hammerspoon: ${stream_deck_config}"
+    any_failed=1
+    return
+  fi
+  hub=${${(f)stream_deck_config}[1]}
+  port=${${(f)stream_deck_config}[2]}
   local i=0
   while (( i < 20 )); do
     if uhubctl --location "$hub" --port "$port" 2>/dev/null | grep "Elgato Stream Deck XL" >/dev/null; then
@@ -272,8 +294,7 @@ shared_port=""
 if uhubctl >/dev/null 2>&1; then
   check_stream_deck_usb
 
-  if shared_config=$(hs -c 'local c = require("constants"); return c.usbHub .. " " .. c.sharedPeripheralPort' 2>&1) &&
-      shared_config=$(print -r -- "$shared_config" | jq -Rer 'capture("^(?<hub>[0-9]+([.-][0-9]+)*) (?<port>[0-9]+)$") | .hub, .port' 2>&1) && [[ -n "$shared_config" ]]; then
+  if shared_config=$(read_hs_usb_port sharedPeripheralPort); then
     shared_hub=${${(f)shared_config}[1]}
     shared_port=${${(f)shared_config}[2]}
     check_usb_port_powered 'Busylight hub' "$shared_hub" "$shared_port"

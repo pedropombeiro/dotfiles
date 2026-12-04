@@ -48,8 +48,19 @@ check_hammerspoon_bluetooth() {
     return
   fi
 
-  local power
-  power=$(hs -t 10 -c "local out, ok, _, rc = hs.execute('${blueutil_bin} --power'); print(ok and rc == 0 and (out:gsub('%s+', '')) or 'error')" 2>/dev/null | tail -1)
+  # Pass -q and return the value instead of printing: hs.ipc initializes
+  # `console = "none"` (truthy in Lua), so without -q any concurrent
+  # Hammerspoon print/logger output is cloned to stdout.
+  local power hs_rc
+  power=$(hs -q -t 10 -c "local out, ok, _, rc = hs.execute('${blueutil_bin} --power'); return (ok and rc == 0) and (out:gsub('%s+', '')) or 'error'" 2>&1)
+  hs_rc=$?
+
+  if (( hs_rc != 0 )); then
+    echo
+    print_failure "Failed to query Hammerspoon via hs (exit ${hs_rc}): ${power}"
+    any_failed=1
+    return
+  fi
 
   case "$power" in
     1)

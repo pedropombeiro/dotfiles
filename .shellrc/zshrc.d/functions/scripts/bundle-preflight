@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Fail fast before a push when the repo's lefthook pre-push hooks need Bundler
-# but the local gems don't match Gemfile.lock. The hooks run in parallel, so
-# without this check they all start and report raw Bundler::GemNotFound errors.
+# but the local Ruby environment can't satisfy the bundle. Otherwise, the
+# parallel hooks each fail separately.
 #
 # Usage: bundle-preflight [git push args...]
 #
@@ -18,9 +18,30 @@ top="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 [[ -f "$top/Gemfile.lock" && -f "$top/lefthook.yml" ]] || exit 0
 grep -q 'bundle exec' "$top/lefthook.yml" || exit 0
 
-if ! (cd "$top" && mise exec -- bundle check >/dev/null 2>&1); then
-  echo "bundle-preflight: local gems don't match Gemfile.lock, so pre-push hooks would fail." >&2
-  echo "Run 'mise exec -- bundle install' in $top (or 'fgdku' in the GDK checkout), then retry." >&2
+if ! bundle_output=$(cd "$top" && mise exec -- bundle check 2>&1); then
+  if ruby_version=$(cd "$top" && mise exec -- ruby --version 2>/dev/null); then
+    printf 'bundle-preflight: bundle check failed (resolved %s).\n' "$ruby_version" >&2
+  else
+    echo "bundle-preflight: bundle check failed and mise could not report a Ruby version." >&2
+  fi
+
+  excerpt_lines=3
+  case "${MISE_NO_CONFIG:-}" in
+  1 | [Tt][Rr][Uu][Ee] | [Yy][Ee][Ss] | [Oo][Nn])
+    echo "MISE_NO_CONFIG disables project runtime selection. Unset it and retry the push." >&2
+    excerpt_lines=1
+    ;;
+  *)
+    if [[ "$bundle_output" == *'Your Ruby version is'* ]]; then
+      echo "Select the project's Ruby version and retry the push." >&2
+    elif [[ "$bundle_output" == *'The following gems are missing'* ]]; then
+      echo "Run 'mise exec -- bundle install' in $top (or 'fgdku' in the GDK checkout), then retry." >&2
+    fi
+    ;;
+  esac
+  if [[ -n "$bundle_output" ]]; then
+    printf '%s\n' "$bundle_output" | sed -n "1,${excerpt_lines}p" >&2
+  fi
   exit 1
 fi
 

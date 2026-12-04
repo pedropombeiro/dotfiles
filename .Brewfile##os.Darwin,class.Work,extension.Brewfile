@@ -268,10 +268,10 @@ brew "uhubctl"
 brew "unbound"
 # Syntax-aware linter for prose
 brew "vale"
-# Modern watch command
-brew "viddy"
 # Your CLI home video recorder
 brew "vhs"
+# Modern watch command
+brew "viddy"
 # Use ViM as PAGER
 brew "vimpager"
 # Terminal spreadsheet multitool for discovering and arranging data

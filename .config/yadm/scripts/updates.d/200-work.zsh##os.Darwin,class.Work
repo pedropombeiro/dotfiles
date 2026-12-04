@@ -434,6 +434,28 @@ step_gdk() {
   git -C ${GDK_ROOT}/gitlab config --add remote.origin.fetch '+refs/heads/pedropombeiro/*:refs/remotes/origin/pedropombeiro/*'
 }
 
+step_gdkbox_workflows_cleanup() {
+  local cleanup_script="${HOME}/.agents/skills.work/gdkbox-workflows/scripts/cleanup.py"
+  local state_dir="${XDG_STATE_HOME:-${HOME}/.local/state}/gdkbox-workflows"
+
+  if [[ ! -f ${cleanup_script} ]]; then
+    _update_note "skipped: ${cleanup_script} not found"
+    return 0
+  fi
+
+  if [[ ! -d ${state_dir} ]]; then
+    _update_note "skipped: ${state_dir} does not exist"
+    return 0
+  fi
+
+  if ! command -v python3 >/dev/null 2>&1; then
+    _update_note 'skipped: python3 is not installed'
+    return 0
+  fi
+
+  python3 "${cleanup_script}" --state-dir "${state_dir}" --prune-older-than 14
+}
+
 step_gdkbox_image() {
   if ! command -v gdkbox >/dev/null 2>&1 || ! gdkbox version >/dev/null 2>&1; then
     _update_note 'skipped: gdkbox is not installed or unavailable for the active runtime'
@@ -449,4 +471,5 @@ step_gdkbox_image() {
 }
 
 _update_register "gdk config" step_gdk
+_update_register "gdkbox workflows cleanup" step_gdkbox_workflows_cleanup
 _update_register "gdkbox image" step_gdkbox_image

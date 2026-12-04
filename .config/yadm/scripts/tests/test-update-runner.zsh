@@ -172,7 +172,7 @@ for identity in Darwin:Personal Darwin:Work Linux:Personal Linux:Work Linux:NAS:
   case $identity in
     Darwin:*)
       expected=$'yadm\nrelink dotfiles\nbrew\napprove downloads\ntmux signature\nmise bootstrap\nmac app store\nmise tools\n'"$common_a"$'\nskill repositories\n'"$common_b"
-      [[ $identity != Darwin:Work ]] || expected+=$'\ngitlab dotfiles\nwork skill repos\ngdk config\ngdkbox image\nchecks'
+      [[ $identity != Darwin:Work ]] || expected+=$'\ngitlab dotfiles\nwork skill repos\ngdk config\ngdkbox workflows cleanup\ngdkbox image\nchecks'
       expected+=$'\nbrew dump'
       ;;
     Linux:Personal) expected=$'yadm\napt\nbrew\n'"$expected" ;;
@@ -251,3 +251,50 @@ done
   [[ $rc == 7 ]] || fail 'image pull failure status lost'
 ) || fail 'gdkbox image fixtures'
 print 'PASS: gdkbox image prerequisites, pull, and failure propagation'
+
+(
+  _update_register() { :; }
+  source "$scripts/updates.d/200-work.zsh##os.Darwin,class.Work"
+  _update_note() { notes+=("$*"); }
+  command() {
+    [[ $1 == -v && $2 == python3 ]] || return 99
+    [[ $has_python3 == yes ]]
+  }
+  python3() {
+    calls+=("$*")
+    return $cleanup_status
+  }
+
+  HOME=$sandbox/gdkbox-home
+  XDG_STATE_HOME=$sandbox/gdkbox-state
+  cleanup_script="$HOME/.agents/skills.work/gdkbox-workflows/scripts/cleanup.py"
+  state_dir="$XDG_STATE_HOME/gdkbox-workflows"
+
+  has_python3=yes cleanup_status=0
+  notes=() calls=()
+  step_gdkbox_workflows_cleanup
+  [[ ${#calls} == 0 && $notes == *'not found'* ]] || fail 'missing cleanup script skip'
+
+  mkdir -p "${cleanup_script:h}"
+  : > "$cleanup_script"
+  notes=() calls=()
+  step_gdkbox_workflows_cleanup
+  [[ ${#calls} == 0 && $notes == *'does not exist'* ]] || fail 'missing state dir skip'
+
+  mkdir -p "$state_dir"
+  has_python3=no
+  notes=() calls=()
+  step_gdkbox_workflows_cleanup
+  [[ ${#calls} == 0 && $notes == *'python3 is not installed'* ]] || fail 'missing python3 skip'
+
+  has_python3=yes
+  notes=() calls=()
+  step_gdkbox_workflows_cleanup
+  [[ ${(j:,:)calls} == "$cleanup_script --state-dir $state_dir --prune-older-than 14" ]] || fail "unexpected cleanup args: ${(j:,:)calls}"
+
+  cleanup_status=9
+  rc=0
+  step_gdkbox_workflows_cleanup || rc=$?
+  [[ $rc == 9 ]] || fail 'cleanup failure status lost'
+) || fail 'gdkbox workflows cleanup fixtures'
+print 'PASS: gdkbox workflows cleanup prerequisites, prune, and failure propagation'

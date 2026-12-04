@@ -1,7 +1,7 @@
 # OpenCode Models
 
 Model selection, availability checks, and Go subscription cost accounting. For
-core policies, see [OpenCode Policies](opencode.md).
+core policies, see [Provider use policy](opencode.md#provider-use-policy).
 
 Model selections are defined once in `~/.config/mise/conf.d/` and referenced by
 `opencode.json##template`, `confidential-guard`, and `git-ai-commit-msg`:
@@ -160,3 +160,22 @@ bundled version when no override applies.
 Catalog entries and pricing overrides do not register SDK mappings. Missing
 mappings cause `Unknown model ID` errors. Workflow models use a separate
 discovery path and require separate verification.
+
+## Pinned model fallback
+
+`opencode run --model <provider>/<model>` does not fail when the pinned model
+is unavailable. The run silently completes on the default provider/model
+instead, with a different API key and billing, and the only signal is the
+small `> <agent> · <model>` header line showing the substituted model. For
+cron and automation gates this means a misconfigured provider bills the wrong
+subscription with no failure signal.
+
+Before trusting a one-shot run, smoke-test the pin with a deliberately
+invalid provider key: a run that still succeeds proves the pin didn't resolve
+and the fallback handled it. To see the real provider error, rerun with an
+isolated `OPENCODE_CONFIG_DIR` whose global config doesn't define the fallback
+provider; without a fallback, the pin fails loudly with the upstream error.
+
+OpenRouter's 401 wording is inverted: a present-but-invalid key reports
+`Missing Authentication header`, while a missing key reports
+`No cookie auth credentials found`.

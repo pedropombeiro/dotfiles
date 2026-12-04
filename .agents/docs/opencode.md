@@ -52,6 +52,24 @@ call actually prompted. A tool name without its own rule does not prove a prompt
 - Session history stores calls in `session_message` (V2) and `part` (legacy). The
   same calls can appear in both, so count from one table.
 
+## Provider use policy
+
+The global policies block denies `provider.use` for everything except the
+allowlisted providers, such as `opencode-go` and `openrouter`. A provider
+declared in loaded config that the policy denies is silently unregistered: it
+never appears in `provider.list`, `opencode models`, or the CLI, and no log,
+warning, or error names the policy. The only symptom is `ProviderNotFoundError`
+or `Model unavailable` when the model is referenced, which reads like a typo or
+a broken provider definition.
+
+- A project-level policies `allow` entry does not lift a global deny. Add the
+  allow entry to the global policies block.
+- To confirm a policy is the cause, copy the global config into an isolated
+  `OPENCODE_CONFIG_DIR`, add the allow line there, and rerun. The provider
+  materializing proves the deny suppressed it, not a broken definition.
+- In the glibc fork (2.4.1), `canonical` model inheritance from another provider
+  never resolves: declare models fully explicitly.
+
 ## Protected OpenCode config
 
 `opencode.json##template` denies the `edit` action for `~/.config/opencode/*`, so an

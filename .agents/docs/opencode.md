@@ -62,10 +62,15 @@ allowed.
 
 When the user approves a change that touches this directory, deliver it as a patch:
 
-1. Create a scratch directory under `${TMPDIR:-/tmp}/opencode/`. Copy every file in
-   the change set into both `a/` and `b/`, keeping each path relative to `$HOME`,
-   for example `a/.config/opencode/AGENTS.md##template`. Include files outside the
-   protected directory too, so the user reviews and applies the change set at once.
+1. Create a scratch directory under `${TMPDIR:-/tmp}/opencode/`. Before copying, check each
+   target for a yadm-tracked template or alternate. A sibling `##`-suffixed file, or
+   `yadm status --short -- <path>`, identifies the tracked source. Patch the tracked source
+   file, not a generated plain-named alternate. For example, copy `opencode.json##template`
+   when it exists. Copying the generated `opencode.json` instead makes `yadm apply` exit 0
+   while the effective config stays unchanged. Copy every file in the change set into both
+   `a/` and `b/`, keeping each path relative to `$HOME`, for example
+   `a/.config/opencode/AGENTS.md##template`. Include files outside the protected directory
+   too, so the user reviews and applies the change set at once.
 1. Edit only the copies under `b/`. Create new files only under `b/`.
 1. From the scratch directory, run `git diff --no-index --no-prefix a b > change.patch`.
    Exit status 1 means the trees differ. Don't use plain `diff -u`: Plannotator shows a

@@ -109,7 +109,8 @@ local result=0
 if [[ -n $gdk_root && ${main_worktree:A} == "${gdk_root:A}/gitlab" ]]; then
   remote_url=$(git remote get-url origin 2>/dev/null)
   for worktree_path in "${(@k)detached_heads}"; do
-    [[ ${worktree_path:A:h} == ${gdk_root:A} && ${worktree_path:t} == gitlab-* ]] || continue
+    # Match legacy gitlab-* worktrees and sesh-managed <issue> / mr-<iid> worktrees under GDK_ROOT.
+    [[ ${worktree_path:A:h} == ${gdk_root:A} && (${worktree_path:t} == gitlab-* || ${worktree_path:t} =~ '^(mr-)?[0-9]+$') ]] || continue
     reason=''
     if [[ ${worktree_path:A} == ${current_worktree:A} || $worktree_locked[$worktree_path] == true ]]; then
       reason='current or locked worktree'

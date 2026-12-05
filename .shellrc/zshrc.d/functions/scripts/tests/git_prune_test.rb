@@ -38,6 +38,16 @@ class GitPruneTest < Minitest::Test
     refute_path_exists path
   end
 
+  def test_removes_landed_detached_sesh_worktrees
+    issue_path = worktree("644721")
+    mr_path = worktree("mr-12345")
+    output = prune
+    assert_includes output, "#{issue_path}: on origin default branch (detached worktree)"
+    assert_includes output, "#{mr_path}: on origin default branch (detached worktree)"
+    refute_path_exists issue_path
+    refute_path_exists mr_path
+  end
+
   def test_preserves_dirty_locked_current_busy_and_out_of_scope_worktrees
     dirty = worktree("gitlab-dirty")
     File.write(File.join(dirty, "untracked"), "keep")

@@ -3,6 +3,7 @@
 [[session]]
 name = "Dotfiles"
 path = "~"
+disable_startup_command = true
 preview_command = "eza --all --git --icons --color=always {}"
 
 [[session]]

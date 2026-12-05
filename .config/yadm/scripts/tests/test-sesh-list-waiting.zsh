@@ -35,6 +35,8 @@ jq -n --arg home "$HOME" '[
   {Src: "tmux", Name: "active", Path: ($home + "/Developer/github.com/pedropombeiro/existing"), TmuxWindows: [{Name: "editor window", Active: true}]},
   {Src: "tmux", Name: "another-session", Path: ($home + "/Developer/github.com/pedropombeiro/existing")},
   {Src: "tmux", Name: "unrelated-session", Path: $home},
+  {Src: "tmux", Name: "42", Path: ($home + "/gitlab-development-kit/42"), Worktree: {Repo: "gitlab-org/gitlab", Number: 42, Title: "Fix cache\tbug", State: "OPEN", Name: "42", RefType: "issue"}, TmuxWindows: [{Name: "opencode", Active: true}]},
+  {Src: "tmux", Name: "mr-99", Path: ($home + "/gitlab-development-kit/mr-99"), Worktree: {Repo: "gitlab-org/gitlab", Number: 99, Title: "", State: "", Name: "mr-99", RefType: "pull_request"}},
   {Src: "zoxide", Name: ($home + "/Developer/github.com/pedropombeiro/existing"), Path: ($home + "/Developer/github.com/pedropombeiro/existing")},
   {Src: "config", Name: "config with spaces", Path: ($home + "/Developer/github.com/pedropombeiro/existing"), Icon: "🔧"}
 ]'
@@ -62,10 +64,11 @@ for flags in '' '--icons' '--projects' '--projects --icons'; do
   [[ $output == *'[editor window]'* ]] || fail "Active window missing: $flags"
   if [[ $flags != *--projects* ]]; then
     [[ $output == *'config with spaces'* ]] || fail "Session name with spaces lost: $flags"
+    [[ $output == *'Fix cache bug'* ]] || fail "Worktree title missing or unsanitized: $flags"
   fi
   [[ $output == *$'\e[38;5;214m●'* ]] || fail "Waiting marker missing: $flags"
   print -r -- "$output" | awk -F '\t' 'NF != 3 { exit 1 }' || fail "Invalid picker fields: $flags"
-  print -r -- "$output" | awk -F '\t' '$1 != $2 || $1 ~ /📁|\033/ { exit 1 }' || fail "Display icon leaked into connect/preview input: $flags"
+  print -r -- "$output" | awk -F '\t' '$1 != $2 || $1 ~ /📁|\033|Fix cache/ { exit 1 }' || fail "Display icon or worktree title leaked into connect/preview input: $flags"
 done
 output=$("$helper" --projects)
 [[ $output != *unrelated-session* ]] || fail 'Unrelated tmux session included in projects view'

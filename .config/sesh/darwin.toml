@@ -16,3 +16,9 @@ preview_command = "eza --all --git --icons --color=always {}"
 pattern = "~/Developer/github.com/pedropombeiro/*"
 disable_startup_command = true
 preview_command = "eza --all --git --icons --color=always {}"
+
+[[worktree]]
+repo = "pedropombeiro/opencode-plugins"
+forge = "github"
+path = "~/Developer/github.com/pedropombeiro/opencode-plugins"
+base_branch = "origin/main"

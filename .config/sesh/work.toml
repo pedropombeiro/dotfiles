@@ -4,12 +4,18 @@
 name = "Weekly log"
 path = "~/Developer/gitlab.com/pedropombeiro/weekly-log"
 startup_command = "opencode"
+panes = ["shell"]
+layout = "main-vertical"
+zoom = true
 preview_command = "eza -TL=3 --almost-all --git --icons --reverse --color=always {}/{brain,logs}"
 
 [[session]]
 name = "FFP Report"
 path = "~/Developer/gitlab.com/gitlab-org/ci-cd/fix-pipeline-flow-report"
 startup_command = "opencode"
+panes = ["shell"]
+layout = "main-vertical"
+zoom = true
 preview_command = "eza -TL=3 --almost-all --git --icons --reverse --color=always {}/public"
 
 [[session]]
@@ -23,3 +29,26 @@ name = "www-gitlab-com"
 path = "~/Developer/gitlab.com/gitlab-com/www-gitlab-com"
 startup_command = "nvim -c ':lua Snacks.picker.git_files()'"
 preview_command = "eza --all --git --icons --color=always {}"
+
+[[worktree]]
+repo = "gitlab-org/gitlab"
+forge = "gitlab"
+path = "~/gitlab-development-kit/gitlab"
+worktree_dir = "~/gitlab-development-kit"
+branch_template = "pedropombeiro/{number}"
+base_branch = "origin/master"
+create_command = "~/gitlab-development-kit/gitlab/.opencode/skills/gitlab-worktree/scripts/gitlab-worktree-setup ."
+
+[[worktree]]
+repo = "gitlab-com/runbooks"
+forge = "gitlab"
+path = "~/Developer/gitlab.com/gitlab-com/runbooks"
+branch_template = "pedropombeiro/{number}"
+base_branch = "origin/master"
+
+[[worktree]]
+repo = "gitlab-com/content-sites/handbook"
+forge = "gitlab"
+path = "~/Developer/gitlab.com/gitlab-com/content-sites/handbook"
+branch_template = "pedropombeiro/{number}"
+base_branch = "origin/main"

@@ -100,3 +100,14 @@ name = "lnav config"
 path = "~/.config/lnav"
 startup_command = "nvim -c ':lua Snacks.picker.files()'"
 preview_command = "bat --color=always --paging=never ~/.config/lnav/config.json"
+
+[[pane]]
+name = "shell"
+
+[[pane]]
+name = "lazygit"
+startup_command = "lazygit"
+
+[[pane]]
+name = "opencode"
+startup_command = "opencode"

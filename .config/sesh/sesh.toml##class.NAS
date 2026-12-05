@@ -1,9 +1,17 @@
 #:schema https://github.com/joshmedeski/sesh/raw/main/sesh.schema.json
 
+cache = true
+
 import = [
     "~/.config/sesh/dotfiles.toml",
     "~/.config/sesh/qnap.toml",
 ]
+
+[url]
+history = 2000
+
+[tui]
+show_worktree_titles = true
 
 [default_session]
 startup_command = "yazi"

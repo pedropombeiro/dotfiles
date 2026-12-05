@@ -6,7 +6,7 @@
 #
 #   1. the plain session name or directory path, for `sesh connect` and `sesh preview`
 #   2. the bare session name, for tmux commands such as `kill-session`
-#   3. the display row, with an orange bullet for waiting sessions and the active window
+#   3. the display row, with an orange bullet for waiting sessions, cached worktree title, and the active window
 #
 # Pickers use `--delimiter '\t' --with-nth 3 --accept-nth 1`. Except for --projects,
 # arguments pass through to `sesh list`. The all view also includes Git repositories under ~/Developer,
@@ -81,9 +81,10 @@ sessions=$(sesh list "${list_args[@]}" --json) || exit
         else .seen[$key] = true | .rows += [$s] end)
   | .rows[]
   | (if .Src == "directory" then .Path | home else .Name end) as $name
+  | (.Worktree.Title // "" | clean) as $wt_title
   | ([.TmuxWindows[]? | select(.Active) | .Name][0] // "") as $window
   | (if $icons then ((.Icon | select(. != null and . != "")) // glyph) + " " else "" end) as $prefix
   | (if .Src == "tmux" and ($waiting | index($name)) != null then "\u001b[38;5;214m●\u001b[39m " else "  " end) as $marker
-  | [$name, $name, ($prefix + $marker + $name + (if $window != "" then "  \u001b[90m[" + ($window | clean) + "]\u001b[39m" else "" end))]
+  | [$name, $name, ($prefix + $marker + $name + (if $wt_title != "" then "  \u001b[90m" + $wt_title + "\u001b[39m" else "" end) + (if $window != "" then "  \u001b[90m[" + ($window | clean) + "]\u001b[39m" else "" end))]
   | join("\t")
 '

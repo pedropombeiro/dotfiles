@@ -75,7 +75,5 @@ the task needs them.
 - [Renovate Bot](~/.agents/docs/renovate.md) - Dependency update configuration and troubleshooting
 - [Writing Style](~/.agents/docs/writing-style.md) - Pedro's tone, formatting, and MR conventions
 - [Simplified Technical English](~/.agents/docs/simplified-technical-english.md) - ASD-STE100 rules, vocabulary, and linters
-- [Google Developer Documentation Style](~/.agents/skills/google-dev-docs-style/SKILL.md) - Technical prose style,
-  local overrides, and Vale checks
 - [Developer Directory](~/.agents/docs/developer-directory.md) - Repo clone path convention (`~/Developer/<forge>/<owner>/<repo>`)
 - [Tool Usage](~/.agents/docs/tool-usage.md) - MCP server names and workarounds for tool-layer failures

@@ -5,21 +5,11 @@ GitLab interactions. Agents should follow these conventions when writing on Pedr
 
 ## Precedence
 
-This file is Pedro's project-specific style layer. It takes precedence over the
-[Google Developer Documentation Style Guide](https://developers.google.com/style),
-following Google's own reference hierarchy.
-
 [Simplified Technical English](simplified-technical-english.md) governs grammar,
 vocabulary, and sentence structure in all English technical prose. This file
 governs tone, greetings, emoji, formatting, hyperlinks, and artifact templates.
 Load the `asd-ste100` skill to draft or rewrite prose in STE, and load this file
 for the collaboration conventions that STE does not cover.
-
-For technical documentation, load the `google-dev-docs-style` skill. The skill
-applies the Google guide, records the conflicts with this file, and provides an
-optional Vale wrapper. For GitLab artifacts, load both this file and the skill;
-the artifact-specific templates and collaboration conventions remain here as
-the source of truth.
 
 ## Core Voice
 

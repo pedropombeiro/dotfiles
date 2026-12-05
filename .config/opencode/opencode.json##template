@@ -285,10 +285,13 @@
 {% if yadm.class == "Work" %}
     { "action": "provider.use", "resource": "gitlab", "effect": "allow" },
     { "action": "provider.use", "resource": "claude-agent", "effect": "allow" },
-    { "action": "provider.use", "resource": "google-vertex", "effect": "allow" }
+    { "action": "provider.use", "resource": "google-vertex", "effect": "allow" },
 {% else %}
     { "action": "provider.use", "resource": "opencode-go", "effect": "allow" },
-    { "action": "provider.use", "resource": "openrouter", "effect": "allow" }
+    { "action": "provider.use", "resource": "openrouter", "effect": "allow" },
+{% endif %}
+{% if yadm.class == "NAS" %}
+    { "action": "provider.use", "resource": "openrouter-radar", "effect": "allow" },
 {% endif %}
   ],
   "providers": {

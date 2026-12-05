@@ -309,7 +309,7 @@ doesn't expand `#{prefix}`. Update them if the prefix changes.
 - `prefix + v` starts visual hint copying.
 - `prefix + u` copies the unfinished command line.
 - `prefix + Space` lists Sesh, the previous session, Lazygit, files, copying,
-  and app help directly in the which-key root menu. Menu letters match the
+  pane URLs, and app help directly in the which-key root menu. Menu letters match the
   prefix shortcuts. The config replaces `@wk_menu_root`, then refreshes
   `command-alias[201]` because the plugin snapshots the menu into that alias at
   load time. Both depend on tmux-which-key internals.
@@ -331,11 +331,38 @@ Tmux integrates with `sesh` for session discovery and switching.
   sessions, retaining waiting indicators.
   Search results sort by match quality. The preview uses `sesh preview --watch`
   to refresh active tmux sessions every 500 ms.
+- `prefix + U` opens `sesh url --preview` in a tmux popup to pick links from the
+  current pane and its scrollback (`[url] history = 2000` in `sesh.toml`), with a
+  side-by-side markdown preview. Uses uppercase `U` because `prefix + u` copies
+  the unfinished command line.
 - ``prefix + ` `` switches to the client's previous session using `switch-client -l`.
 - `prefix + L` resizes the pane to the right.
 - `prefix + C-s` opens the native tmux session tree.
 - `fn + Tab` and `Caps Lock + L` (iTerm2 only) are alternatives to ``prefix + ` ``, implemented in
   Hammerspoon. `Hyper + L` works too, via the same `hyperBind` registration.
+
+### Configuration and 2.35+ features
+
+- **Cache**: All `sesh.toml` alternates set `cache = true`. Starting in sesh 2.35.0,
+  tmux sessions are always listed live and only slow sources (`zoxide`, `tmuxinator`)
+  use the 5-second stale-while-revalidate cache.
+- **Reusable panes**: `~/.config/sesh/dotfiles.toml` defines reusable `[[pane]]`
+  blocks (`shell`, `lazygit`, `opencode`). Work `opencode` sessions (`Weekly log`,
+  `FFP Report` in `~/.config/sesh/work.toml`) open with a companion `shell` pane
+  in `main-vertical` layout and `zoom = true` on `opencode` (`Prefix z` reveals the
+  shell pane).
+- **Worktrees**: `[[worktree]]` blocks in `darwin.toml` (`pedropombeiro/opencode-plugins`)
+  and `work.toml` (`gitlab-org/gitlab`, `gitlab-com/runbooks`,
+  `gitlab-com/content-sites/handbook`) enable `sesh worktree connect` with GitHub and
+  GitLab (`forge = "gitlab"`), URL or `--clipboard` targets, `-c '<cmd>'`, and
+  `--background`. For `gitlab-org/gitlab`, `worktree_dir = "~/gitlab-development-kit"`
+  keeps `Rails.root.parent == $GDK_ROOT` (required by Rails Gitaly cache checks and
+  GDK dotfiles sync) and `create_command` runs `gitlab-worktree-setup`. Global Git
+  ignore excludes `.wk/` for repos using the default `worktree_dir`. macOS configs set
+  `terminal = "iTerm2"`, and Work sets `[browser] application = "Google Chrome"` for
+  `sesh worktree connect --browser` and `sesh worktree browse`. `[tui] show_worktree_titles = true`
+  enables cached issue/MR titles in sesh's built-in picker, and `sesh-list-waiting`
+  surfaces them in the fzf pickers as well.
 
 ### OpenCode waiting indicator
 
@@ -347,8 +374,9 @@ The wrapper emits `<connection target>\t<session name>\t<display row>`, so fzf r
 field 1, and `tmux kill-session` gets field 2. The `ctrl-f` reload returns plain `fd` rows,
 which have a single field, so `-1` and `1` both resolve to the directory.
 
-The display row includes the active tmux window name. Icons, waiting markers, and
-window labels stay out of connection targets. The all-sources view also discovers
+The display row includes any cached `Worktree.Title` (so fzf filters match issue and
+MR titles) and the active tmux window name. Icons, waiting markers, worktree titles,
+and window labels stay out of connection targets. The all-sources view also discovers
 Git repositories throughout `~/Developer/`, including all forge hosts and nested
 GitLab groups, without relying on zoxide. Discovery recognizes `.git` directories
 and files, stops at repository roots, and skips directory symlinks. Source-specific

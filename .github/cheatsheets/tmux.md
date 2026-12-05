@@ -80,6 +80,7 @@ after a path at the end of a sentence.
 | Copy the previous command's output       | `Prefix y`                  | Uses OSC 133 prompt markers                   |
 | Copy the command line you are typing     | `Prefix u`                  |                                               |
 | Copy a SHA, URL, path, or MR on screen   | `Prefix v`, then a hint     | See [Hint copy](#hint-copy)                   |
+| Pick and open URLs from the pane         | `Prefix U`                  | `sesh url --preview` (2000 lines scrollback)  |
 | Open LazyGit in a zoomed pane            | `Prefix g`                  | YADM-aware                                    |
 | Open Yazi through `fm` in a zoomed pane  | `Prefix f`                  | Starts in the pane's directory                |
 | Start or resume OpenCode in a side pane  | `Prefix o` or `Prefix O`    |                                               |
@@ -87,9 +88,9 @@ after a path at the end of a sentence.
 | Open the native tmux session tree        | `Prefix C-s`                | See the [sesh sheet](sesh.md)                 |
 | Open the cheat sheet for the pane's app  | `Prefix h`                  | Picker for shells; see the [index](README.md) |
 
-`Prefix Space` lists sessions, Git, files, copying, and help directly in the
-root menu. Their menu letters match their prefix shortcuts. `Space` inside the
-menu opens the command prompt. OpenCode remains in the Tools submenu and on
+`Prefix Space` lists sessions, Git, files, copying, pane URLs, and help directly
+in the root menu. Their menu letters match their prefix shortcuts. `Space` inside
+the menu opens the command prompt. OpenCode remains in the Tools submenu and on
 `Prefix o` and `Prefix O`.
 
 ## Recipes

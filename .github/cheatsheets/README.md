@@ -68,6 +68,7 @@ each sheet, so use `--local` to read edits you haven't pushed yet.
 - LazyDocker, lnav, and jless: last checked on 2026-10-06 against versions
   0.25.2, 0.14.1, and 0.9.0. Use `?` in LazyDocker or lnav, and `F1` in jless
   for built-in help.
-- Last verified on 2026-10-02 against tmux 3.7c, sesh 2.31.0, Yazi 26.9.1,
+- sesh: last verified on 2026-12-04 against version 2.35.0.
+- Last verified on 2026-10-02 against tmux 3.7c, Yazi 26.9.1,
   Neovim 0.12.5, LazyGit 0.65.1, Atuin 18.23.0, fzf 0.74.4, zoxide 0.10.0, and
   Zsh 5.9.

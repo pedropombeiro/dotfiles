@@ -35,7 +35,7 @@ teleport-community = "17"
 # GitLab CLI
 glab = "latest"
 # Isolated GDK boxes, managed independently of the active Ruby's gems.
-"gem:gdkbox" = "0.1.30"
+"gem:gdkbox" = "0.1.34"
 # Personal merge request triage dashboard
 "npm:gitlab-mr-dashboard" = { version = "0.22.0", allow_low_downloads = true }
 # Local Kubernetes environments for GitLab development

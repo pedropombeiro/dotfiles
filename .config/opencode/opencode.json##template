@@ -296,7 +296,6 @@
     { "action": "provider.use", "resource": "claude-agent", "effect": "allow" },
     { "action": "provider.use", "resource": "google-vertex", "effect": "allow" },
 {% else %}
-    { "action": "provider.use", "resource": "opencode-go", "effect": "allow" },
     { "action": "provider.use", "resource": "openrouter", "effect": "allow" },
 {% endif %}
 {% if yadm.class == "NAS" %}
@@ -333,56 +332,9 @@
     "anthropic": {
       "settings": { "setCacheKey": true }
     },
-    // Go reports usage.cost = 0 for subscription-covered requests. The local
-    // proxy rewrites it to usage.opencode.list_cost, so cost reporting works.
-    // See ~/.agents/docs/opencode.md#go-subscription-cost.
-    "opencode-go": {
-      "settings": { "baseURL": "http://127.0.0.1:47990/openai/v1" },
-      // The Go models report a 1M context window, so a session keeps growing
-      // until it is far past the long-context pricing tier. The subscription is
-      // metered against a monthly allowance per model, so cap the window at
-      // 250k: the compaction ceiling is the window minus 15%, so a session
-      // compacts around 212.5k and keeps context under ~250k for quality.
-      // Models with lower pricing tiers or native input caps use smaller limits.
-      //
-      // The free models are left alone: they don't use the allowance. Add a
-      // model here when the catalog gains a paid one.
-      "models": {
-        "claude-haiku-5-5": { "limit": { "input": 115000 } },
-        "deepseek-v4-pro": { "limit": { "input": 250000 } },
-        "deepseek-v4.1-flash": { "limit": { "input": 250000 } },
-        "gemini-4-argon": { "limit": { "input": 250000 } },
-        "glm-5.3": { "limit": { "input": 250000 } },
-        "glm-5.3-flash": { "limit": { "input": 250000 } },
-        "gpt-5.6-luna": { "limit": { "input": 250000 } },
-        "gpt-6-luna": { "limit": { "input": 250000 } },
-        "grok-4.7": { "limit": { "input": 235000 } },
-        "hy3": { "limit": { "input": 192000 } },
-        "hy4": { "limit": { "input": 250000 } },
-        "hy4-preview": { "limit": { "input": 250000 } },
-        "kimi-k2.7-code": { "limit": { "input": 250000 } },
-        "kimi-k3": { "limit": { "input": 250000 } },
-        "kimi-k3.1-pro": { "limit": { "input": 250000 } },
-        "longcat-2.5": { "limit": { "input": 250000 } },
-        "mimo-v2.6-flash": { "limit": { "input": 250000 } },
-        "mimo-v2.6-pro": { "limit": { "input": 250000 } },
-        "minimax-m3": { "limit": { "input": 250000 } },
-        "minimax-m3.1-flash": { "limit": { "input": 250000 } },
-        "muse-spark-1.2-contributor": { "limit": { "input": 250000 } },
-        "muse-spark-1.3-contributor": { "limit": { "input": 250000 } },
-        "qwen3.7-plus": { "limit": { "input": 250000 } },
-        "qwen3.8-flash": { "limit": { "input": 250000 } },
-        "qwen3.8-max": { "limit": { "input": 250000 } },
-        "qwen4-max": { "limit": { "input": 250000 } },
-        "step-5-preview": { "limit": { "input": 250000 } }
-      }
-    },
     // OpenRouter pay-as-you-go, enabled as the successor to OpenCode Go.
-    // The input caps mirror the Go block above: they keep sessions under the
-    // long-context pricing tiers and preserve the ~212.5k compaction ceiling
-    // for response quality.
-    // claude-haiku-5-5 and longcat-2.5 are not on OpenRouter, and Go's
-    // qwen3.8-max maps to the dated snapshot qwen3.8-max-0902.
+    // The input caps keep sessions under the long-context pricing tiers and
+    // preserve the ~212.5k compaction ceiling for response quality.
     "openrouter": {
       "models": {
         "amazon/ergo-1.0": { "limit": { "input": 250000 } },

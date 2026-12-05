@@ -6,6 +6,11 @@
 # `yadm ls-files` and `yadm diff` set CHANGES_POSSIBLE=1 and run a full auto-alt
 # pass on exit. Query the bare repository directly with git instead.
 #
+# Upstream tracking:
+# - https://github.com/yadm-dev/yadm/pull/535 skips auto-alt on read-only git
+#   passthroughs (does not cover `yadm config local.*` reads).
+# - https://github.com/yadm-dev/yadm/pull/538 skips recreating unchanged links.
+#
 # Sourced by sh, bash, and zsh scripts, so this stays POSIX: no `local`, no
 # `[[ ]]`.
 

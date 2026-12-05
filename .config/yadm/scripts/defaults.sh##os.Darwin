@@ -5,6 +5,11 @@
 # http://hints.macworld.com/article.php?story=20131123074223584
 # https://github.com/sqrthree/defaults-write
 
+YADM_SCRIPTS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
+# shellcheck source=./lib/yadm-git.sh
+source "${YADM_SCRIPTS}/lib/yadm-git.sh"
+machine_class="$(yadm_local_config local.class 2>/dev/null || true)"
+
 ###############################################################################
 # General UI/UX                                                               #
 ###############################################################################
@@ -20,7 +25,7 @@ sudo pmset -a womp 0
 sudo pmset -a powernap 0
 
 # Necessary so that closing the lid doesn't wake up the external monitor
-if [[ $(yadm config local.class) == 'Work' ]]; then
+if [[ ${machine_class} == 'Work' ]]; then
   sudo pmset -a lidwake 0
 fi
 
@@ -226,7 +231,7 @@ duti -s org.videolan.vlc m4v viewer
 duti -s org.videolan.vlc mp4 viewer
 
 # Route HTTP/HTTPS URLs through Hammerspoon for URL-based browser routing (Work only, requires urlrouter.lua)
-if [[ $(yadm config local.class) == 'Work' ]]; then
+if [[ ${machine_class} == 'Work' ]]; then
   duti -s org.hammerspoon.Hammerspoon https
   duti -s org.hammerspoon.Hammerspoon http
 fi
@@ -259,7 +264,7 @@ defaults write com.apple.ActivityMonitor SortDirection -int 0
 # iTerm2                                                                      #
 ###############################################################################
 
-BACKUP_FOLDER="${HOME}/Sync/pedro/Briefcase/Backups/MBP.$(yadm config local.class)"
+BACKUP_FOLDER="${HOME}/Sync/pedro/Briefcase/Backups/MBP.${machine_class}"
 if [ -d /Applications/iTerm.app ] && [ -d "${BACKUP_FOLDER}" ]; then
   echo "Setting iTerm preference folder"
   defaults write com.googlecode.iterm2 PrefsCustomFolder "${BACKUP_FOLDER}"

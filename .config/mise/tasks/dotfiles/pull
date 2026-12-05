@@ -3,17 +3,22 @@
 #MISE raw=true
 set -eu
 
-yadm fetch
+# shellcheck source=../../../yadm/scripts/lib/yadm-git.sh
+. "${HOME}/.config/yadm/scripts/lib/yadm-git.sh"
+YADM_REPO_DIR=$(yadm_repo_dir)
+export YADM_REPO_DIR
+
+yadm_git fetch
 
 # List the files that the hard reset would change and that have local edits:
 # uncommitted changes, plus changes from local commits that origin/master lacks.
 # Files whose content already matches origin/master are safe to reset.
 at_risk=$(
   {
-    yadm diff --name-only --no-renames HEAD
-    yadm diff --name-only --no-renames origin/master...HEAD
+    yadm_git diff --name-only --no-renames HEAD
+    yadm_git diff --name-only --no-renames origin/master...HEAD
   } | sort -u | while IFS= read -r file; do
-    yadm diff --quiet origin/master -- ":(top,literal)${file}" || printf '%s\n' "${file}"
+    yadm_git diff --quiet origin/master -- ":(top,literal)${file}" || printf '%s\n' "${file}"
   done
 )
 

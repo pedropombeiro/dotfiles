@@ -21,17 +21,17 @@
 YADM_SCRIPTS=${${(%):-%x}:A:h:h}
 
 source "${YADM_SCRIPTS}/lib/colors.sh"
+source "${YADM_SCRIPTS}/lib/yadm-git.sh"
 
 # Query the repo with plain git: `yadm config local.*` and git passthrough
 # commands trigger auto-alt, which would re-render the files under test.
-repo=$(yadm introspect repo)
-ygit() { git -C "${HOME}" --git-dir="${repo}" --work-tree="${HOME}" "$@"; }
+YADM_REPO_DIR=$(yadm_repo_dir) || exit 1
 
 # Identity, with the same fallbacks yadm uses when local.* isn't set
-local id_class=$(ygit config local.class)
-local id_os=$(ygit config local.os)
+local id_class=$(yadm_local_config local.class)
+local id_os=$(yadm_local_config local.os)
 [[ -n ${id_os} ]] || id_os=$(uname -s)
-local id_distro=$(ygit config local.distro)
+local id_distro=$(yadm_local_config local.distro)
 if [[ -z ${id_distro} ]]; then
   if command -v lsb_release >/dev/null 2>&1; then
     id_distro=$(lsb_release -si 2>/dev/null)
@@ -40,7 +40,7 @@ if [[ -z ${id_distro} ]]; then
   fi
 fi
 
-local -a tracked=( "${(@f)$(ygit ls-files)}" )
+local -a tracked=( "${(@f)$(yadm_git ls-files)}" )
 local -a dirs=( "${(@u)tracked:h}" )
 local -a errors=()
 

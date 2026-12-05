@@ -6,6 +6,11 @@ setopt LOCAL_OPTIONS EXTENDED_GLOB
 YADM_SCRIPTS=$(cd -- "$(dirname -- "${(%):-%x}")/../scripts" &>/dev/null && pwd)
 
 source "${YADM_SCRIPTS}/lib/colors.sh"
+source "${YADM_SCRIPTS}/lib/yadm-git.sh"
+
+if [[ -z ${YADM_HOOK_REPO:-} && -z ${YADM_REPO_DIR:-} ]]; then
+  YADM_REPO_DIR=$(yadm_repo_dir) && export YADM_REPO_DIR
+fi
 
 "${YADM_SCRIPTS}/sync-work-skills.zsh" || exit $?
 
@@ -59,7 +64,7 @@ if [[ -d ${gopro_graphics}/bin ]]; then
 fi
 unset gopro_graphics
 
-class="$(yadm config local.class)"
+class="$(yadm_local_config local.class || true)"
 
 "${YADM_SCRIPTS}/link-private-work-files.zsh"
 if [[ ${class} == Work ]]; then

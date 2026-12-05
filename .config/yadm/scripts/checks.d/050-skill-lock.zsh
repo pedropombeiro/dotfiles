@@ -17,7 +17,8 @@ function check_skill_lock_orphans() {
   fi
 
   source "${YADM_SCRIPTS}/lib/work-skills.zsh"
-  local class=$(yadm config local.class 2>/dev/null)
+  source "${YADM_SCRIPTS}/lib/yadm-git.sh"
+  local class=$(yadm_local_config local.class 2>/dev/null)
 
   local -a orphans
   local s dir

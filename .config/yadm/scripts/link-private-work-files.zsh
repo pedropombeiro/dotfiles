@@ -8,8 +8,9 @@
 YADM_SCRIPTS=$( cd -- "$( dirname -- ${(%):-%x} )" &>/dev/null && pwd )
 
 source "${YADM_SCRIPTS}/lib/colors.sh"
+source "${YADM_SCRIPTS}/lib/yadm-git.sh"
 
-[[ $(yadm config local.class) == Work ]] || exit 0
+[[ $(yadm_local_config local.class || true) == Work ]] || exit 0
 
 private_home="${HOME}/.config/dotfiles/gitlab/home"
 [[ -d ${private_home} ]] || exit 0

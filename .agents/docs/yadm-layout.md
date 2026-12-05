@@ -87,6 +87,19 @@ The top-level `colors.sh` and `iterm2.sh` files forward to their implementations
 in `lib/` for existing NAS callers. Use the `lib/` paths for new callers. Remove
 these compatibility files only after the NAS repository's callers migrate.
 
+Don't run `yadm config local.*` or read-only `yadm` Git passthrough commands
+(for example, `yadm ls-files`, `yadm diff`, or `yadm fetch`) from hooks,
+bootstrap scripts, update steps, or loops. In yadm 3.5, those commands set
+`CHANGES_POSSIBLE=1` and run a full `auto_alt` pass on exit, which adds seconds
+to each command. Source `~/.config/yadm/scripts/lib/yadm-git.sh` and use
+`yadm_local_config` or `yadm_git`. In yadm hooks, those helpers use
+`YADM_HOOK_REPO` and don't run `yadm` again. In other scripts, cache the repo
+path one time with `YADM_REPO_DIR=$(yadm_repo_dir)`. Upstream
+[yadm-dev/yadm#535](https://github.com/yadm-dev/yadm/pull/535) addresses
+read-only Git passthroughs (not `yadm config local.*` reads), and
+[yadm-dev/yadm#538](https://github.com/yadm-dev/yadm/pull/538) skips unchanged
+symlinks in `alt()`. Keep the helper until a released yadm fixes both paths.
+
 ## Update workflows
 
 `mise run dotfiles:update` calls the ordinary executable `scripts/update.zsh`.

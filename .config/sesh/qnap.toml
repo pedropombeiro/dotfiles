@@ -10,6 +10,15 @@ path = "/share/Container"
 # and startup_command = "" falls back to the yazi default_session.
 disable_startup_command = true
 preview_command = "eza --git --icons --color=always --oneline {}"
+windows = [" lazygit", "🤖 opencode"]
+
+[[window]]
+name = " lazygit"
+startup_script = "lazygit"
+
+[[window]]
+name = "🤖 opencode"
+startup_script = "opencode"
 
 [[session]]
 name = "Home Assistant config"

@@ -5,6 +5,10 @@
 [[session]]
 name = "nas"
 path = "/share/Container"
+# Plain interactive shell. sesh creates the pane with the default login shell
+# and then types startup_command into it, so any command nests a second zsh,
+# and startup_command = "" falls back to the yazi default_session.
+disable_startup_command = true
 preview_command = "eza --git --icons --color=always --oneline {}"
 
 [[session]]

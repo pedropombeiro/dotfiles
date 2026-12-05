@@ -2,6 +2,9 @@
 
 export ITERM_ENABLE_SHELL_INTEGRATION_WITH_TMUX=YES
 export ZSH_TMUX_AUTOCONNECT=true
+# Sessions that 565-tmux-autostart.zsh pre-creates in the background at login,
+# before it attaches, so they are ready in the picker. Space separated.
+export NAS_TMUX_PRELOAD_SESSIONS="Dotfiles"
 # Autostart moved to 565-tmux-autostart.zsh. The plugin autostart cannot pass
 # -c, so the session start directory came from tmux defaults and could begin
 # in $HOME when a long-lived server was started elsewhere.

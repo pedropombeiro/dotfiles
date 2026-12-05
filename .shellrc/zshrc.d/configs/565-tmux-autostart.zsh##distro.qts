@@ -15,6 +15,12 @@ _nas_tmux_autostart() {
   # Run once. A failed tmux start must not retry on every prompt.
   [[ -n "$_NAS_TMUX_AUTOSTARTED" ]] && return
   _NAS_TMUX_AUTOSTARTED=1
+  # Pre-create configured sessions in the background before the attach, which
+  # blocks until detach. A failed pre-creation must not break the attach.
+  local s
+  for s in ${(z)NAS_TMUX_PRELOAD_SESSIONS}; do
+    sesh connect -b "$s" >/dev/null 2>&1 || :
+  done
   # Prefer the hostname-named sesh profile (qnap.toml), so the session keeps
   # its name and preview like the plugin did with attach -t/new-session -s.
   # Without a session name, or when sesh cannot resolve it, fall back to the

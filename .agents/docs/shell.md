@@ -82,9 +82,11 @@ On QTS, load Entware and the Docker/yadm paths in `110-entware-profile.sh`,
 Rust paths in `120-rust-path.zsh`, and `MISE_INSTALL_ARCH` in `130-mise-arch.zsh`, before
 path ordering and mise activation. `210-nas-startup.zsh` selects the NAS startup
 directory before activation, and cds only in the initial login shell; tmux panes
-inherit their directory explicitly. `565-tmux-autostart.zsh` starts the initial
-tmux session at the first prompt with `tmux attach || tmux new-session -c $CONFIG_HOME`;
-the OMZ plugin autostart is off because it cannot pass `-c`. Later changes to `PATH` or `MISE_*` variables make
+inherit their directory explicitly. At the first prompt, `565-tmux-autostart.zsh`
+pre-creates the sessions in `NAS_TMUX_PRELOAD_SESSIONS` in the background, then
+connects to the hostname-named sesh profile (`nas` in `qnap.toml`), falling back
+to a bare attach and then to `tmux new-session -c $CONFIG_HOME`. The OMZ plugin
+autostart is off because it cannot pass `-c`. Later changes to `PATH` or `MISE_*` variables make
 mise check the environment again at the first prompt. Keep platform path setup
 before activation so fresh and nested shells can use mise's first-prompt fast path.
 

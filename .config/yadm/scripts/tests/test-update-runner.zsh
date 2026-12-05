@@ -156,6 +156,7 @@ mkdir -p "$sandbox/identity/updates.d" "$sandbox/identity/lib"
 cp "$scripts/updates.d/"*.zsh*(N.) "$sandbox/identity/updates.d/"
 cp "$scripts/lib/startup-benchmark.zsh" "$sandbox/identity/lib/"
 cp "$scripts/lib/self-update-yadm.zsh" "$sandbox/identity/lib/"
+cp "$scripts/lib/yadm-git.sh" "$sandbox/identity/lib/"
 yd() { yadm --yadm-dir "$sandbox/yadm-config" --yadm-data "$sandbox/yadm-data" "$@"; }
 yd init -w "$sandbox/identity" > "$sandbox/yadm-output" 2>&1
 yd add "$sandbox/identity/updates.d" >> "$sandbox/yadm-output" 2>&1

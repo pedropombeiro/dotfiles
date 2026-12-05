@@ -3,13 +3,14 @@
 YADM_SCRIPTS=$( cd -- "$( dirname -- ${(%):-%x} )" &>/dev/null && pwd )
 
 source "${YADM_SCRIPTS}/lib/colors.sh"
+source "${YADM_SCRIPTS}/lib/yadm-git.sh"
 
 GITIGNORE="${HOME}/.gitignore"
 BEGIN_MARKER="# BEGIN yadm-alt (auto-generated, do not edit)"
 END_MARKER="# END yadm-alt"
 
 # (f) splits on newlines, (M) keeps only matching elements, (u) deduplicates, (o) sorts
-local -a alt_lines=( "${(@f)$(yadm ls-files)}" )
+local -a alt_lines=( "${(@f)$(yadm_git ls-files)}" )
 alt_lines=( ${(M)alt_lines:#*\#\#*} )
 # Strip ##... suffix, deduplicate, and sort under the C locale so macOS and Linux
 # produce identical byte-order output regardless of LC_COLLATE.

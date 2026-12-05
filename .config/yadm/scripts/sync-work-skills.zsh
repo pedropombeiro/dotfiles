@@ -2,7 +2,8 @@
 
 set -eu
 
-class=$(yadm config local.class || true)
+source "${0:A:h}/lib/yadm-git.sh"
+class=$(yadm_local_config local.class || true)
 work_dir="${HOME}/.agents/skills.work"
 source "${0:A:h}/lib/work-skills.zsh"
 

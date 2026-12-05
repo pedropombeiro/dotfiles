@@ -11,23 +11,33 @@ source "$tests_dir/lib/test-helpers.zsh"
 test_sandbox
 trap test_cleanup EXIT
 
+git -C "$HOME" init -q
+fixture_files=(
+  '.agents/docs/gdkbox-gcp.md##class.Work,extension.md'
+  '.Brewfile##os.Darwin,class.Personal'
+  '.Brewfile##os.Darwin,class.Work'
+  '.config/opencode/opencode.json##template'
+  '.config/opencode/opencode-notifier.json##template'
+  '.default-gems##os.Darwin'
+  '.hammerspoon/audio.lua##os.Darwin'
+  '.shellrc/zshrc.d/functions/diff_structure##class.Work'
+  '.shellrc/zshrc.d/functions/fgdku##class.Work'
+  '.shellrc/zshrc.d/functions/_fgdku##class.Work'
+  'Developer/gitlab.com/opencode.jsonc##class.Work'
+  'README.md'
+)
+for rel in "${fixture_files[@]}"; do
+  mkdir -p "$HOME/${rel:h}"
+  : > "$HOME/$rel"
+done
+git -C "$HOME" add -- "${fixture_files[@]}"
+
 test_stub yadm <<'EOF'
 #!/usr/bin/env zsh
-[[ $1 == ls-files ]] || exit 1
-cat <<'FILES'
-.agents/docs/gdkbox-gcp.md##class.Work,extension.md
-.Brewfile##os.Darwin,class.Personal
-.Brewfile##os.Darwin,class.Work
-.config/opencode/opencode.json##template
-.config/opencode/opencode-notifier.json##template
-.default-gems##os.Darwin
-.hammerspoon/audio.lua##os.Darwin
-.shellrc/zshrc.d/functions/diff_structure##class.Work
-.shellrc/zshrc.d/functions/fgdku##class.Work
-.shellrc/zshrc.d/functions/_fgdku##class.Work
-Developer/gitlab.com/opencode.jsonc##class.Work
-README.md
-FILES
+# Only repo discovery is allowed; `yadm ls-files` triggers auto-alt.
+[[ -z ${FORBID_YADM:-} ]] || exit 98
+[[ $1 == introspect && $2 == repo ]] || exit 99
+print -r -- "$HOME/.git"
 EOF
 
 expected=$'# Static header\n*.log\n\n# BEGIN yadm-alt (auto-generated, do not edit)\n.Brewfile\n.agents/docs/gdkbox-gcp.md\n.config/opencode/opencode-notifier.json\n.config/opencode/opencode.json\n.default-gems\n.hammerspoon/audio.lua\n.shellrc/zshrc.d/functions/_fgdku\n.shellrc/zshrc.d/functions/diff_structure\n.shellrc/zshrc.d/functions/fgdku\nDeveloper/gitlab.com/opencode.jsonc\n# END yadm-alt\n\n# Static footer\n*.tmp'
@@ -55,5 +65,12 @@ zsh -df -c '
   [[ $LC_COLLATE == en_US.UTF-8 ]] || { print -ru2 "LC_COLLATE changed: $LC_COLLATE"; exit 1; }
 ' _ "$scripts_dir"
 test_assert_equal 'idempotent under LC_COLLATE=en_US.UTF-8' "$expected" "$(cat -- "$HOME/.gitignore")"
+
+# Inside a yadm hook, YADM_HOOK_REPO avoids invoking yadm altogether.
+env FORBID_YADM=1 YADM_HOOK_REPO="$HOME/.git" YADM_HOOK_WORK="$HOME" zsh -df -c '
+  set -e
+  source "$1/update-gitignore-alt.zsh" >/dev/null
+' _ "$scripts_dir"
+test_assert_equal 'hook mode skips yadm' "$expected" "$(cat -- "$HOME/.gitignore")"
 
 print 'PASS: update-gitignore-alt sorts deterministically under C locale without leaking locale vars'

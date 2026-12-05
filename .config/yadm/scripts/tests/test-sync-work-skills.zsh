@@ -10,7 +10,13 @@ sandbox=$TEST_SANDBOX
 fail() { print -ru2 -- "FAIL: $*"; exit 1; }
 
 mkdir -p "$HOME/.agents/skills.work/"{esquery,gdkbox-workflows}
-export FIXTURE_CLASS=Work FIXTURE_MODE=noop
+git -C "$HOME" init -q
+set_class() {
+  export FIXTURE_CLASS=$1
+  git -C "$HOME" config local.class "$1"
+}
+set_class Work
+export FIXTURE_MODE=noop
 export FIXTURE_TRACE="$sandbox/trace"
 lock="$HOME/.agents/.skill-lock.json"
 shared="$HOME/.agents/skills/esquery"
@@ -23,7 +29,10 @@ cp "$lock" "$sandbox/lock-before"
 
 test_stub yadm <<'EOF'
 #!/usr/bin/env zsh
-print -r -- "$FIXTURE_CLASS"
+# Only repo discovery is allowed; `yadm config local.*` triggers auto-alt.
+[[ -z ${FORBID_YADM:-} ]] || exit 98
+[[ $1 == introspect && $2 == repo ]] || exit 99
+print -r -- "$HOME/.git"
 EOF
 test_stub npx <<'EOF'
 #!/usr/bin/env zsh
@@ -76,9 +85,12 @@ export FIXTURE_MODE=failure
 run_sync 7
 cmp -s "$lock" "$sandbox/lock-before" || fail 'failed update rewrote lockfile'
 
-export FIXTURE_CLASS=Personal
+set_class Personal
 run_sync 0
-export FIXTURE_CLASS=Work
+set_class Work
+
+# Inside a yadm hook, YADM_HOOK_REPO avoids invoking yadm altogether.
+test_expect_status 'hook mode skips yadm' 0 env FORBID_YADM=1 YADM_HOOK_REPO="$HOME/.git" YADM_HOOK_WORK="$HOME" zsh -df "$scripts/sync-work-skills.zsh"
 
 for mode in update partial-failure; do
   export FIXTURE_MODE=$mode

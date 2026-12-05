@@ -7,8 +7,10 @@ YADM_SCRIPTS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../scripts" &>/dev/null 
 
 # shellcheck source=../scripts/lib/colors.sh
 source "${YADM_SCRIPTS}/lib/colors.sh"
+# shellcheck source=../scripts/lib/yadm-git.sh
+source "${YADM_SCRIPTS}/lib/yadm-git.sh"
 
-class="$(yadm config --get local.class)"
+class="$(yadm_local_config local.class || true)"
 
 steps=(
   "Sign in to the App Store, then run 'mise bootstrap --only packages --yes' to install the App Store apps."

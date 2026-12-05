@@ -194,7 +194,7 @@
     },
     {
       // Exposes the `vent` tool and `resolve-vent` skill for recording and resolving friction.
-      "package": "opencode-vent@0.4.2",
+      "package": "opencode-vent@0.5.0",
       "options": {
 {% if yadm.class == "Work" %}
         "defaultDestination": "gitlab",
@@ -213,18 +213,27 @@
             "type": "gitlab",
             "project": "pedropombeiro/work-friction",
             "confidential": false,
-            "labels": ["agent-friction"],
-            "reopenLabels": ["resolution::cannot-reproduce", "resolution::mitigated"],
-            "resolutionLabelPrefix": "resolution::",
+            "labels": {
+              "always": ["agent-friction"],
+              "category": "type::",
+              "allowed": ["type::", "repo::", "area::"],
+              "resolution": "resolution::",
+              "reopen": ["resolution::cannot-reproduce", "resolution::mitigated"]
+            },
             "changeRequest": { "mode": "required", "approval": "auto" }
           },
 {% endif %}
           "github": {
             "type": "github",
             "repo": "pedropombeiro/agent-friction",
-            "labels": ["agent-friction"],
-            "reopenLabels": ["resolution::cannot-reproduce", "resolution::mitigated"],
-            "resolutionLabelPrefix": "resolution::",
+            // Label scheme (v0.5.0+): https://github.com/pedropombeiro/opencode-plugins/issues/297
+            "labels": {
+              "always": ["agent-friction"],
+              "category": "type::",
+              "allowed": ["type::", "repo::", "area::"],
+              "resolution": "resolution::",
+              "reopen": ["resolution::cannot-reproduce", "resolution::mitigated"]
+            },
             "changeRequest": { "mode": "required", "approval": "auto" },
 {% if yadm.class == "Work" %}
             // Personal friction found in an enforced GitLab checkout, with an `unrelatedReason`.
@@ -597,6 +606,12 @@
   "permissions": [
     // Defaults and .env rules. Keep sample-file exceptions after the .env denies.
     { "action": "*", "resource": "*", "effect": "ask" },
+    // Deny whole-filesystem walks: slow on the NAS, and git ls-files/git grep
+    // (yadm equivalents in $HOME) come first. See ~/.agents/docs/tool-usage.md.
+    { "action": "shell", "resource": "find / *", "effect": "deny" },
+    { "action": "shell", "resource": "find ~ *", "effect": "deny" },
+    { "action": "shell", "resource": "fd . / *", "effect": "deny" },
+    { "action": "shell", "resource": "fd . ~ *", "effect": "deny" },
     { "action": "read", "resource": "*", "effect": "allow" },
     { "action": "read", "resource": "*.env", "effect": "deny" },
     { "action": "read", "resource": "*.env.*", "effect": "deny" },

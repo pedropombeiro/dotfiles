@@ -297,6 +297,14 @@ downloads a pinned grc release, and Renovate reads the pin from its
 Skills installed by `npx skills` are the exception. They stay tracked so
 upstream changes show up in `yadm diff`.
 
+Install them with the global flag: `npx skills add <repo> -g`. Without `-g`,
+the CLI treats the current directory as a project root, and when the command
+runs from `$HOME`, that root is the yadm checkout. The CLI then writes
+`~/skills-lock.json` and leaves `~/.agents/.skill-lock.json` untouched, while
+its output still claims a global install. Check after installing: the entry
+(source, commit, `skillFolderHash`) must land in `~/.agents/.skill-lock.json`,
+which the `skills` manager reads.
+
 ## Public repository
 
 The repository is public on GitHub. Track a Work file only if its content would

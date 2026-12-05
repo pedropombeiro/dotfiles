@@ -66,6 +66,20 @@ act on keystrokes while replies do not reach the terminal, which looks like a
 frozen session. SSH cannot resume such a TCP connection. The keepalive detects
 the failed transport and `ssh_persist` establishes a new one.
 
+## macOS instant connect failure by hostname
+
+On Pedro's Mac, `ssh` can fail instantly by hostname with
+`ssh: connect to host <host> port 22: Undefined error: 0` (errno 0). The same
+command succeeds with a literal IP or with any nonzero `ConnectTimeout`.
+`nc -z <host> 22` and name resolution look healthy, so the failure looks like an
+`ssh` config bug. The Proton VPN network extension stays loaded after the user
+disconnects the VPN, and it is the prime suspect for this network-stack quirk.
+
+When an `ssh` command fails instantly with `Undefined error: 0` on the Mac, add
+`-o ConnectTimeout=5` before suspecting DNS, the `ssh` config, or the remote
+host. The `nas-secrets` script does this in its `ssh` calls. Disabling the
+Proton VPN network extension may remove the quirk at the source.
+
 ## Alternatives
 
 Entware provides `mosh-server` for the NAS. Mosh can resume across network

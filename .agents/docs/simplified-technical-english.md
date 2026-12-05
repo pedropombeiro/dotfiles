@@ -29,9 +29,12 @@ Do not apply STE to:
 Map the vendored skill's two modes to artifacts:
 
 - **Strict**: procedures, error messages, tool descriptions, commit message bodies,
-  and inter-agent text. Apply all rules, with the hard sentence length caps.
+  and inter-agent text. Apply all rules, with the hard sentence length caps and
+  no contractions.
 - **STE-flavored**: MR descriptions, READMEs, changelogs, and explanatory prose.
-  Apply the structural rules. Treat the lexical rules as advisory.
+  Apply the structural rules. Treat the lexical rules as advisory. Use common
+  contractions (`can't`, `don't`, `won't`, `it's`, `you're`) when they sound
+  natural.
 
 Chat replies follow STE-flavored mode, but chat replies that explain a procedure
 follow strict mode.
@@ -80,7 +83,9 @@ linter when `ste` is not installed yet.
 - `ste` (Go binary from the [stuffbucket/vale](https://github.com/stuffbucket/vale)
   releases, installed as `ste` in `~/.local/bin`): checks the structural rules and
   the vocabulary. Run `ste lint --audit <files>`. In audit mode the linter always
-  exits 0, so the result list does not block a workflow.
+  exits 0, so the result list does not block a workflow. `~/.config/vale-ste/config.yml`
+  disables `STE.Contractions` so STE-flavored prose can use contractions without
+  error noise. Check strict-mode text for uncontracted forms manually.
 - Python linter (ships with the vendored skill):
   `python3 ~/.agents/skills/asd-ste100/scripts/ste-lint.py <files>`. It checks the
   structural rules only. It exits 1 when hard violations are more than

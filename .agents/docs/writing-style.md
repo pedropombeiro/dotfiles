@@ -29,6 +29,9 @@ the source of truth.
   structure complex information logically.
 - Maintain a professional register. Write in complete, grammatically correct sentences and avoid slang, excessive
   punctuation, and emoji overuse.
+- Use common contractions (`can't`, `don't`, `doesn't`, `isn't`, `it's`, `won't`, `you're`, `we're`) in STE-flavored
+  prose when they sound natural. Avoid awkward or three-word contractions (`shouldn't've`, `mightn't`), and keep
+  strict-mode procedures and error messages uncontracted.
 - Be direct and concise without sounding dismissive.
 
 ## Collaboration Style

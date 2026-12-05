@@ -1,0 +1,6 @@
+# User defaults for `ste` (stuffbucket/vale).
+# Contractions are allowed and encouraged in STE-flavored prose per
+# ~/.agents/docs/writing-style.md and ~/.agents/docs/simplified-technical-english.md.
+rules:
+  STE.Contractions:
+    disabled: true

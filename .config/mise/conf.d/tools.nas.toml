@@ -24,10 +24,11 @@ version = "3.14"
 [tools."github:jgm/pandoc".platforms]
 linux-x64 = { asset_pattern = "pandoc-*-linux-amd64.tar.gz" }
 
-# Terminal recorder: renders .tape scripts into GIFs. Needs ttyd (Entware) and
-# ffmpeg (already installed) on PATH at runtime.
+# Terminal recorder: renders .tape scripts into GIFs. Needs ffmpeg (already
+# installed) on PATH at runtime. Since v2.0.0 it renders the terminal itself,
+# so ttyd is no longer needed.
 [tools."github:charmbracelet/vhs"]
-version = "0.12.1"
+version = "2.0.0"
 
 [tools."github:charmbracelet/vhs".platforms]
 linux-x64 = { asset_pattern = "vhs_*_Linux_x86_64.tar.gz" }

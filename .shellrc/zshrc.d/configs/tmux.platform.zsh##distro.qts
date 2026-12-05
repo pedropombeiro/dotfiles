@@ -2,4 +2,7 @@
 
 export ITERM_ENABLE_SHELL_INTEGRATION_WITH_TMUX=YES
 export ZSH_TMUX_AUTOCONNECT=true
-export ZSH_TMUX_AUTOSTART=true
+# Autostart moved to 565-tmux-autostart.zsh. The plugin autostart cannot pass
+# -c, so the session start directory came from tmux defaults and could begin
+# in $HOME when a long-lived server was started elsewhere.
+export ZSH_TMUX_AUTOSTART=false

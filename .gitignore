@@ -178,6 +178,7 @@ Thumbs.db
 .shellrc/zshrc.d/configs/210-nas-startup.zsh
 .shellrc/zshrc.d/configs/530-os.zsh
 .shellrc/zshrc.d/configs/540-rails.zsh
+.shellrc/zshrc.d/configs/565-tmux-autostart.zsh
 .shellrc/zshrc.d/configs/580-1password-cli.zsh
 .shellrc/zshrc.d/configs/592-gdk.zsh
 .shellrc/zshrc.d/configs/593-grc-rs.zsh

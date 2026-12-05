@@ -1,0 +1,23 @@
+#!/usr/bin/env zsh
+
+# Start the initial tmux session with an explicit start directory.
+# The OMZ tmux plugin autostart (disabled in tmux.platform.zsh) runs plain
+# `tmux attach || tmux new-session`, so the start directory came from tmux
+# defaults and could begin in $HOME when a long-lived server was started
+# elsewhere. Passing -c makes the directory deterministic. CONFIG_HOME is
+# set earlier by 210-nas-startup.zsh, and zinit's turbo precmd (registered
+# by 560-tmux.zsh) fires before this hook, so deferred plugins load first.
+autoload -Uz add-zsh-hook
+
+_nas_tmux_autostart() {
+  # Same guards as the OMZ plugin: only initial, non-tmux, non-editor shells.
+  [[ -n "$TMUX" || -n "$INSIDE_EMACS" || -n "$EMACS" || -n "$VIM" || -n "$INTELLIJ_ENVIRONMENT_READER" || -n "$ZED_TERM" ]] && return
+  # Run once. A failed tmux start must not retry on every prompt.
+  [[ -n "$_NAS_TMUX_AUTOSTARTED" ]] && return
+  _NAS_TMUX_AUTOSTARTED=1
+  command tmux attach || command tmux new-session -c "${CONFIG_HOME:-$HOME}"
+  # Parity with the plugin's AUTOQUIT: exiting tmux closes the SSH session.
+  exit
+}
+
+add-zsh-hook precmd _nas_tmux_autostart

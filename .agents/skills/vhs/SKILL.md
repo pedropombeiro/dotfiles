@@ -49,6 +49,15 @@ Output demo.webm                   # WebM video
 
 Multiple `Output` lines = multiple formats from one tape.
 
+Quote every `Output` path. The v2.0.0 tape parser rejects unquoted absolute
+paths: the leading `/` starts a new command, so parsing fails with
+`Expected file path after output` / `Invalid command: share`. A quoted
+path works on both v1 and v2:
+
+```tape
+Output "/abs/path/demo.gif"        # quoted: works on v1 and v2
+```
+
 ### Settings
 
 ```tape

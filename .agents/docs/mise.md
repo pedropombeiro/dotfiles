@@ -16,6 +16,16 @@ Linux update scripts don't run `mise bootstrap`. The `macos-launchd-agents`
 scope, also called `launchd`, covers user LaunchAgents only. Add a scope to
 `updates.d/010-macos.zsh##os.Darwin` when you declare a new resource type.
 
+Applying the `macos-launchd-agents` scope is additive: it loads the agents the
+config declares and reports already-loaded ones, and it does not unload agents
+removed from the config. After deleting an agent from
+`bootstrap.macos.toml`, unload it by hand and confirm:
+
+```sh
+launchctl bootout gui/$(id -u)/<label>
+launchctl list | grep <label-part>   # expect no output
+```
+
 Do not run bare `mise bootstrap`: its dotfile, macOS default, and user
 configuration overlap YADM workflows. With mise 2026.9.14 it also exits with
 `no task bootstrap found` at its `task` phase, with or without `--dry-run`,

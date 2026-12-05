@@ -21,7 +21,10 @@ Do not apply STE to:
 
 - STE governs grammar, vocabulary, and sentence structure.
 - [Writing Style](writing-style.md) governs tone, greetings, emoji, layout,
-  hyperlinks, and artifact templates.
+  dash punctuation, hyperlinks, and artifact templates.
+- The dash rule in [Writing Style](writing-style.md) (at most one single `-` per
+  response, no em dashes or double hyphens) overrides STE's allowance for em
+  dashes.
 - Terse acknowledgments (`Fixed :thumbsup:`) stay as-is.
 
 ## Modes
@@ -80,8 +83,8 @@ Standard substitutions for agent prose:
 The two linters examine the same text. Run `ste` when it exists. Use the Python
 linter when `ste` is not installed yet.
 
-- `ste` (Go binary from the [stuffbucket/vale](https://github.com/stuffbucket/vale)
-  releases, installed as `ste` in `~/.local/bin`): checks the structural rules and
+- `ste` (Go binary from [stuffbucket/vale](https://github.com/stuffbucket/vale)
+  releases, installed by mise as `ste`): checks the structural rules and
   the vocabulary. Run `ste lint --audit <files>`. In audit mode the linter always
   exits 0, so the result list does not block a workflow. `~/.config/vale-ste/config.yml`
   disables `STE.Contractions` so STE-flavored prose can use contractions without
@@ -96,11 +99,13 @@ check the rules about approved meanings and parts of speech. Run the linter on a
 draft, fix the results with judgment, and then apply the skill's review step.
 
 Keep a result that names a technical name or quoted example. The linter cannot
-know that the text quotes a term on purpose.
+know that the text quotes a term on purpose. `ste` can also join Markdown table
+rows without periods into one long sentence.
 
 ## Install and update
 
-`mise run dotfiles:ste` downloads the pinned release for the platform, verifies
-the checksum, and installs `ste` to `~/.local/bin`. Renovate proposes version
-bumps through the pin comment in `~/.config/mise/conf.d/global.toml`. The binary
-is static (Go), so the old glibc on the NAS is not a problem.
+`[tools."github:stuffbucket/vale"]` in `~/.config/mise/conf.d/global.toml`
+installs `ste` with `rename_exe = "ste"` so it doesn't collide with
+`errata-ai/vale`. Standard `mise install` and `mise upgrade` manage downloads,
+checksums, and updates. The binary is static (Go), so the old glibc on the NAS
+is not a problem.

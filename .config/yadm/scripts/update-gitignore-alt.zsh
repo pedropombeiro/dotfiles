@@ -39,10 +39,18 @@ if [[ -f "${GITIGNORE}" ]]; then
     while [[ "${before}" == *$'\n' ]]; do before=${before%$'\n'}; done
     while [[ "${after}" == $'\n'* ]]; do after=${after#$'\n'}; done
     if [[ -n "${after}" ]]; then
-      printf '%s\n\n%s\n\n%s\n' "${before}" "${alt_section}" "${after}" >"${GITIGNORE}"
+      local new_content="$(printf '%s\n\n%s\n\n%s\n' "${before}" "${alt_section}" "${after}")"
     else
-      printf '%s\n\n%s\n' "${before}" "${alt_section}" >"${GITIGNORE}"
+      local new_content="$(printf '%s\n\n%s\n' "${before}" "${alt_section}")"
     fi
+    # Command substitution strips the trailing newline, as $(<file) does for the
+    # read-back content, so the comparison is balanced. Skip the rewrite when
+    # the generated section already matches; repeated runs would only churn
+    # the file mtime.
+    if [[ "${new_content}" == "${content}" ]]; then
+      return 0 2>/dev/null || exit 0
+    fi
+    printf '%s\n' "${new_content}" >"${GITIGNORE}"
   else
     printf '\n%s\n' "${alt_section}" >>"${GITIGNORE}"
   fi

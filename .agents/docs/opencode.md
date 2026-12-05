@@ -127,6 +127,11 @@ rules last, and the last match wins. A rule in an agent therefore overrides a gl
 - A project config can define agents, and one in the session's own directory is the narrowest place for an agent that
   only that session needs. The Readeck video takeaways pipeline on the NAS works that way: the NAS repository holds
   `compose/readeck/video-takeaways-agent.jsonc`, and the daemon copies it into the pipeline's work directory at startup.
+- `opencode run --standalone` can hang at shutdown when the full plugin stack is loaded: the CLI waits on its
+  `opencode serve --stdio --port 0` child, which never exits while the MCP and plugin connections are up, even when the
+  prompt itself finished or failed in under a second. The pending-child notice appears after ~100s and a
+  `shutdown deadline exceeded` after ~90s more, but the process lingers either way. Wrap unattended one-shot runs in
+  `timeout` (the release-radar digest gate uses 900s) so a wedged run cannot hold a lock or a cron slot indefinitely.
 
 ## Secret Protection
 

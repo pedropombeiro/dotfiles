@@ -80,12 +80,19 @@ When the user approves a change that touches this directory, deliver it as a pat
    with the `question` tool and offer to show the full diff. Request changes the same way:
    edit `b/`, regenerate the patch, and ask again. The NAS has no Plannotator because its
    remote mode listens on every interface without a login.
-1. After approval, give the user these commands, and name the protected paths:
+1. After approval, name the protected paths and give the user this command:
 
    ```sh
-   cd ~ && yadm apply <path>/change.patch
-   yadm alt  # only when the patch changes a ##template file
+   cd ~ && \
+     yadm apply <path>/change.patch && \
+     yadm alt && \
+     rm -rf <path>
    ```
+
+   Include `yadm alt` only when the patch changes a `##template` or `##` file.
+   Put `rm -rf <path>` at the end of the `&&` chain, and do not add a cleanup
+   instruction for `<path>`. The shell removes `<path>` only when earlier steps
+   succeed.
 
 Don't apply the patch yourself, and don't write protected files through shell
 commands. The deny rule exists so the user applies these changes.

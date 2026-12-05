@@ -851,6 +851,11 @@
     { "action": "shell", "resource": "npx prettier *", "effect": "allow" },
     { "action": "shell", "resource": "vale *", "effect": "allow" },
     { "action": "shell", "resource": "uv run vale *", "effect": "allow" },
+    { "action": "shell", "resource": "ste lint *", "effect": "allow" },
+    { "action": "shell", "resource": "ste rules*", "effect": "allow" },
+    { "action": "shell", "resource": "ste version*", "effect": "allow" },
+    { "action": "shell", "resource": "python3 ~/.agents/skills/asd-ste100/scripts/ste-lint.py *", "effect": "allow" },
+    { "action": "shell", "resource": "python3 */.agents/skills/asd-ste100/scripts/ste-lint.py *", "effect": "allow" },
     { "action": "execute", "resource": "*", "effect": "allow" },
     { "action": "external_directory", "resource": "~/.agents/docs/*", "effect": "allow" },
     { "action": "external_directory", "resource": "/tmp", "effect": "allow" },
@@ -1074,6 +1079,10 @@
     { "action": "shell", "resource": "shfmt -w*", "effect": "ask" },
     { "action": "shell", "resource": "shfmt * -w*", "effect": "ask" },
     { "action": "shell", "resource": "golangci-lint run*--fix*", "effect": "ask" },
+    { "action": "shell", "resource": "ste * --fix*", "effect": "ask" },
+    { "action": "shell", "resource": "ste * -fix*", "effect": "ask" },
+    { "action": "shell", "resource": "ste * --output*", "effect": "ask" },
+    { "action": "shell", "resource": "ste * -output*", "effect": "ask" },
     // RuboCop autocorrect (-a, -A, -x, --autocorrect*, --auto-correct*, --fix-layout) and
     // --auto-gen-config, which writes .rubocop_todo.yml.
     { "action": "shell", "resource": "*bundle exec rubocop*--auto*", "effect": "ask" },

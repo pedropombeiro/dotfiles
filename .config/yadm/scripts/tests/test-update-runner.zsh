@@ -159,7 +159,7 @@ cp "$scripts/lib/self-update-yadm.zsh" "$sandbox/identity/lib/"
 yd() { yadm --yadm-dir "$sandbox/yadm-config" --yadm-data "$sandbox/yadm-data" "$@"; }
 yd init -w "$sandbox/identity" > "$sandbox/yadm-output" 2>&1
 yd add "$sandbox/identity/updates.d" >> "$sandbox/yadm-output" 2>&1
-  common_a=$'tldr\nzinit\nzsh bytecode\ntmux plugins\nbat theme\nGeoLite2 database\nnpm\nopencode skills\nopencode telemetry'
+  common_a=$'tldr\nzinit\nzsh bytecode\ntmux plugins\nbat theme\nGeoLite2 database\nnpm\nopencode skills\nopencode telemetry\nSTE linter'
   common_b=$'zsh benchmark\nyazi plugins\ngit hooks\nneovim plugins\nneovim benchmark\nconfig checks'
 for identity in Darwin:Personal Darwin:Work Linux:Personal Linux:Work Linux:NAS:qts; do
   parts=("${(@s/:/)identity}")

@@ -2,8 +2,23 @@
   "dismissed": {
     "findSkillsPrompt": true
   },
-  "lastSelectedAgents": ["codex", "gemini-cli", "github-copilot", "opencode"],
+  "lastSelectedAgents": [
+    "codex",
+    "gemini-cli",
+    "github-copilot",
+    "opencode"
+  ],
   "skills": {
+    "asd-ste100": {
+      "commit": "c5026c9e262e62bf8c500a46a195a92b2469765f",
+      "installedAt": "2026-12-05T11:29:31.314Z",
+      "skillFolderHash": "c5026c9e262e62bf8c500a46a195a92b2469765f",
+      "skillPath": "SKILL.md",
+      "source": "danyuchn/asd-ste100-skill",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/danyuchn/asd-ste100-skill.git",
+      "updatedAt": "2026-12-05T11:29:31.314Z"
+    },
     "clickhouse-best-practices": {
       "commit": "19b32426959fe67b692aa1ed944e2259c0a82a9e",
       "installedAt": "2026-09-07T08:03:05.918Z",

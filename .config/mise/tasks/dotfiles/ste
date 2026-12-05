@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+#MISE description="Install or update the pinned STE linter (ste)"
+#USAGE flag "--check" help="Exit 1 when ste is missing or not at the pinned version"
+set -euo pipefail
+
+version="${STE_LINTER_VERSION:-}"
+if [[ -z "$version" ]]; then
+  echo "STE_LINTER_VERSION is not set; check ~/.config/mise/conf.d/env.ste.toml" >&2
+  exit 1
+fi
+
+# renovate: datasource=github-releases depName=stuffbucket/vale
+# (the version itself lives in conf.d/global.toml so Renovate finds it)
+
+if [[ "${usage_check:-false}" == "true" ]]; then
+  if ! command -v ste >/dev/null 2>&1; then
+    echo "ste is not installed" >&2
+    exit 1
+  fi
+  if ! ste version 2>/dev/null | grep -q "${version#v}"; then
+    echo "ste is not at the pinned version ${version}" >&2
+    exit 1
+  fi
+  exit 0
+fi
+
+os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+case "$(uname -m)" in
+  arm64 | aarch64) arch="arm64" ;;
+  *) arch="amd64" ;;
+esac
+
+base="https://github.com/stuffbucket/vale/releases/download/${version}"
+archive="vale_${version#v}_${os}_${arch}.tar.gz"
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/ste-install.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+
+echo "Downloading ${base}/${archive} ..."
+curl -fsSL -o "${tmp}/${archive}" "${base}/${archive}"
+curl -fsSL -o "${tmp}/checksums.txt" "${base}/checksums.txt"
+
+if command -v sha256sum >/dev/null 2>&1; then
+  sum="$(sha256sum "${tmp}/${archive}" | awk '{print $1}')"
+else
+  sum="$(shasum -a 256 "${tmp}/${archive}" | awk '{print $1}')"
+fi
+grep -qx "${sum}  ${archive}" "${tmp}/checksums.txt" || {
+  echo "Checksum mismatch for ${archive}" >&2
+  exit 1
+}
+
+tar -xzf "${tmp}/${archive}" -C "$tmp"
+binary="$(find "$tmp" -maxdepth 1 -type f -perm -u+x | head -1)"
+if [[ -z "$binary" ]]; then
+  echo "No executable found in ${archive}" >&2
+  exit 1
+fi
+
+mkdir -p "$HOME/.local/bin"
+install -m 0755 "$binary" "$HOME/.local/bin/ste"
+echo "Installed $(ste version) to $HOME/.local/bin/ste"

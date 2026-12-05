@@ -19,6 +19,12 @@ BUNDLE_USER_CACHE = "{{env.HOME}}/.cache/bundler"
 MISE_CARGO_HOME = "{{env.HOME}}/.local/share/cargo"
 MISE_RUSTUP_HOME = "{{env.HOME}}/.local/share/rustup"
 
+# Version pin for the STE linter (mise run dotfiles:ste installs it as `ste`).
+# In this unqualified fragment so every machine reads it, unlike the env.<role>
+# fragments, which load only for their named environment.
+# renovate: datasource=github-releases depName=stuffbucket/vale
+STE_LINTER_VERSION = "v0.15.0"
+
 [tools]
 # ── Shell UX ──────────────────────────────────────────────────────────
 # Shell history with sync and search

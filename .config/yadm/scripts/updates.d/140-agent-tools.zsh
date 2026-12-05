@@ -14,6 +14,11 @@ step_opencode_telemetry() {
   "${YADM_SCRIPTS}/checks.d/020-opencode-telemetry.zsh" --fix
 }
 
+step_ste_linter() {
+  mise run dotfiles:ste
+}
+
 _update_watch skills
 _update_register "opencode skills" step_opencode_skills
 _update_register "opencode telemetry" step_opencode_telemetry
+_update_register "STE linter" step_ste_linter

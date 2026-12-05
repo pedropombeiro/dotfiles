@@ -112,6 +112,7 @@ the source of truth.
 
 - Single dashes (`-`) over semicolons or parenthetical asides. Never double-hyphens (`--`) or the em-dash character
   (`—`, U+2014).
+- At most one dash per response; prefer commas or parentheses.
 - Backtick-wrapped code identifiers everywhere.
 - Hyperlink code references, don't just name them. When citing a file, function, config
   key, or line range in GitLab prose, link it so the reader can jump straight there:

@@ -269,6 +269,23 @@ tooling. Reserve `type::bug` for customer-visible product defects. A change that
 corrects internal tooling behavior does not qualify as a product bug merely
 because it fixes an error.
 
+## Editing GitHub pull requests
+
+A pull request's author is the account that opened it, which is not always the
+owner of the head branch. When someone opens a PR from your fork's branch, that
+person is the author, and GitHub lets only the PR author and repo maintainers
+edit the title, description, and metadata. Editing the body fails with
+`UpdatePullRequest` permission errors.
+
+Before editing a PR you did not open, confirm the author:
+
+```sh
+gh pr view <number|url> --json author --jq .author.login
+```
+
+If the PR author is not you, do not edit the body. Ask the author for the
+change, or comment with the proposed text instead.
+
 ## Push Shortcuts
 
 | Command | Equivalent                                | When to use                          |

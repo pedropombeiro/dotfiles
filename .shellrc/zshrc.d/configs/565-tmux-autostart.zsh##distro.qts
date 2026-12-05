@@ -15,7 +15,15 @@ _nas_tmux_autostart() {
   # Run once. A failed tmux start must not retry on every prompt.
   [[ -n "$_NAS_TMUX_AUTOSTARTED" ]] && return
   _NAS_TMUX_AUTOSTARTED=1
-  command tmux attach || command tmux new-session -c "${CONFIG_HOME:-$HOME}"
+  # Prefer the hostname-named sesh profile (qnap.toml), so the session keeps
+  # its name and preview like the plugin did with attach -t/new-session -s.
+  # Without a session name, or when sesh cannot resolve it, fall back to the
+  # plain attach, then to an explicitly placed new session.
+  if [[ -n "$ZSH_TMUX_DEFAULT_SESSION_NAME" ]]; then
+    sesh connect "$ZSH_TMUX_DEFAULT_SESSION_NAME" || command tmux attach || command tmux new-session -c "${CONFIG_HOME:-$HOME}"
+  else
+    command tmux attach || command tmux new-session -c "${CONFIG_HOME:-$HOME}"
+  fi
   # Parity with the plugin's AUTOQUIT: exiting tmux closes the SSH session.
   exit
 }

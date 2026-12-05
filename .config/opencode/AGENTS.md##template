@@ -33,6 +33,12 @@ the task needs them.
 - For code or config in tracked git files, prefer `git ls-files` and `git grep`.
 - Use `Glob` and `Grep` only when untracked or ignored files matter.
 
+## Vent issues
+
+- Any request mentioning vent items, friction items, or a vent destination (such as
+  `agent-friction`): invoke the `resolve-vent` skill before reading any issue or touching
+  files.
+
 ## Permission Prompt Hygiene
 
 - Use the shell tool's `workdir` parameter instead of `git -C`.

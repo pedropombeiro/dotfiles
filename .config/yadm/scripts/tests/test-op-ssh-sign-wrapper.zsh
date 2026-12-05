@@ -83,6 +83,31 @@ calls=$(<"$TEST_SIGN_STATE_DIR/calls.log")
 test_assert_equal 'sign call args' '-Y sign -n git -f pubkey payload' "$calls"
 print 'PASS: signs normally when unlocked and agent has keys'
 
+# Case 2b: The macOS launchd SSH agent (the default for launchd-spawned
+# processes such as tmux servers) has no keys and can never sign commits, so
+# the wrapper must ignore SSH_AUTH_SOCK pointing at it and fall back to
+# 1Password's agent socket.
+op_ssh_agent_sock_saved=$OP_SSH_AGENT_SOCK
+op_ssh_agent_sock_1p="$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+unset OP_SSH_AGENT_SOCK
+mkdir -p "${op_ssh_agent_sock_1p:h}"
+: > "$op_ssh_agent_sock_1p"
+SSH_AUTH_SOCK=/var/run/com.apple.launchd.test.1234/Listeners \
+  TEST_CONSOLE_LOCKED=false TEST_SSH_ADD_STATUS=0 TEST_SIGN_STATUS=0 \
+  test_expect_status 'launchd agent fallback' 0 "$wrapper" -Y sign -n git -f pubkey payload
+print 'PASS: ignores the launchd SSH agent and signs through 1Password socket'
+
+# Case 2c: A non-launchd SSH_AUTH_SOCK is still honored; an unusable one still
+# fails the pre-flight instead of silently falling back.
+SSH_AUTH_SOCK="$TEST_SANDBOX/other.sock" \
+  TEST_CONSOLE_LOCKED=false TEST_SSH_ADD_STATUS=0 \
+  test_expect_status 'custom SSH_AUTH_SOCK honored' 1 "$wrapper" -Y sign -n git -f pubkey payload
+output=$(<"$TEST_SANDBOX/output")
+assert_contains 'custom socket reason' 'socket is missing' "$output"
+print 'PASS: still honors a non-launchd SSH_AUTH_SOCK'
+
+export OP_SSH_AGENT_SOCK="$op_ssh_agent_sock_saved"
+
 # Case 3: Pre-flight fails fast when macOS screen is locked without invoking op-ssh-sign.
 reset_state
 TEST_CONSOLE_LOCKED=true TEST_SSH_ADD_STATUS=0 TEST_SIGN_STATUS=0 \

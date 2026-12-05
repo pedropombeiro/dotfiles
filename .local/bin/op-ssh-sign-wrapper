@@ -6,7 +6,13 @@ set -o pipefail
 
 SIGN_BIN="${OP_SSH_SIGN_BIN:-/Applications/1Password.app/Contents/MacOS/op-ssh-sign}"
 DEFAULT_AGENT_SOCK="$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
-AGENT_SOCK="${OP_SSH_AGENT_SOCK:-${SSH_AUTH_SOCK:-$DEFAULT_AGENT_SOCK}}"
+# Prefer an explicit override, then SSH_AUTH_SOCK — except the macOS launchd
+# agent (the default for launchd-spawned processes such as tmux servers), which
+# has no keys and can never sign commits; fall back to 1Password's agent.
+AGENT_SOCK="${OP_SSH_AGENT_SOCK:-${SSH_AUTH_SOCK:-}}"
+if [[ -z $AGENT_SOCK || $AGENT_SOCK == /var/run/com.apple.launchd.*/Listeners ]]; then
+  AGENT_SOCK="$DEFAULT_AGENT_SOCK"
+fi
 LOG_FILE="${OP_LOG_FILE:-$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/Library/Application Support/1Password/Data/logs/1Password_rCURRENT.log}"
 
 is_sign_mode() {

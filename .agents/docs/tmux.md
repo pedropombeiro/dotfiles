@@ -267,6 +267,13 @@ in `~/.wakatime/offline_heartbeats.bdb`. A matching signature and a newer
 server alone don't confirm that macOS permits LAN access. Recheck the
 permission after macOS updates if connections stop working.
 
+The wakatime check also watches the OpenCode service itself. The service sends
+heartbeats from its own launch context, which can lack Local Network access
+while the tmux probes pass. The check fails when the newest failed send is
+newer than the last successful send, or when the offline queue grows with
+fresh errors. Its guidance points at `mise exec -- opencode service restart`
+from a granted context. That restart stops active agent sessions.
+
 The new signature applies only to a new tmux server. After the script re-signs
 tmux, run `tmux kill-server`, which ends every session, then restart the
 OpenCode service from inside the new server.

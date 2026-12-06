@@ -1,10 +1,11 @@
 #!/usr/bin/env zsh
 
-# Isolated project-detection checks. No requests reach WakaTime or Wakapi.
+# Isolated project-detection and service send-state checks. No requests reach WakaTime or Wakapi.
 set -e
 scripts=${${(%):-%x}:A:h:h}
 source "$scripts/tests/lib/test-helpers.zsh"
 test_sandbox jq
+zmodload zsh/datetime
 trap test_cleanup EXIT
 
 mkdir -p "$TEST_SANDBOX/scripts/"{checks.d,lib} "$HOME/.wakatime"
@@ -30,6 +31,10 @@ SCRIPT
 
 test_stub wakatime-cli <<'SCRIPT'
 #!/usr/bin/env zsh
+if [[ $1 == --offline-count ]]; then
+  print -r -- "${OFFLINE_COUNT:-0}"
+  exit 0
+fi
 while (( $# )); do
   if [[ $1 == --entity ]]; then
     entity=$2
@@ -59,6 +64,18 @@ fi
 jq -cn --arg entity "$entity" --arg project "$project" \
   '{message: ("heartbeats: " + ([{entity: $entity, project: $project}] | tojson))}'
 SCRIPT
+test_stub opencode <<'SCRIPT'
+#!/usr/bin/env zsh
+if [[ $1 == service && $2 == status ]]; then
+  if [[ $SVC_STATUS == up ]]; then
+    print -r -- 'http://127.0.0.1:49374'
+    exit 0
+  fi
+  exit 1
+fi
+exit 127
+SCRIPT
+
 ln -s "$TEST_SANDBOX/bin/wakatime-cli" "$HOME/.wakatime/wakatime-cli"
 
 run_case() {
@@ -90,4 +107,61 @@ run_case wrong-project 1 $'dotfiles\nrepo' 0
 run_case repo-is-dotfiles 1 $'dotfiles\nrepo' 0
 run_case missing-heartbeat 1 $'dotfiles\nsleep\ndotfiles\nsleep\ndotfiles\nrepo\nsleep\nrepo\nsleep\nrepo' 0
 
-print -r -- 'PASS: WakaTime project-detection checks'
+# OpenCode service send-state scenarios (030's final operation).
+svc_run() {
+  local label=$1 expected_rc=$2
+  export PROBE_MODE=success SVC_STATUS=$3
+  : > "$CHECK_TRACE"
+  : > "$UPDATE_FAILURE_FILE"
+  test_expect_status "$label" "$expected_rc" zsh -df "$check"
+}
+
+svc_assert() {
+  grep -q "$2" "$TEST_SANDBOX/output" || test_fail "$1: missing output '$2'"
+}
+
+write_internal_cfg() {
+  print -r -- '[internal]' > "$HOME/.wakatime/wakatime-internal.cfg"
+  print -r -- "heartbeats_last_sent_at = $1" >> "$HOME/.wakatime/wakatime-internal.cfg"
+}
+
+write_error_log() {
+  print -r -- "{\"level\":\"error\",\"now\":\"$1\",\"message\":\"failed making request to \\\"https://wakapi.pombei.ro/api/users/current/heartbeats.bulk\\\": dial tcp 192.168.96.10:443: connect: no route to host\",\"time\":$2,\"plugin\":\"opencode-cli/2.4.1 opencode-wakatime/1.4.0\"}" > "$HOME/.wakatime/wakatime.log"
+}
+
+now_epoch=$(strftime '%s')
+
+export OFFLINE_COUNT=0
+rm -f "$HOME/.wakatime/wakatime.log"
+svc_run 'service down skips' 0 down
+svc_assert 'service down' 'skipped, OpenCode service not running'
+
+svc_run 'no state skips' 0 up
+svc_assert 'no state' 'skipped, no failed sends recorded'
+
+write_internal_cfg '2099-01-01T00:00:00+00:00'
+write_error_log '2026-01-01T00:00:00+01:00' '1767222000.0'
+svc_run 'old failure passes' 0 up
+svc_assert 'old failure' 'wakatime API sends.*✅ OK'
+
+write_internal_cfg '2026-01-01T00:00:00+01:00'
+write_error_log '2026-12-06T21:38:51+01:00' "$(( now_epoch - 60 )).5"
+svc_run 'newest failure fails (F1)' 1 up
+svc_assert 'F1' 'sends fail (connect: no route to host'
+svc_assert 'F1 guidance' 'opencode service restart'
+grep -q 'Local Network blocks the service context' "$TEST_SANDBOX/output" || test_fail 'F1: missing LAN guidance'
+[[ -s $UPDATE_FAILURE_FILE ]] || test_fail 'F1: missing failure record'
+
+write_internal_cfg '2099-01-01T00:00:00+00:00'
+write_error_log '2020-01-01T00:00:00+01:00' "$(( now_epoch - 60 )).5"
+export OFFLINE_COUNT=200
+svc_run 'growing queue with fresh error fails (F2)' 1 up
+svc_assert 'F2' 'OpenCode service wakatime sends fail'
+[[ -s $UPDATE_FAILURE_FILE ]] || test_fail 'F2: missing failure record'
+
+write_error_log '2020-01-01T00:00:00+01:00' "$(( now_epoch - 7200 )).0"
+svc_run 'stale backlog warns only' 0 up
+svc_assert 'stale backlog' 'drains on the next activity burst'
+[[ ! -s $UPDATE_FAILURE_FILE ]] || test_fail 'stale backlog recorded a failure'
+
+print -r -- 'PASS: WakaTime project-detection and service send-state checks'

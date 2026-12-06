@@ -144,6 +144,79 @@ wakatime_project_from_heartbeat_retry() {
   else
     print_ok "(skipped, no test repo found)"
   fi
+
+  # The OpenCode service sends heartbeats from its own launch context, which
+  # macOS can block for Local Network access even when this shell's context
+  # has it. Its recorded send state shows whether sends still fail.
+  # Timestamps compare lexicographically: wakatime-cli writes both on this
+  # host, so the UTC offset matches except within the DST transition hour.
+  wakatime_service_send_state() {
+    local internal_cfg="$HOME/.wakatime/wakatime-internal.cfg" log="$HOME/.wakatime/wakatime.log"
+    local -a matches=()
+    local last_sent="" err_line="" err_now="" err_epoch="" err_type=""
+    local status_line="" offline="" now_epoch=0 blocked=0
+    if [[ -r "$internal_cfg" ]]; then
+      matches=("${(@M)${(f)"$(<$internal_cfg)"}:#heartbeats_last_sent_at*}")
+      last_sent=${matches[1]}
+      last_sent=${last_sent##heartbeats_last_sent_at[[:space:]]#=[[:space:]]#}
+    fi
+    if [[ -r "$log" ]]; then
+      err_line=$(tail -n 500 "$log" 2>/dev/null \
+        | grep -F '"level":"error"' | grep -F 'opencode-wakatime' | grep -F 'heartbeats.bulk' | tail -n 1)
+    fi
+    if [[ -n "$err_line" ]]; then
+      err_now=$(grep -o '"now":"[^"]*"' <<<"$err_line" | head -n 1)
+      err_now=${err_now#*\"now\":\"}
+      err_now=${err_now%\"}
+      err_epoch=$(grep -o '"time":[0-9.]*' <<<"$err_line" | head -n 1)
+      err_epoch=${err_epoch#\"time\":}
+      err_type=$(grep -o 'connect: [^"]*' <<<"$err_line" | head -n 1)
+    fi
+    offline=$("$WAKATIME_CLI" --offline-count 2>/dev/null | tail -n 1)
+    [[ "$offline" == <-> ]] || offline=""
+    zmodload zsh/datetime 2>/dev/null && now_epoch=$(strftime '%s')
+
+    if ! status_line=$(opencode service status 2>/dev/null) || [[ "$status_line" != http://127.0.0.1:* ]]; then
+      print_ok "(skipped, OpenCode service not running)"
+      return 0
+    fi
+    if [[ -z "$err_line" ]]; then
+      print_ok "(skipped, no failed sends recorded)"
+      return 0
+    fi
+
+    # The last send attempt failed and nothing succeeded since.
+    if [[ -z "$last_sent" || "$err_now" > "$last_sent" ]]; then
+      blocked=1
+    # A growing offline queue with a fresh error shows an active block even
+    # when another sender (e.g. neovim) keeps the last-success record fresh.
+    elif (( ${#offline} && offline >= 100 )); then
+      if (( now_epoch > 0 && err_epoch >= now_epoch - 1800 )); then
+        blocked=1
+      else
+        echo
+        print_warn "Offline queue holds ${offline} unsent heartbeats; it drains on the next activity burst"
+        return 0
+      fi
+    fi
+
+    if (( ! blocked )); then
+      print_ok
+      return 0
+    fi
+    echo
+    print_failure "OpenCode service wakatime sends fail (${err_type:-unknown network error}; last success ${last_sent:-never}, newest failure ${err_now})"
+    if [[ "$err_type" == *'no route to host'* || "$err_type" == *'operation not permitted'* ]]; then
+      print_warn "Local Network blocks the service context; run mise exec -- opencode service restart from a tmux pane"
+      print_warn "Active agent sessions stop with the service; run it when no work is in flight"
+    else
+      print_warn "Inspect ~/.wakatime/wakatime.log for the failing request"
+    fi
+    any_failed=1
+  }
+
+  print_op_stay "Checking OpenCode service wakatime API sends"
+  wakatime_service_send_state
 fi
 
 exit "$any_failed"

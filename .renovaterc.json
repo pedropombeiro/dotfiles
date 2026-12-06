@@ -55,11 +55,11 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "Keep Node.js on the 26 LTS line for QTS (glibc-217 unofficial builds); major bumps stay deliberate",
+      "description": "Stay on stable Node.js lines for QTS (glibc-217 unofficial builds). The node versioning scheme treats a major as stable only once its line reaches LTS, so LTS majors arrive as review-only PRs.",
       "matchManagers": ["mise"],
       "matchPackageNames": ["node", "nodejs"],
       "matchFileNames": [".config/mise/config.toml##distro.qts,extension.toml", ".config/mise/conf.d/tools.qts.toml"],
-      "allowedVersions": "<27.0.0"
+      "versioning": "node"
     },
     {
       "description": "Group mise github/aqua backend tools",
@@ -86,8 +86,8 @@
       "groupName": "mise shared opencode"
     },
     {
-      "description": "Hold the OpenCode 2.4.1 pin while 2.4.2+ keeps the Plan-to-Build mode-switch regression (https://github.com/anomalyco/opencode/issues/67512). Covers the shared npm:@opencode/cli pin and the NAS opencode-legacy-glibc fork pin in tools.qts.toml. Lift the hold once a fixed release ships.",
-      "matchManagers": ["mise"],
+      "description": "Hold the OpenCode 2.4.1 pin while 2.4.2+ keeps the Plan-to-Build mode-switch regression (https://github.com/anomalyco/opencode/issues/67512). Covers the shared npm:@opencode/cli pin and the NAS opencode-legacy-glibc fork pin in tools.qts.toml, which the custom regex manager extracts. Lift the hold once a fixed release ships.",
+      "matchManagers": ["mise", "custom.regex"],
       "matchPackageNames": ["npm:@opencode/cli", "pedropombeiro/opencode-legacy-glibc"],
       "enabled": false
     },

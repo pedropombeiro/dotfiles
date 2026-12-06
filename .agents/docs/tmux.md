@@ -249,15 +249,23 @@ It reports a binary that needs re-signing or a server started before signing.
 Inside tmux, it checks the current socket; outside tmux, it checks the default
 socket. It doesn't re-sign binaries or terminate sessions.
 
-After those checks pass, checkhealth also probes `otel.pombei.ro:443` through
-`tmux run-shell`, using an absolute Node runtime path from `mise which node`.
-It skips the probe if the host has no private IPv4 address or Apple's `nc`
+After those checks pass, checkhealth probes two LAN endpoints through
+`tmux run-shell` with an absolute Node runtime path from `mise which node`:
+
+- The telemetry collector `otel.pombei.ro:443`.
+- The WakaTime API endpoint from `api_url` in `~/.wakatime.cfg`. When that file
+  has no `api_url`, the check reads the file named by `import_cfg`. Port 443
+  applies for https, 80 for http, and an explicit port wins.
+
+Each probe skips when its host has no private IPv4 address or when Apple's `nc`
 cannot reach it. If `nc` connects but Node reports `EHOSTUNREACH` or
-`ECONNREFUSED`, the check fails and points to **System Settings > Privacy &
-Security > Local Network**. Missing Node, timeouts, and other probe errors
-produce warnings. A matching signature and a newer server alone don't confirm
-that macOS permits LAN access. Recheck the permission after macOS updates if
-connections stop working.
+`ECONNREFUSED`, the check fails for that endpoint and points to
+**System Settings > Privacy & Security > Local Network**. Missing Node,
+timeouts, and other probe errors produce warnings. The wakatime probe catches
+heartbeat blocks that would otherwise only show up as a growing offline queue
+in `~/.wakatime/offline_heartbeats.bdb`. A matching signature and a newer
+server alone don't confirm that macOS permits LAN access. Recheck the
+permission after macOS updates if connections stop working.
 
 The new signature applies only to a new tmux server. After the script re-signs
 tmux, run `tmux kill-server`, which ends every session, then restart the

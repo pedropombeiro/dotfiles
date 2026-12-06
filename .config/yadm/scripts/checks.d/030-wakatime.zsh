@@ -205,7 +205,7 @@ wakatime_project_from_heartbeat_retry() {
       return 0
     fi
     echo
-    print_failure "OpenCode service wakatime sends fail (${err_type:-unknown network error}; last success ${last_sent:-never}, newest failure ${err_now})"
+    print_failure "OpenCode service wakatime sends fail (${err_type:-unknown network error}; offline queue ${offline:-unknown}; last success ${last_sent:-never}, newest failure ${err_now})"
     if [[ "$err_type" == *'no route to host'* || "$err_type" == *'operation not permitted'* ]]; then
       print_warn "Local Network blocks the service context; run mise exec -- opencode service restart from a tmux pane"
       print_warn "Active agent sessions stop with the service; run it when no work is in flight"

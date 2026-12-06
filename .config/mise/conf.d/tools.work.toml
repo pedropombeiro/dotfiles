@@ -37,9 +37,9 @@ glab = "latest"
 # Isolated GDK boxes, managed independently of the active Ruby's gems.
 "gem:gdkbox" = "0.1.30"
 # Personal merge request triage dashboard
-"npm:gitlab-mr-dashboard" = { version = "0.23.0", allow_low_downloads = true }
+"npm:gitlab-mr-dashboard" = { version = "0.24.0", allow_low_downloads = true }
 # Local Kubernetes environments for GitLab development
-"gitlab:gitlab-org/caproni" = "4.60.1"
+"gitlab:gitlab-org/caproni" = "4.61.0"
 # VM and container runtime used by Caproni on macOS
 colima = "0.10.3"
 lima = "2.3.0"

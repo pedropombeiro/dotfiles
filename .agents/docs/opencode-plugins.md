@@ -108,10 +108,12 @@ Get explicit user approval before creating or updating an issue there.
 Never switch destinations when GitLab or GitHub filing fails.
 
 Pass a source-repo label through the vent tool's `labels` parameter so
-automations can group friction by origin: `nas` for friction found in
-[`pedropombeiro/nas`](https://github.com/pedropombeiro/nas), and `dotfiles`
-for friction found in the dotfiles checkout. The tool config already adds
-the generic `agent-friction` label; add the source-repo one on top.
+automations can group friction by origin: `repo::nas` for friction found in
+[`pedropombeiro/nas`](https://github.com/pedropombeiro/nas), and
+`repo::dotfiles` for friction found in the dotfiles checkout. The
+destination's label scheme only accepts `type::`, `repo::`, and `area::`
+prefixed labels; the tool config already adds the generic `agent-friction`
+label, so add the source-repo one on top.
 
 When a vent matches only a closed issue, `vent` writes nothing and returns the issue with its
 labels. Ask the user, then call `vent` again with `onClosedMatch`: `reopen` for an issue closed

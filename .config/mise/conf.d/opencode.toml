@@ -1,6 +1,6 @@
 [env]
-OPENCODE_PLAN_MODEL = "openrouter/z-ai/glm-5.3"
-OPENCODE_BUILD_MODEL = "openrouter/z-ai/glm-5.3"
+OPENCODE_PLAN_MODEL = "openrouter/z-ai/glm-5.3-flash"
+OPENCODE_BUILD_MODEL = "openrouter/z-ai/glm-5.3-flash"
 # The title and explore agents need a model that speaks the OpenAI-compatible
 # API OpenRouter serves.
 OPENCODE_FAST_MODEL = "openrouter/z-ai/glm-5.3-flash"

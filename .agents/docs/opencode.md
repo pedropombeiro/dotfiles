@@ -79,6 +79,10 @@ When the user approves a change that touches this directory, deliver it as a pat
    using the patch's absolute path. The helper rejects option flags and checks the
    patch against `$HOME` without applying it (`yadm apply` is denied for agents).
 1. Show the patch with `plannotator review --patch-file <path> --title "<summary>"`.
+   Run that command in the shell. The harness `plannotator` tool cannot open a
+   patch-file review. Its `review` action takes only a repository directory or a PR
+   URL. Its `annotate` action rejects `.patch` files. The tool description says to
+   prefer the tool over the CLI. This step is the exception to that guidance.
    For annotations, edit `b/`, regenerate the patch, and review it again. On a machine
    without `plannotator`, such as the NAS, run `command -v plannotator` first. If it's
    missing, paste the patch (without the `index` lines) in chat, then ask for approval

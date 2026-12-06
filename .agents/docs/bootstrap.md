@@ -142,6 +142,42 @@ undo changes made in System Settings.
   settings or opening apps for the first time, with a check for their result.
 - Leave numbering gaps so later scripts can be inserted without renumbering
 
+## QTS packages
+
+Entware (opkg) supplies the CLI packages on this NAS. PATH resolution order:
+mise shims, `~/.local/bin`, `/opt/bin` and `/opt/sbin` (Entware), then
+`/usr/bin` and `/bin` (QTS). Entware packages shadow the QTS binaries, and mise
+shadows both for the tools it manages.
+
+`005-software-install.sh##distro.qts` installs the Entware package set. Some
+QTS binaries are old, and mise has no backend for them, so the bootstrap
+installs current Entware replacements:
+
+| QTS command | QTS version | Entware package                            |
+| ----------- | ----------- | ------------------------------------------ |
+| `gpg`       | 1.4.7       | `gnupg2`, `gnupg2-dirmngr`, `gnupg2-utils` |
+| `wget`      | 1.20.3      | `wget-ssl`                                 |
+| `sed`       | 4.0         | `sed`                                      |
+
+`gnupg2-dirmngr` and `gnupg2-utils` are separate packages, not `gnupg2`
+dependencies. dirmngr restores keyserver access. `/bin/bash` 3.2 and
+`/bin/tar` 1.22 are old but already shadowed by the Entware `bash` and `tar`.
+Do not install opkg `node` or `python3`; mise owns those runtimes (see
+[Mise](mise.md#qnapqts-compatibility)).
+
+PATH shadowing covers shells and scripts that run with the user PATH. It does
+not cover firmware scripts that call a QTS binary by absolute path. The
+`mount` symlink in `005` is the one system-wide shim. Do not symlink core
+tools such as `sed` into `/bin`.
+
+`updates.d/010-qts.zsh` runs `opkg update` and `opkg upgrade` on every update,
+so installed packages stay current without a bootstrap rerun.
+
+To audit tool versions, run `mise outdated --bump` for mise-managed pins, and
+compare `opkg list-installed` with `opkg list` for Entware staleness. Two mise
+backends cannot report versions: `aqua:1password/cli` (resolves through
+1Password's update API) and `go:github.com/ipinfo/cli/ipinfo` (prefixed tags).
+
 ## Manual steps
 
 Bootstrap leaves these to you on purpose. Don't automate or flag them as gaps.

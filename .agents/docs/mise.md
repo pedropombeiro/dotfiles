@@ -150,6 +150,10 @@ QTS has glibc 2.21 limitations. Pins live in
 - Node uses `mirror_url = "https://unofficial-builds.nodejs.org/download/release/"`
   and `flavor = "glibc-217"` under `[settings.node]`.
 
+QTS's own `gpg`, `wget`, and `sed` are old, and mise has no backend for them.
+The bootstrap installs Entware replacements; see
+[Bootstrap](bootstrap.md#qts-packages).
+
 ## Common operations
 
 ```bash

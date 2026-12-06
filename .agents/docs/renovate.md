@@ -52,6 +52,23 @@ see the `ipinfo/cli` (`ipinfo-3.3.2`) and `orf/gping` (`gping-v1.20.4`) rules.
 Match the backend generically (`^([a-z]+:)?owner/repo$`) so switching a tool
 between `github:` and `aqua:` does not silently break its updates.
 
+### String-form mise pins and the node policy
+
+Renovate's native mise manager proposes updates only for object-form tool
+entries (`"npm:renovate" = { version = ... }`). String-form pins
+(`"npm:markdown-link-check" = "3.15.0"`) and `github:`/`aqua:` backend pins in
+`mise.toml` get updates only through the custom regex managers. Both repos'
+`.renovaterc.json` files define them.
+
+Rules that must cover a dep extracted by either manager set
+`matchManagers: ["mise", "custom.regex"]`, like the OpenCode hold and the
+1Password CLI datasource override.
+
+The node rules use the `node` versioning scheme, which treats a major as
+stable only once its line reaches LTS: LTS-line updates arrive as age-gated
+PRs, and the next LTS raises a review-only major PR. Do not re-add an
+`allowedVersions` cap for node; it silences the next LTS line.
+
 ## Blocked Branches
 
 Renovate freezes a branch when it contains a commit from an unrecognized author

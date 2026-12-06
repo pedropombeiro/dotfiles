@@ -2,9 +2,18 @@
 
 ## Configuration
 
-**Main config**: `~/.renovaterc.json`
+Each repo carries its own checked-in `.renovaterc.json`:
+
+- `pedropombeiro/dotfiles`: tracked as `~/.renovaterc.json` in the YADM checkout; the master copy for dotfiles mise configs.
+- `pedropombeiro/nas`: an independent repo-specific config in the Container
+  checkout, with its own docker rules, holds, and managers.
+
+Edit the copy that owns the target files. Shared managers, such as the mise
+string-form npm and github/aqua managers, must exist in both.
 
 **Validate changes**: `yadm enter hk check --step renovate-config-validator`
+for the dotfiles copy, and the strict RE2 validator for either file (see
+[Validate with RE2 on QTS](#validate-with-re2-on-qts)).
 
 ### Validate with RE2 on QTS
 

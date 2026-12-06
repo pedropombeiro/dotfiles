@@ -272,7 +272,10 @@ heartbeats from its own launch context, which can lack Local Network access
 while the tmux probes pass. The check fails when the newest failed send is
 newer than the last successful send, or when the offline queue grows with
 fresh errors. Its guidance points at `mise exec -- opencode service restart`
-from a granted context. That restart stops active agent sessions.
+from a granted context. That restart stops active agent sessions. Failures
+recorded before the running service process started count as stale evidence:
+a restarted service inherits a fresh launch context, and only failures from
+the running process fail the check.
 
 The new signature applies only to a new tmux server. After the script re-signs
 tmux, run `tmux kill-server`, which ends every session, then restart the

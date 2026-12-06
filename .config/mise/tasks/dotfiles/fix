@@ -3,6 +3,15 @@
 #MISE raw=true
 set -eu
 
+# hk must load ~/hk.pkl: it holds HK_STASH_UNTRACKED=false and the dotfiles excludes. From another
+# repository's directory, yadm enter hk applies that hk.pkl to the yadm file set and scans all of
+# $HOME for untracked files. See .agents/docs/hk.md.
+cd "$HOME"
+
+# standardrb needs Ruby gems that machines such as the NAS do not have. Mirror the pre-push
+# wrapper in .config/yadm/scripts/updates.d/170-git-hooks.zsh.
+command -v standardrb >/dev/null 2>&1 || export HK_SKIP_STEPS="${HK_SKIP_STEPS:+$HK_SKIP_STEPS,}standardrb"
+
 fpath=(~/.shellrc/zshrc.d/functions $fpath)
 autoload -Uz iterm2_progress iterm2_badge iterm2_notify
 

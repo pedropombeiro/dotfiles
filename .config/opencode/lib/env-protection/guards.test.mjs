@@ -174,6 +174,20 @@ test("keeps 1Password references, secret paths and parameters, but not secrets w
   expect(redacted(`password: ${slashed}`, guards({ secretDirs: [], secretFiles: [] }))).not.toContain(slashed);
 });
 
+test("keeps prose after keyword-shaped keys, but redacts secret-shaped values", () => {
+  const prose = [
+    "API token: create one in GitHub settings, then paste it in .env",
+    "Rotating the token: create a fine-grained PAT",
+    "GITHUB_TOKEN: create",
+    "token: create",
+  ].join("\n");
+  expect(redacted(prose, guards({ secretDirs: [], secretFiles: [] }))).toBe(prose);
+  const value = fake("keyword-secret", 20);
+  const output = redacted(`export DATABASE_PASSWORD=${value}`, guards({ secretDirs: [], secretFiles: [] }));
+  expect(output).toContain("[REDACTED:keyword-secret]");
+  expect(output).not.toContain(value);
+});
+
 test("isHighEntropy rejects words and identifiers", () => {
   expect(isHighEntropy(HEX_KEY)).toBe(true);
   expect(isHighEntropy(PASSWORD)).toBe(true);

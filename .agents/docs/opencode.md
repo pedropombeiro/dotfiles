@@ -156,6 +156,10 @@ that no longer exists is silently ignored. The plugin:
   Composite values such as URIs contribute their secret-looking parts, not host names. The
   index refreshes at most every 10 seconds when protected files change.
 - Detects common structured tokens, including 1Password service account tokens (`ops_`).
+- Redacts a value that a keyword key names (`token:`, `PASSWORD=`) only when the value is at
+  least 8 characters and has a digit or a symbol beyond `-` and `_`. An all-letter value reads
+  as prose and stays visible, so `API token: create one` in a README is not
+  redacted. Secret-shaped values are still redacted as `[REDACTED:keyword-secret]`.
 - Refuses any tool call whose input contains a structured secret or a protected value,
   except `read`, `grep`, and `glob`, which stay local. That covers file writes, MCP calls
   through `lazy-mcp`, web search and fetch, and subagent prompts. Shell commands are checked

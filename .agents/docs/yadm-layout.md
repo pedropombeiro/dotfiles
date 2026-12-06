@@ -208,6 +208,16 @@ the module. Warnings alone don't set it. `print_failure` preserves
 Runtime guards still handle optional tools, running services, and repository
 availability. Keep related checks together when they share state or ordering.
 
+Detect a daemonized process with `ps -axo pid=,ppid=,comm=` filtering. Do not
+use pgrep for it. macOS pgrep can omit daemonized processes that reparented
+to launchd from its process list.
+
+The full pgrep list, `pgrep -l .`, omits the Bun-compiled OpenCode service,
+although `ps` reports it with ppid 1. See the orphan detection in
+`checks.d/030-wakatime.zsh`. When a pgrep-based check matches nothing, check
+with `ps -axo pid=,ppid=,comm= | grep <name>` before you decide that the
+process is not running.
+
 Run `zsh ~/.config/yadm/scripts/tests/test-run-checks.zsh` to test discovery and
 failure handling with isolated fixtures, without running live health checks.
 

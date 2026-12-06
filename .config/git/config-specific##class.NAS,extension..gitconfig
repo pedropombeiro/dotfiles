@@ -7,3 +7,9 @@
 
   helper =
   helper = !~/.local/share/mise/shims/gh auth git-credential
+
+[ghq]
+
+  # NAS clone root from the developer directory convention; overrides the
+  # macOS ~/Developer set in the shared config.
+  root = ~/opt

@@ -5,6 +5,10 @@
   name  = Pedro Pombeiro
   email = noreply@pedro.pombei.ro
 
+[ghq]
+
+  root = ~/Developer
+
 [include]
 
   path = ~/.config/git/config-specific
@@ -237,6 +241,3 @@
   fetchJobs = 2
 [status]
   submoduleSummary = true
-
-[ghq]
-  root = ~/Developer

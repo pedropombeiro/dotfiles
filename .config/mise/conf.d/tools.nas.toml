@@ -7,6 +7,11 @@
 # Postgres CLI with autocompletion
 "pipx:pgcli" = { version = "latest", uvx_args = "--with psycopg2-binary --with psycopg-binary" }
 
+# Git repository manager. Clones follow the go-style convention from the
+# developer directory doc; ghq.root is set per machine in the git
+# config-specific alternate (~/opt here, ~/Developer on macOS).
+"aqua:x-motemen/ghq" = "latest"
+
 [tools."github:grafana/mcp-grafana"]
 version = "2.5.0"
 lazy = true

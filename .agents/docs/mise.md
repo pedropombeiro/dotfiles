@@ -164,6 +164,12 @@ Prefer mise-managed tools over system packages. Use `latest` where appropriate
 and document QTS compatibility constraints. Prefer `github:` or `aqua:` over
 compiler-backed backends when suitable cross-platform release artifacts exist.
 
+When a config declares a tool under a full backend spec such as
+`aqua:x-motemen/ghq`, install it with that exact key. A bare-name install
+(`mise install ghq`) resolves through the registry to the same backend but
+records a separate, unactivated install and warns that it is not in any config
+file. Uninstall the stray and install under the config key.
+
 mise derives its config, data, cache, and state directories from the XDG variables. When a
 command overrides them, for example to isolate a test, also set `MISE_CONFIG_DIR`,
 `MISE_DATA_DIR`, `MISE_CACHE_DIR`, and `MISE_STATE_DIR` to their real paths. See

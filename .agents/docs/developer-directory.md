@@ -17,6 +17,13 @@ machine's configured keys and avoids interactive HTTPS credential prompts.
 The path is derived identically from the remote URL on both platforms — check this
 document before cloning anywhere.
 
+On the QTS NAS, the mise-managed `ghq` tool derives this layout from the remote
+URL. `ghq.root` is set per machine in git config: the shared
+`~/.config/git/config` declares the `~/Developer` default before its includes,
+and the NAS `config-specific` alternate overrides it with `~/opt`. Read
+`ghq.root` with unscoped `git config --get`: scoped reads such as `--global`
+do not resolve includes and return the shared `~/Developer` default.
+
 ## Examples
 
 - `~/Developer/github.com/pedropombeiro/opencode-plugins` (macOS)

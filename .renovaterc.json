@@ -55,11 +55,11 @@
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "Pin Node.js version for QTS (limited runtime support)",
+      "description": "Keep Node.js on the 26 LTS line for QTS (glibc-217 unofficial builds); major bumps stay deliberate",
       "matchManagers": ["mise"],
       "matchPackageNames": ["node", "nodejs"],
       "matchFileNames": [".config/mise/config.toml##distro.qts,extension.toml", ".config/mise/conf.d/tools.qts.toml"],
-      "allowedVersions": "23.7.x"
+      "allowedVersions": "<27.0.0"
     },
     {
       "description": "Group mise github/aqua backend tools",
@@ -187,6 +187,20 @@
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "loose",
       "extractVersionTemplate": "^v?(?<version>.*)$"
+    },
+    {
+      "description": "Propose updates for string-form npm backend pins. The native mise manager proposes updates only for object-form entries, so string-form npm pins get updates only here.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)\\.config/mise/config\\.toml(##[^/]+)?$/",
+        "/(^|/)\\.config/mise/config\\.toml$/",
+        "/(^|/)\\.config/mise/config\\.local\\.toml$/",
+        "/(^|/)\\.config/mise/conf\\.d/[^/]+\\.toml(##[^/]+)?$/",
+        "/(^|/)\\.?mise\\.toml$/"
+      ],
+      "matchStrings": ["\"npm:(?<depName>[^\\\"]+)\"\\s*=\\s*\"(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "npm",
+      "versioningTemplate": "npm"
     },
     {
       "description": "opencode npm plugins pinned in opencode.json (server) and cli.base.json (terminal)",

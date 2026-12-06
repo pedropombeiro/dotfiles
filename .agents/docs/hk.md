@@ -88,7 +88,8 @@ HK_SKIP_STEPS=standardrb yadm enter hk check --all
 # Run all fixers (all files)
 yadm enter hk fix --all
 
-# Via mise tasks
+# Via mise tasks: they run in $HOME from any directory and skip standardrb
+# when it is not installed, as on the NAS.
 mise run dotfiles:lint
 mise run dotfiles:fix
 
@@ -101,10 +102,19 @@ the pre-push wrapper does: `HK_SKIP_STEPS=standardrb yadm enter hk check --all`.
 (checked 2026-11-29). The run is slow, so start it in the background. The step only matches `*.rb` files, so commit
 hooks rarely reach it.
 
-Run it from `$HOME` (the yadm worktree). `yadm enter` wraps `git` to target the yadm repo, but hk
-loads the current directory's `hk.pkl`, so running it from another repository's directory loads that
-repo's steps against the yadm file set and fails spuriously — for example a missing-file error for a
-test script that only exists in the other repository.
+Run it from `$HOME` (the yadm worktree). `mise run dotfiles:lint` and `mise run dotfiles:fix` do
+that from any directory: the tasks `cd` to `$HOME` themselves, and mise also runs global tasks
+under `~/.config/mise/tasks` in their config root, which is `$HOME`.
+
+`yadm enter` wraps `git` to target the yadm repo, but hk loads the config nearest to the current
+directory. Run it from another repository's directory and hk applies that repository's `hk.pkl` to
+the yadm file set. The other config lacks `HK_STASH_UNTRACKED=false`, so hk runs
+`git status --untracked-files=all` over all of `$HOME`: the run on 2026-12-06 listed 2,521,409
+files and took over 30 minutes. It also lacks the dotfiles excludes, so dependency caches such as
+`.bun` enter the file set. The other repository's steps then fail on files that no dotfiles change
+touches. The same run failed in `ruff format` on `.bun/install/cache/**` and on skill scripts
+owned by other work. If a `hk check` run reports steps that the dotfiles config does not define,
+such as `ruff`, rerun it from `$HOME` before you debug the failures.
 
 ## Configured Steps
 

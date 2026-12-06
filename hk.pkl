@@ -9,7 +9,7 @@ min_hk_version = "2.5.0"
 // mostly application config files that aren't part of the dotfiles source.
 // Specific subdirs we DO want to lint (nvim, yadm/scripts) are handled by dedicated
 // CI jobs (luacheck) or individual step globs.
-exclude = List(".config", ".local", ".git", "node_modules", ".cache", ".npm", ".cargo", ".rustup")
+exclude = List(".config", ".local", ".git", "node_modules", ".cache", ".npm", ".bun", ".cargo", ".rustup")
 
 display_skip_reasons = List()
 terminal_progress = false

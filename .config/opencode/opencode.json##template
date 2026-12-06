@@ -7,7 +7,7 @@
   "plugins": [
 {% if yadm.os == "Darwin" %}
     {
-      "package": "@plannotator/opencode@0.29.17",
+      "package": "@plannotator/opencode@0.29.21",
       // Keep submit_plan, but do not inject Plannotator's question-block guidance.
       "options": { "workflow": "user-managed" }
     },
@@ -15,14 +15,14 @@
 {% if yadm.class == "Work" %}
     "opencode-gitlab-plugin@3.2.2",       // GitLab API tools for MRs, issues, pipelines, and more
 {% endif %}
-    "@mohak34/opencode-notifier@1.2.0",   // System notifications and sounds for permissions, completion, and errors
+    "@mohak34/opencode-notifier@1.3.3",   // System notifications and sounds for permissions, completion, and errors
     "@nm156/opencode-wakatime@1.4.0",     // Tracks AI coding activity in WakaTime
     "opencode-atuin-history@1.1.0",       // Records the agent's shell commands in Atuin history
     "opencode-homeassistant@1.2.0",       // Sends agent status to Home Assistant and answers permissions from it
     "opencode-session-finder@1.4.0",      // Searches past sessions from the palette, and adds search_sessions and open_session
     { "package": "./local-plugins/server/forge-session-title" },
     {
-      "package": "opencode-forgekeeper@6.7.1",
+      "package": "opencode-forgekeeper@6.8.0",
       "options": {
         "delivery": { "reviews": "resume", "lifecycle": "resume" },
         "lifecycleExecution": { "parentMerged": { "mode": "prepare", "actions": ["retarget"] } },
@@ -194,7 +194,7 @@
     },
     {
       // Exposes the `vent` tool and `resolve-vent` skill for recording and resolving friction.
-      "package": "opencode-vent@0.7.0",
+      "package": "opencode-vent@0.8.0",
       "options": {
 {% if yadm.class == "Work" %}
         "defaultDestination": "gitlab",

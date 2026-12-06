@@ -28,6 +28,7 @@ Each indicator opens its own detail:
 | Cache (sidebar) | Cache reuse, read and write tokens, and input coverage, with a line per session |
 | Active, Model, tools (sidebar), `active` (footer) | Timing for the session and its descendants, with a line per session |
 | Go allowance (sidebar), `Go 62% → 1.1h` (footer) | The Go allowance meters, their reset times, the session list price, and the clickable console usage and billing links |
+| `$1.08 left` (footer, OpenRouter sessions) | The unused part of the OpenRouter prepaid balance, read with the key the server already uses |
 
 Every dialog has a Close button. Escape closes it too, and Enter activates the button.
 The session title and `/session-metrics` open the full panel.
@@ -102,6 +103,14 @@ window is exhausted, Go bills the workspace's Console credits instead, and no
 API publishes what those credits paid or what balance is left. The `Usage` and
 `Billing` rows open in the desktop browser on click; where there is no browser
 to send them to, such as a TUI over SSH, a toast names the URL instead.
+
+When the session model comes from OpenRouter, the footer shows what is left of
+the OpenRouter prepaid balance, such as `$1.08 left`. The plugin reads the
+balance every 5 minutes from the OpenRouter credits API. It reads the key the
+server already uses. The order is `OPENROUTER_API_KEY`, then the credential
+store in `opencode.db`, then the `auth.json` file that older versions wrote.
+A click opens the [credits page](https://openrouter.ai/credits) in the desktop
+browser, with the same toast fallback.
 
 The Go provider only answers while the local cost proxy runs. The plugin probes
 the proxy's health endpoint for Go sessions and shows `Go proxy down` when it

@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test"
-import { allowanceText, billingURL, compactAllowanceText, fetchLimits, metersByUrgency, nearestCap, openURL, parseLimits, probeProxy, resetText, severity } from "./usage"
+import { Database } from "bun:sqlite"
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { allowanceText, billingURL, compactAllowanceText, fetchLimits, fetchOpenRouterCredit, metersByUrgency, nearestCap, openRouterKey, openURL, parseCredit, parseLimits, probeProxy, resetText, severity } from "./usage"
 
 const meter = (percent: number, limited = false, resetsAt = 0) => ({ percent, limited, resetsAt })
 
@@ -146,4 +150,96 @@ test("a hanging server ends the allowance request", async () => {
     },
   }
   await expect(fetchLimits(hanging, "/tmp/project", undefined, 50)).rejects.toThrow("aborted")
+})
+
+test("the credit is what the prepaid balance has left", () => {
+  expect(parseCredit({ data: { total_credits: 10, total_usage: 8.9156 } })).toBeCloseTo(1.0844)
+  expect(parseCredit({ data: { total_credits: null, total_usage: null } })).toBeUndefined()
+  expect(parseCredit({ data: { total_credits: "10" } })).toBeUndefined()
+  expect(parseCredit({})).toBeUndefined()
+  expect(parseCredit(undefined)).toBeUndefined()
+})
+
+test("openRouterKey prefers the environment, then the credential store, then the auth file", () => {
+  const data = mkdtempSync(join(tmpdir(), "opencode-auth-"))
+  mkdirSync(join(data, "opencode"), { recursive: true })
+  const db = new Database(join(data, "opencode", "opencode.db"))
+  db.run("CREATE TABLE credential (id text PRIMARY KEY, integration_id text, label text, value text, active integer, time_updated integer)")
+  db.run(`INSERT INTO credential VALUES ('cred_1', 'anthropic', 'OAuth', '{"type":"oauth"}', 1, 1)`)
+  db.run(`INSERT INTO credential VALUES ('cred_2', 'openrouter', 'OpenRouter', '{"type":"api","key":"sk-or-store"}', 1, 2)`)
+  db.close()
+  writeFileSync(join(data, "opencode", "auth.json"), JSON.stringify({ openrouter: { type: "api", key: "sk-or-file" } }))
+  const savedData = process.env.XDG_DATA_HOME
+  const savedKey = process.env.OPENROUTER_API_KEY
+  process.env.XDG_DATA_HOME = data
+  delete process.env.OPENROUTER_API_KEY
+  try {
+    expect(openRouterKey()).toBe("sk-or-store")
+    process.env.OPENROUTER_API_KEY = "sk-or-env"
+    expect(openRouterKey()).toBe("sk-or-env")
+    delete process.env.OPENROUTER_API_KEY
+    expect(openRouterKey()).toBe("sk-or-store")
+  } finally {
+    if (savedData === undefined) delete process.env.XDG_DATA_HOME
+    else process.env.XDG_DATA_HOME = savedData
+    if (savedKey === undefined) delete process.env.OPENROUTER_API_KEY
+    else process.env.OPENROUTER_API_KEY = savedKey
+  }
+})
+
+test("openRouterKey falls back to the auth file when no store row exists", () => {
+  const data = mkdtempSync(join(tmpdir(), "opencode-auth-"))
+  mkdirSync(join(data, "opencode"), { recursive: true })
+  writeFileSync(join(data, "opencode", "auth.json"), JSON.stringify({ openrouter: { type: "api", key: "sk-or-file" } }))
+  const savedData = process.env.XDG_DATA_HOME
+  const savedKey = process.env.OPENROUTER_API_KEY
+  process.env.XDG_DATA_HOME = data
+  delete process.env.OPENROUTER_API_KEY
+  try {
+    expect(openRouterKey()).toBe("sk-or-file")
+    // An inactive row is not a source.
+    const db = new Database(join(data, "opencode", "opencode.db"))
+    db.run("CREATE TABLE credential (id text PRIMARY KEY, integration_id text, label text, value text, active integer, time_updated integer)")
+    db.run(`INSERT INTO credential VALUES ('cred_1', 'openrouter', 'OpenRouter', '{"type":"api","key":"sk-or-store"}', 0, 2)`)
+    db.close()
+    expect(openRouterKey()).toBe("sk-or-file")
+  } finally {
+    if (savedData === undefined) delete process.env.XDG_DATA_HOME
+    else process.env.XDG_DATA_HOME = savedData
+    if (savedKey === undefined) delete process.env.OPENROUTER_API_KEY
+    else process.env.OPENROUTER_API_KEY = savedKey
+  }
+})
+
+test("fetchOpenRouterCredit reads the balance with the key", async () => {
+  const savedKey = process.env.OPENROUTER_API_KEY
+  process.env.OPENROUTER_API_KEY = "sk-or-env"
+  const original = globalThis.fetch
+  const hits: [string, string][] = []
+  try {
+    globalThis.fetch = ((url: string, init?: { headers?: Record<string, string> }) => {
+      hits.push([url, init?.headers?.Authorization ?? ""])
+      return Promise.resolve(new Response(JSON.stringify({ data: { total_credits: 10, total_usage: 2 } }), { status: 200 }))
+    }) as unknown as typeof fetch
+    expect(await fetchOpenRouterCredit()).toBe(8)
+    expect(hits).toEqual([["https://openrouter.ai/api/v1/credits", "Bearer sk-or-env"]])
+  } finally {
+    globalThis.fetch = original
+    if (savedKey === undefined) delete process.env.OPENROUTER_API_KEY
+    else process.env.OPENROUTER_API_KEY = savedKey
+  }
+})
+
+test("a refused credits answer leaves no balance", async () => {
+  const savedKey = process.env.OPENROUTER_API_KEY
+  process.env.OPENROUTER_API_KEY = "sk-or-env"
+  const original = globalThis.fetch
+  try {
+    globalThis.fetch = (() => Promise.resolve(new Response("no", { status: 401 }))) as unknown as typeof fetch
+    expect(await fetchOpenRouterCredit()).toBeUndefined()
+  } finally {
+    globalThis.fetch = original
+    if (savedKey === undefined) delete process.env.OPENROUTER_API_KEY
+    else process.env.OPENROUTER_API_KEY = savedKey
+  }
 })

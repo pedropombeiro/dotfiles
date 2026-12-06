@@ -339,6 +339,47 @@ test("the allowance panel leads with the window nearest its cap", async () => {
   }
 })
 
+test("the footer shows the OpenRouter balance and opens the credits page on click", async () => {
+  const savedKey = process.env.OPENROUTER_API_KEY
+  process.env.OPENROUTER_API_KEY = "sk-or-test"
+  const spawns: string[][] = []
+  const spawn = Bun.spawn
+  Bun.spawn = ((cmd: string[]) => { spawns.push(cmd.map(String)); return undefined as never }) as typeof Bun.spawn
+  const { claims, context, original } = goContext("openrouter", async (input: string | Request) => {
+    if (String(typeof input === "string" ? input : input.url).includes("openrouter.ai")) {
+      return new Response(JSON.stringify({ data: { total_credits: 10, total_usage: 2 } }), { status: 200 })
+    }
+    return new Response("{}", { status: 200 })
+  })
+  const cleanup = plugin.setup(context) as () => void
+  const footer = claims.find((claim) => claim.append === "prompt.footer.status")!
+  const app = await testRender(() => <box>
+    <box flexDirection="row" height={1} width={70}>
+      {footer.render({ sessionID: "ses_go", mode: "normal", showDetails: true } as never)}
+    </box>
+  </box>, { width: 70, height: 15 })
+  try {
+    await app.renderOnce()
+    await Bun.sleep(50)
+    await app.renderOnce()
+    await app.renderOnce()
+    const frame = app.captureCharFrame()
+    expect(frame).toContain("$8.00 left")
+    const line = frame.split("\n").find((item) => item.includes("$8.00 left"))
+    const column = (line ?? "").indexOf("$8.00")
+    await app.mockMouse.click(column + 1, frame.split("\n").findIndex((item) => item.includes("$8.00 left")))
+    await Bun.sleep(10)
+    expect(spawns).toEqual([["open", "https://openrouter.ai/credits"]])
+  } finally {
+    cleanup()
+    app.renderer.destroy()
+    globalThis.fetch = original
+    Bun.spawn = spawn
+    if (savedKey === undefined) delete process.env.OPENROUTER_API_KEY
+    else process.env.OPENROUTER_API_KEY = savedKey
+  }
+})
+
 test("a session outside Go keeps the allowance out", async () => {
   const { claims, context, original, calls } = goContext("gitlab", async () => new Response("{}", { status: 200 }))
   const cleanup = plugin.setup(context) as () => void

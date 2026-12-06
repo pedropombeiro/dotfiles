@@ -11,14 +11,14 @@ export type Indicator = "compaction" | "cache" | "timing" | "allowance"
 // segment needs attention.
 export type SegmentTone = "normal" | "warn" | "error"
 
-export interface Segment { kind: Indicator; text: string; tone?: SegmentTone }
+export interface Segment { kind: Indicator; text: string; tone?: SegmentTone; url?: string }
 
-// The footer shows the timing and, for Go sessions, the allowance. Compaction
-// and cache stay in the sidebar and the details.
-export function segments(active: number, allowance?: { text: string; tone?: SegmentTone }): Segment[] {
+// The footer shows the timing and, for Go or OpenRouter sessions, the account
+// status. Compaction and cache stay in the sidebar and the details.
+export function segments(active: number, extra?: { text: string; tone?: SegmentTone; url?: string }): Segment[] {
   const items: Segment[] = active >= 1000 ? [{ kind: "timing", text: `active ${duration(active)}` }] : []
-  // The allowance goes last, so a narrow footer drops it before the timing.
-  if (allowance) items.push({ kind: "allowance", text: allowance.text, tone: allowance.tone })
+  // The account status goes last, so a narrow footer drops it before the timing.
+  if (extra) items.push({ kind: "allowance", text: extra.text, tone: extra.tone, url: extra.url })
   return items
 }
 

@@ -76,6 +76,19 @@ fi
 exit 127
 SCRIPT
 
+test_stub ps <<'SCRIPT'
+#!/usr/bin/env zsh
+if [[ $1 == -axo ]]; then
+  [[ $SVC_STALE == yes ]] && print '   4242        1 /opt/homebrew/bin/opencode.exe'
+  exit 0
+fi
+if [[ $SVC_STALE == yes && $1 == -o && $2 == etime= ]]; then
+  print '   00:05'
+  exit 0
+fi
+exec /bin/ps "$@"
+SCRIPT
+
 ln -s "$TEST_SANDBOX/bin/wakatime-cli" "$HOME/.wakatime/wakatime-cli"
 
 run_case() {
@@ -163,5 +176,20 @@ write_error_log '2020-01-01T00:00:00+01:00' "$(( now_epoch - 7200 )).0"
 svc_run 'stale backlog warns only' 0 up
 svc_assert 'stale backlog' 'drains on the next activity burst'
 [[ ! -s $UPDATE_FAILURE_FILE ]] || test_fail 'stale backlog recorded a failure'
+
+# A failure recorded before the current service process started describes a
+# dead launch context and must not fail the check.
+export SVC_STALE=yes
+write_internal_cfg '2099-01-01T00:00:00+00:00'
+write_error_log '2020-01-01T00:00:00+01:00' "$(( now_epoch - 7200 )).0"
+export OFFLINE_COUNT=200
+svc_run 'pre-restart failure with backlog warns' 0 up
+svc_assert 'pre-restart backlog' 'drains on the next activity burst'
+[[ ! -s $UPDATE_FAILURE_FILE ]] || test_fail 'pre-restart failure recorded a failure'
+
+export OFFLINE_COUNT=0
+svc_run 'pre-restart failure without backlog skips' 0 up
+svc_assert 'pre-restart skip' 'no failure recorded since the service started'
+export SVC_STALE=no
 
 print -r -- 'PASS: WakaTime project-detection and service send-state checks'

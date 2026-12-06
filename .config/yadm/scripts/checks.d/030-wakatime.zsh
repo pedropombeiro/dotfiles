@@ -154,7 +154,8 @@ wakatime_project_from_heartbeat_retry() {
     local internal_cfg="$HOME/.wakatime/wakatime-internal.cfg" log="$HOME/.wakatime/wakatime.log"
     local -a matches=()
     local last_sent="" err_line="" err_now="" err_epoch="" err_type=""
-    local status_line="" offline="" now_epoch=0 blocked=0
+    local status_line="" offline="" now_epoch=0 blocked=0 stale=0
+    local svc_pid="" svc_start_epoch="" etime="" days=0 hh=0 mm=0 ss=0 rest=""
     if [[ -r "$internal_cfg" ]]; then
       matches=("${(@M)${(f)"$(<$internal_cfg)"}:#heartbeats_last_sent_at*}")
       last_sent=${matches[1]}
@@ -170,6 +171,7 @@ wakatime_project_from_heartbeat_retry() {
       err_now=${err_now%\"}
       err_epoch=$(grep -o '"time":[0-9.]*' <<<"$err_line" | head -n 1)
       err_epoch=${err_epoch#\"time\":}
+      err_epoch=${err_epoch%%.*}
       err_type=$(grep -o 'connect: [^"]*' <<<"$err_line" | head -n 1)
     fi
     offline=$("$WAKATIME_CLI" --offline-count 2>/dev/null | tail -n 1)
@@ -182,6 +184,53 @@ wakatime_project_from_heartbeat_retry() {
     fi
     if [[ -z "$err_line" ]]; then
       print_ok "(skipped, no failed sends recorded)"
+      return 0
+    fi
+
+    # Evidence from a previous service process cannot condemn the current
+    # one: a restarted service inherits a fresh launch context. The orphan
+    # service is the only opencode process parented by launchd.
+    # pgrep cannot see the service process (ps reports it with ppid 1, pgrep
+    # does not list it at all), so orphan detection parses ps output.
+    svc_pid=$(ps -axo pid=,ppid=,comm= 2>/dev/null | awk '$2 == 1 && index($0, "opencode.exe") { print $1; exit }')
+    if [[ -n "$svc_pid" && "$now_epoch" -gt 0 ]]; then
+      etime=$(ps -o etime= -p "$svc_pid" 2>/dev/null) || etime=""
+      etime=${etime//[[:space:]]/}
+      if [[ "$etime" == *-* ]]; then
+        days=${etime%%-*}
+        etime=${etime#*-}
+      fi
+      case "$etime" in
+        *:*:*)
+          hh=${etime%%:*}
+          rest=${etime#*:}
+          mm=${rest%%:*}
+          ss=${rest##*:}
+          ;;
+        *:*)
+          mm=${etime%%:*}
+          ss=${etime##*:}
+          ;;
+        *) ss=$etime ;;
+      esac
+      if [[ "$ss" == <-> ]]; then
+        [[ "$days" == <-> ]] || days=0
+        [[ "$hh" == <-> ]] || hh=0
+        [[ "$mm" == <-> ]] || mm=0
+        svc_start_epoch=$(( now_epoch - days * 86400 - hh * 3600 - mm * 60 - ss ))
+      fi
+    fi
+
+    if [[ -n "$svc_start_epoch" && "$err_epoch" == <-> && "$err_epoch" -lt "$svc_start_epoch" ]]; then
+      stale=1
+    fi
+    if (( stale )); then
+      if (( ${#offline} && offline >= 100 )); then
+        echo
+        print_warn "Offline queue holds ${offline} unsent heartbeats; it drains on the next activity burst"
+      else
+        print_ok "(skipped, no failure recorded since the service started)"
+      fi
       return 0
     fi
 

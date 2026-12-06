@@ -235,10 +235,10 @@
               "reopen": ["resolution::cannot-reproduce", "resolution::mitigated"]
             },
             "changeRequest": { "mode": "required", "approval": "auto" },
-{% if yadm.class == "Work" %}
-            // Personal friction found in an enforced GitLab checkout, with an `unrelatedReason`.
+            // Accepts vents unrelated to the checkout, such as personal friction
+            // in an enforced GitLab checkout or NAS host friction, when the call
+            // explains why in `unrelatedReason`.
             "acceptsUnrelated": true
-{% endif %}
           }
         }
       }

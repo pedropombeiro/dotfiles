@@ -20,6 +20,12 @@ opkg install lua gzip          # required for neovim plugins
 opkg install patch             # required for conform.nvim neovim plugin
 opkg install gcc               # required to build patchutils with mise
 
+# Replace QTS's ancient gpg 1.4.7, wget 1.20.3, and sed 4.0 with current Entware
+# versions. /opt/bin precedes /usr/bin and /bin in the user PATH, so these shadow
+# the QTS binaries. gnupg2 does not pull dirmngr or utils; dirmngr restores
+# keyserver access that QTS gpg 1.4.7 had built in.
+opkg install gnupg2 gnupg2-dirmngr gnupg2-utils wget-ssl sed
+
 opkg install perl-image-exiftool
 
 # Poppler's pdftoppm supports -png, -singlefile, and -scale-to, which xpdf's lacks.

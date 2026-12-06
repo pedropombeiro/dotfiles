@@ -22,6 +22,11 @@ export const SECRET_RULES = [
 const KEYWORD_SECRET_PATTERN =
   /\b((?:[A-Za-z][A-Za-z0-9]*[_-]){0,5}(?:password|passwd|pwd|secret|api[_-]?key|access[_-]?key|client[_-]?secret|auth[_-]?token|access[_-]?token|token))\s*[:=]\s*["']?([^\s"'$<>{}]{6,})["']?/gi;
 
+// A keyword value that is short, or made only of letters with optional - and _
+// separators, reads as prose (for example "create" after "token:" in a README),
+// not as a secret.
+const PROSE_VALUE = /^[a-z][a-z_-]*$/i;
+
 // Tools whose input stays on this machine and is never persisted. Every other
 // tool's input is scanned for literal secrets before it runs, because it is
 // written to a file or sent elsewhere: MCP calls (which reach this hook as
@@ -86,6 +91,8 @@ export const redactStructuredSecrets = (text) => {
     new RegExp(KEYWORD_SECRET_PATTERN.source, KEYWORD_SECRET_PATTERN.flags),
     (match, _key, value) => {
       if (
+        value.length < MIN_VALUE_LENGTH ||
+        PROSE_VALUE.test(value) ||
         /^\$\{?\w+\}?$/.test(value) ||
         /^\[REDACTED/.test(value) ||
         /^(?:x{3,}|\*{3,}|<[^>]+>|changeme|example|placeholder|dummy|fake|test|none|null)$/i.test(value) ||

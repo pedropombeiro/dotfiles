@@ -32,3 +32,12 @@ version = "2.0.0"
 
 [tools."github:charmbracelet/vhs".platforms]
 linux-x64 = { asset_pattern = "vhs_*_Linux_x86_64.tar.gz" }
+
+# Android platform-tools (adb, fastboot). Version discovery reads Google's SDK
+# manifest; check `mise ls-remote http:adb`, then bump with `mise upgrade http:adb`.
+[tools."http:adb"]
+version = "37.0.3"
+url = "https://dl.google.com/android/repository/platform-tools_r{{ version }}-linux.zip"
+strip_components = 1
+version_list_url = "https://dl.google.com/android/repository/repository2-3.xml"
+version_regex = 'platform-tools_r(\d+\.\d+\.\d+)-linux\.zip'

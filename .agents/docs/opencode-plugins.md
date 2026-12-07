@@ -66,6 +66,9 @@ Each local plugin documents its behavior, options, and tests in its own README:
 - [`session-metrics`](../../.config/opencode/local-plugins/tui/session-metrics/README.md):
   shows compactions, reported cache reuse, and recorded session/descendant timing in
   the sidebar, with a timing-only footer fallback and a details panel.
+- [`provider-credits`](../../.config/opencode/local-plugins/tui/provider-credits/README.md):
+  shows the OpenRouter and Exa prepaid balances in the sidebar, with an optional
+  footer segment. A click on a balance opens the provider's billing page.
 - [`permission-mode`](../../.config/opencode/local-plugins/tui/permission-mode/README.md):
   toggles the global permission preference with Shift+Tab.
 - [`last-session-tab`](../../.config/opencode/local-plugins/tui/last-session-tab/README.md):

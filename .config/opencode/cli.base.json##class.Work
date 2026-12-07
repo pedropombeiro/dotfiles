@@ -30,7 +30,7 @@
       "options": { "footer": ["openrouter"] }
     },
     {
-      "package": "opencode-cache-coach@0.8.2",
+      "package": "opencode-cache-coach@0.9.0",
       "options": {
         "compactionModel": "gitlab/duo-chat-gpt-6-2-sol",
         "ttl": { "gitlab/duo-chat-gpt-6*": "30m" } // GPT-5.6 and later cache for 30 minutes

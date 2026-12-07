@@ -77,7 +77,9 @@ When the user approves a change that touches this directory, deliver it as a pat
    patch without `diff --git` headers as empty, and still reports "no changes requested".
 1. Run `~/.config/yadm/scripts/validators/check-yadm-patch.sh <path>/change.patch`
    using the patch's absolute path. The helper rejects option flags and checks the
-   patch against `$HOME` without applying it (`yadm apply` is denied for agents).
+   patch against `$HOME` without applying it (the config denies `yadm apply` for
+   agents). It also parses the resulting non-template JSON and JSONC files (such as
+   `cli.base.json##*`) in a temporary copy.
 1. Show the patch with `plannotator review --patch-file <path> --title "<summary>"`.
    Run that command in the shell. The harness `plannotator` tool cannot open a
    patch-file review. Its `review` action takes only a repository directory or a PR

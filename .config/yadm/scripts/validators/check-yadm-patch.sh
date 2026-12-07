@@ -22,6 +22,9 @@ if [ ! -f "$patch_file" ]; then
   exit 2
 fi
 
+script_dir=$(cd "$(dirname "$0")" && pwd -P)
+scripts_dir=$(cd "$script_dir/.." && pwd -P)
+
 patch_dir=$(cd "$(dirname "$patch_file")" && pwd -P)
 abs_patch_file="$patch_dir/$(basename "$patch_file")"
 
@@ -33,4 +36,5 @@ fi
 
 cd "$HOME"
 git --git-dir="$yadm_repo" --work-tree="$HOME" apply --check -- "$abs_patch_file"
+python3 "$scripts_dir/lib/validate-yadm-patch-json.py" "$HOME" "$abs_patch_file"
 git --git-dir="$yadm_repo" --work-tree="$HOME" apply --stat -- "$abs_patch_file"

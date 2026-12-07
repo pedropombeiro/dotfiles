@@ -5,21 +5,18 @@ export const duration = (ms: number) => ms >= 86_400_000 ? `${(ms / 86_400_000).
 export const percent = (value: number | undefined) => value === undefined ? "unavailable" : `${value.toFixed(0)}%`
 
 // Which detail view an indicator opens when clicked.
-export type Indicator = "compaction" | "cache" | "timing" | "allowance"
+export type Indicator = "compaction" | "cache" | "timing"
 
 // How loudly a segment speaks. The footer keeps the muted tone unless the
 // segment needs attention.
 export type SegmentTone = "normal" | "warn" | "error"
 
-export interface Segment { kind: Indicator; text: string; tone?: SegmentTone; url?: string }
+export interface Segment { kind: Indicator; text: string; tone?: SegmentTone }
 
-// The footer shows the timing and, for Go or OpenRouter sessions, the account
-// status. Compaction and cache stay in the sidebar and the details.
-export function segments(active: number, extra?: { text: string; tone?: SegmentTone; url?: string }): Segment[] {
-  const items: Segment[] = active >= 1000 ? [{ kind: "timing", text: `active ${duration(active)}` }] : []
-  // The account status goes last, so a narrow footer drops it before the timing.
-  if (extra) items.push({ kind: "allowance", text: extra.text, tone: extra.tone, url: extra.url })
-  return items
+// The footer shows the timing only. Compaction and cache stay in the sidebar
+// and the details.
+export function segments(active: number): Segment[] {
+  return active >= 1000 ? [{ kind: "timing", text: `active ${duration(active)}` }] : []
 }
 
 export const join = (items: readonly Segment[]) => items.map((item) => item.text).join(" · ")

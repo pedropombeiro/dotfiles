@@ -26,6 +26,10 @@
     "opencode-model-prices@0.1.1",             // Toasts model token pricing or GitLab Duo credits on switch
     "./local-plugins/tui/session-metrics",     // Shows compaction, cache, and timing metrics
     {
+      "package": "./local-plugins/tui/provider-credits", // OpenRouter and Exa balances, placement in options
+      "options": { "footer": ["openrouter"] }
+    },
+    {
       "package": "opencode-cache-coach@0.8.2",
       "options": {
         "compactionModel": "gitlab/duo-chat-gpt-6-2-sol",

@@ -20,6 +20,16 @@
         "GOMEMLIMIT": "192MiB"
       }
     },
+{% else %}
+    {
+      "name": "memos",
+      "description": "Personal notes and memos via Memos",
+      "type": "remote",
+      "url": "https://memos.pombei.ro/mcp",
+      "headers": {
+        "Authorization": "Bearer {file:~/.config/lazy-mcp/memos-token}"
+      }
+    },
 {% endif %}
 {% if yadm.class == "Work" %}
     {
@@ -97,8 +107,6 @@
         "CLICKHOUSE_VERIFY": "true"
       }
     },
-{% endif %}
-{% if yadm.class == "NAS" %}
 {% else %}
     {
       "name": "websearch",
@@ -111,15 +119,6 @@
       "description": "GitHub code search via grep.app",
       "type": "remote",
       "url": "https://mcp.grep.app"
-    },
-    {
-      "name": "memos",
-      "description": "Personal notes and memos via Memos",
-      "type": "remote",
-      "url": "https://memos.pombei.ro/mcp",
-      "headers": {
-        "Authorization": "Bearer {file:~/.config/lazy-mcp/memos-token}"
-      }
     },
 {% endif %}
 {% if yadm.class == "Personal" %}

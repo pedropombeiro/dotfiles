@@ -22,7 +22,7 @@
     "opencode-session-finder@1.4.0",      // Searches past sessions from the palette, and adds search_sessions and open_session
     { "package": "./local-plugins/server/forge-session-title" },
     {
-      "package": "opencode-forgekeeper@6.9.1",
+      "package": "opencode-forgekeeper@6.10.0",
       "options": {
         "delivery": { "reviews": "resume", "lifecycle": "resume" },
         "lifecycleExecution": { "parentMerged": { "mode": "prepare", "actions": ["retarget"] } },

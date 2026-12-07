@@ -583,6 +583,7 @@
     { "action": "shell", "resource": "bat *", "effect": "allow" },
     { "action": "shell", "resource": "brew bundle check *", "effect": "allow" },
     { "action": "shell", "resource": "brew info *", "effect": "allow" },
+    { "action": "shell", "resource": "bun test*", "effect": "allow" },
     { "action": "shell", "resource": "bundle config get *", "effect": "allow" },
     { "action": "shell", "resource": "bundle exec rspec*", "effect": "allow" },
     { "action": "shell", "resource": "bundle exec rubocop*", "effect": "allow" },

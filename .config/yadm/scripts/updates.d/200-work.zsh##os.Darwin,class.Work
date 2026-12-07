@@ -146,7 +146,7 @@ cleanup_gitlab_excludes() {
     sed -i '' '/^opencode\.jsonc$/d' "${gitlab_exclude_file}"
     sed -i '' '/^\/AGENTS\.local\.md$/d' "${gitlab_exclude_file}"
     sed -i '' '/^\/\.ai\/lessons-learned\.local\.md$/d' "${gitlab_exclude_file}"
-    # Retired in favour of CLAUDE.local.md and global AGENTS.md routing
+    # Retired in favour of AGENTS.local.md and global AGENTS.md routing
     sed -i '' '\|^/\.opencode/skills/repo-bootstrap/|d' "${gitlab_exclude_file}"
     sed -i '' '\|^/\.opencode/skills/tool-routing/|d' "${gitlab_exclude_file}"
     # Retired in favour of the global ~/.agents/skills/orbit copy
@@ -336,7 +336,7 @@ write_opencode_config() {
 {
   "\$schema": "https://opencode.ai/config.json",
   "instructions": [
-    "CLAUDE.local.md"
+    "AGENTS.local.md"
   ],
   // Disable formatter to preserve project's existing code style
   "formatter": {

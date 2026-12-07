@@ -137,6 +137,7 @@ Thumbs.db
 .config/yadm/scripts/checks.d/210-gdk-wakatime.zsh
 .config/yadm/scripts/checks.d/220-weekly-log.zsh
 .config/yadm/scripts/checks.d/230-lefthook-overrides.zsh
+.config/yadm/scripts/checks.d/240-gitlab-dotfiles.zsh
 .config/yadm/scripts/defaults.sh
 .config/yadm/scripts/iterm2-setup.sh
 .config/yadm/scripts/remap-mac-keys.sh

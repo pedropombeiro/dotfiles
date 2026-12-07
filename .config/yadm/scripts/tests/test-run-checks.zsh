@@ -93,7 +93,7 @@ yd init -w "$scratch/identity" > "$scratch/yadm-output" 2>&1
 yd add "$scratch/identity/checks.d" >> "$scratch/yadm-output" 2>&1
 runner="$scratch/identity/run-checks.zsh"
 common=$'020-opencode-telemetry.zsh\n025-configs.zsh\n030-wakatime.zsh\n040-agent-doc-links.zsh\n050-skill-lock.zsh\n060-alt-duplication.zsh'
-work=$'200-glab-auth.zsh\n210-gdk-wakatime.zsh\n220-weekly-log.zsh\n230-lefthook-overrides.zsh'
+work=$'200-glab-auth.zsh\n210-gdk-wakatime.zsh\n220-weekly-log.zsh\n230-lefthook-overrides.zsh\n240-gitlab-dotfiles.zsh'
 for identity in Darwin:Personal Darwin:Work Linux:Personal Linux:Work Linux:NAS:qts; do
   parts=("${(@s/:/)identity}")
   yd config local.os "$parts[1]"

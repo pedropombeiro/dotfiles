@@ -270,6 +270,14 @@ local fast_steps = new Mapping<String, Step> {
         glob = List("*renovate*")
         check = readOnly("mise x npm:renovate -- renovate-config-validator --strict")
     }
+    ["renovate-package-names"] {
+        glob = List(".renovaterc", ".renovaterc.json", "renovate.json", ".github/renovate.json")
+        check = readOnly("""
+          script=".config/yadm/scripts/validators/check-renovate-package-names.py"
+          [ -x "$script" ] || exit 0
+          python3 "$script" {{files}}
+          """)
+    }
 }
 
 hooks {

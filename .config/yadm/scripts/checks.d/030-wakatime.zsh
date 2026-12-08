@@ -178,7 +178,9 @@ wakatime_project_from_heartbeat_retry() {
     [[ "$offline" == <-> ]] || offline=""
     zmodload zsh/datetime 2>/dev/null && now_epoch=$(strftime '%s')
 
-    if ! status_line=$(opencode service status 2>/dev/null) || [[ "$status_line" != http://127.0.0.1:* ]]; then
+    # Any http URL means the service answered and is running. The host varies
+    # per machine: localhost on the laptop, the wt0 mesh address on the NAS.
+    if ! status_line=$(opencode service status 2>/dev/null) || [[ "$status_line" != http://* ]]; then
       print_ok "(skipped, OpenCode service not running)"
       return 0
     fi

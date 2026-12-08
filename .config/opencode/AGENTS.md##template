@@ -46,7 +46,8 @@ the task needs them.
 - Do not use `--no-pager` with `git` or `yadm`.
 - Use the shell tool's `workdir` parameter instead of `docker compose -f` when possible.
 - Decode JSON with `jq`, which is pre-approved. Avoid `python3 -c` for parsing JSON.
-- `rm -rf` is denied for agents, and a refusal fails the whole chained command. Create scratch directories with `mktemp -d` under `$TMPDIR`, keep deletions out of chained commands so later steps still run, and list leftovers once at the end for the user to delete.
+- `rm -rf` is denied for agents, and a refusal fails the whole chained command. Create scratch directories with `mktemp -d` under `$TMPDIR`, and keep deletions out of chained commands so later steps still run.
+- Clean up your own scratch when a run ends: delete the temp files and directories you created, remove scratch files you copied into containers, and remove utility images you pulled, for example with `docker rmi`. List only what you cannot delete, and keep that list short.
 - When chaining shell commands with `&&`, put each subcommand on its own line, end intermediate lines with ` && \`, and indent continuation lines with two spaces. Example:
 
   ```

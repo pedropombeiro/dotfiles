@@ -59,7 +59,8 @@ test("the sidebar lists the balances and a click opens the billing page", async 
     const column = frame.split("\n")[line]!.indexOf("Exa")
     await app.mockMouse.click(column + 1, line)
     await Bun.sleep(10)
-    expect(spawns).toEqual([["open", "https://dashboard.exa.ai/billing"]])
+    const opener = process.platform === "darwin" ? "open" : "xdg-open"
+    expect(spawns).toEqual([[opener, "https://dashboard.exa.ai/billing"]])
   } finally {
     cleanup()
     app.renderer.destroy()
@@ -120,6 +121,80 @@ test("the footer segment follows the model the session spends on", async () => {
     globalThis.fetch = original
     if (savedOpenRouter === undefined) delete process.env.OPENROUTER_API_KEY
     else process.env.OPENROUTER_API_KEY = savedOpenRouter
+  }
+})
+
+test("a balance that stops refreshing turns stale", async () => {
+  const savedOpenRouter = process.env.OPENROUTER_API_KEY
+  const savedExa = process.env.EXA_SERVICE_KEY
+  process.env.OPENROUTER_API_KEY = "sk-or-test"
+  delete process.env.EXA_SERVICE_KEY
+  const original = globalThis.fetch
+  const realSetInterval = globalThis.setInterval
+  const realDateNow = Date.now
+  let openRouterCalls = 0
+  let fakeNow = 1_000_000
+  let poll: (() => void) | undefined
+  globalThis.fetch = (async (input: string | Request) => {
+    const url = String(typeof input === "string" ? input : input.url)
+    if (url.includes("openrouter.ai")) {
+      openRouterCalls += 1
+      if (openRouterCalls === 1) return new Response(JSON.stringify({ data: { total_credits: 10, total_usage: 2 } }), { status: 200 })
+      return new Response("{}", { status: 403 })
+    }
+    return new Response("{}", { status: 404 })
+  }) as unknown as typeof fetch
+  // The plugin polls on its own interval, which no test can wait out, so the
+  // test captures the interval callback and fires it by hand.
+  globalThis.setInterval = ((fn: () => void) => { poll = fn; return 0 as never }) as unknown as typeof setInterval
+  Date.now = () => fakeNow
+  const claims: SlotClaim[] = []
+  const color = RGBA.fromInts(200, 200, 200)
+  const context = {
+    options: { footer: ["openrouter"] },
+    theme: { text: { base: color, muted: color, feedback: { warning: { base: color }, error: { base: color } } } },
+    ui: {
+      slot: (claim: SlotClaim) => { claims.push(claim); return () => {} },
+      model: { current: () => ({ providerID: "openrouter", modelID: "z-ai/glm-5.3-flash" }) },
+    },
+  } as unknown as Context
+  const cleanup = plugin.setup(context) as () => void
+  const side = claims.find((claim) => claim.append === "sidebar.content")!
+  const footer = claims.find((claim) => claim.append === "prompt.footer.status")!
+  const app = await testRender(() => <box>
+    {side.render({} as never)}
+    <box flexDirection="row" height={1} width={70}>
+      {footer.render({} as never)}
+    </box>
+  </box>, { width: 70, height: 15 })
+  try {
+    await app.renderOnce()
+    await Bun.sleep(50)
+    await app.renderOnce()
+    await app.renderOnce()
+    expect(app.captureCharFrame()).toContain("$8.00 left")
+    expect(app.captureCharFrame()).not.toContain("stale")
+    // Three missed polls later the balance no longer comes from the
+    // provider's answer, so the sidebar line and the footer segment mark it.
+    // The default interval is five minutes, so the horizon is fifteen.
+    fakeNow += 20 * 60_000
+    poll!()
+    await Bun.sleep(50)
+    await app.renderOnce()
+    await app.renderOnce()
+    const frame = app.captureCharFrame()
+    expect(frame).toContain("stale")
+    expect(frame).toContain("$8.00 left · stale")
+  } finally {
+    cleanup()
+    app.renderer.destroy()
+    globalThis.fetch = original
+    globalThis.setInterval = realSetInterval
+    Date.now = realDateNow
+    if (savedOpenRouter === undefined) delete process.env.OPENROUTER_API_KEY
+    else process.env.OPENROUTER_API_KEY = savedOpenRouter
+    if (savedExa === undefined) delete process.env.EXA_SERVICE_KEY
+    else process.env.EXA_SERVICE_KEY = savedExa
   }
 })
 

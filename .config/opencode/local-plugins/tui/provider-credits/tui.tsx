@@ -8,6 +8,7 @@ import {
   DEFAULT_WARN_BELOW,
   expiryText,
   expiringSoon,
+  isStale,
   openURL,
   providerList,
   tone,
@@ -40,13 +41,16 @@ export default Plugin.define({
 
     const [credits, setCredits] = createSignal<Record<string, Credits>>({})
     const [failures, setFailures] = createSignal<Record<string, boolean>>({})
+    const [stamps, setStamps] = createSignal<Record<string, number>>({})
+    const [now, setNow] = createSignal<number>(Date.now())
     const controller = new AbortController()
     const inFlight = new Set<string>()
     let disposed = false
 
     // A provider without a key stays quiet: it renders nothing and does no
     // requests. A failed fetch keeps the last good value, because balances
-    // lag recent usage anyway. Only a first load that fails shows a
+    // lag recent usage anyway, and marks it stale once no poll has refreshed
+    // it for three intervals. Only a first load that fails shows a
     // placeholder.
     const refresh = async (id: string) => {
       const target = provider(id)
@@ -57,8 +61,13 @@ export default Plugin.define({
       try {
         const value = await target.fetch(key, controller.signal)
         if (disposed) return
+        // Stamps hold the time of each provider's last successful poll, and
+        // the clock makes stale marks re-render even when a poll changes no
+        // balance.
+        setNow(Date.now())
         if (value) {
           setCredits((state) => ({ ...state, [id]: value }))
+          setStamps((state) => ({ ...state, [id]: Date.now() }))
           setFailures((state) => ({ ...state, [id]: false }))
         } else if (!credits()[id]) {
           setFailures((state) => ({ ...state, [id]: true }))
@@ -92,6 +101,7 @@ export default Plugin.define({
         const item = value()
         return item ? expiringSoon(item, Date.now()) : undefined
       }
+      const stale = () => isStale(stamps()[props.id], now(), intervalMs)
       return <box gap={0} flexShrink={0}>
         <Show
           when={value()}
@@ -99,6 +109,7 @@ export default Plugin.define({
         >
           {(item) => <text fg={color()} onMouseUp={() => openBilling(props.id)}>
             {target().label}{" "}<span style={{ fg: context.theme.text.base }}><b>{creditsText(item().balanceUSD)}</b></span> left
+            <Show when={stale()}><span style={{ fg: context.theme.text.muted }}>{" · stale"}</span></Show>
           </text>}
         </Show>
         <Show when={soon()}>
@@ -124,7 +135,8 @@ export default Plugin.define({
         if (inUse() !== id) return []
         const item = credits()[id]
         if (!item) return []
-        return [{ id, text: `${creditsText(item.balanceUSD)} left`, level: tone(item.balanceUSD, warnBelow) }]
+        const staleMark = isStale(stamps()[id], now(), intervalMs) ? " · stale" : ""
+        return [{ id, text: `${creditsText(item.balanceUSD)} left${staleMark}`, level: tone(item.balanceUSD, warnBelow) }]
       }))
       const desired = () => Bun.stringWidth(items().map((item) => item.text).join(" · "))
       return <Show when={desired() > 0}>

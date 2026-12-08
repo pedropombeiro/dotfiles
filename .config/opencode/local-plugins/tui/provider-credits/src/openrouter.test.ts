@@ -16,6 +16,12 @@ describe("parseCredit", () => {
 })
 
 describe("parseKeyAllowance", () => {
+  test("the allowance is the API's period-aware remaining", () => {
+    // `usage` is the key's lifetime total, so `limit − usage` goes negative
+    // once the lifetime passes a daily limit; `limit_remaining` stays right.
+    expect(parseKeyAllowance({ data: { limit: 5, usage: 6.16, limit_remaining: 3.79 } })?.balanceUSD).toBeCloseTo(3.79)
+  })
+
   test("the allowance is what the key limit has left", () => {
     expect(parseKeyAllowance({ data: { limit: 5, usage: 2.5 } })?.balanceUSD).toBeCloseTo(2.5)
     expect(parseKeyAllowance({ data: { limit: 5, usage: null } })?.balanceUSD).toBe(5)

@@ -18,9 +18,10 @@ SSH, a toast names the URL instead.
 
 The account credits endpoint gives the account-wide prepaid balance. Some
 keys may not read it, such as budget keys with a spending limit. Those keys
-fall back to `https://openrouter.ai/api/v1/key`, which reports the limit and
-the usage of the key. The shown balance is then the key's own allowance:
-`limit − usage`. A key without a limit shows nothing.
+fall back to `https://openrouter.ai/api/v1/key`. The shown balance is then
+the key's own remaining allowance: `limit_remaining`, which respects the
+key's reset period, or `limit − usage` when the payload has no
+`limit_remaining`. A key without a limit shows nothing.
 
 The Exa endpoint needs a **service key**, not the search API key that
 OpenCode's web search uses. Exa enables the Team Management API per team on
@@ -44,9 +45,12 @@ The sidebar shows one line per provider:
   The line is amber at or below `warnBelow` dollars and red at zero or less.
 - `$20.00 expires 1 Feb` under a balance when the soonest credit expiry is
   within 30 days.
+- `· stale` after a balance when no poll has refreshed it for three poll
+  intervals. One failed poll keeps the plain balance, because a single
+  timeout is normal.
 - `<Provider> unavailable` when the first fetch for that provider fails.
   Later failures keep the last good balance, because balances can lag recent
-  usage by up to five minutes.
+  usage by up to five minutes; three missed intervals mark it stale.
 
 The prompt footer shows one segment, such as `$1.08 left`, for the provider
 that the session's selected model runs on. The segment appears only while
@@ -83,7 +87,7 @@ OpenCode supplies the runtime dependencies, so the directory needs no
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `intervalMinutes` | `5` | Poll interval in minutes, with a floor of one minute. Balances can lag usage by up to five minutes. |
+| `intervalMinutes` | `5` | Poll interval in minutes, with a floor of one minute. Balances can lag usage by up to five minutes. Three missed intervals mark a balance stale. |
 | `warnBelow` | `5` | Balance in dollars at or below which a line turns amber. Zero or less is always red. |
 | `sidebar` | `["*"]` (every provider) | Provider ids whose balances show in the sidebar, in display order. `*` stands for every provider. `[]` shows none. |
 | `footer` | `[]` (none) | Provider ids that may contribute a prompt-footer segment. Only the provider of the session's selected model shows, without a label. `*` stands for every provider; `[]` shows none. |
@@ -98,7 +102,9 @@ mise exec bun@1.3.10 -- bun test src
 ```
 
 The render test additionally needs `@opencode/plugin`, `@opentui/core`,
-`@opentui/solid`, and `solid-js` available in a scratch directory:
+`@opentui/solid`, and `solid-js` available in a scratch directory. The
+runtime pairs with solid-js 1.x; 2.x drops `splitProps`, which the preload
+needs:
 
 ```sh
 mise exec bun@1.3.10 -- bun test --preload @opentui/solid/preload

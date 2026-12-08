@@ -63,12 +63,17 @@ export function parseCredit(payload: unknown): Credits | undefined {
 }
 
 // The unused part of a key's spending limit, in dollars. Undefined means the
-// key has no limit, so nothing is left to count.
+// key has no limit, so nothing is left to count. The API's own remaining is
+// period-aware, so it comes first: `usage` is the key's lifetime total, and
+// subtracting it from a daily limit only fits a key whose usage never reset.
 export function parseKeyAllowance(payload: unknown): Credits | undefined {
   if (!payload || typeof payload !== "object") return undefined
   const data = (payload as Record<string, unknown>).data
   if (!data || typeof data !== "object") return undefined
   const record = data as Record<string, unknown>
+  if (typeof record.limit_remaining === "number" && Number.isFinite(record.limit_remaining)) {
+    return { balanceUSD: record.limit_remaining, expiring: [] }
+  }
   if (typeof record.limit !== "number" || !Number.isFinite(record.limit)) return undefined
   const usage = typeof record.usage === "number" && Number.isFinite(record.usage) ? record.usage : 0
   return { balanceUSD: record.limit - usage, expiring: [] }

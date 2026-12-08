@@ -30,6 +30,11 @@ export const DEFAULT_INTERVAL_MINUTES = 5
 // always turns it red.
 export const DEFAULT_WARN_BELOW = 5
 
+// A balance older than this many poll intervals no longer comes from the
+// provider's answer, so lines mark it stale. One failed poll can be a
+// timeout; three missed polls mean the source is done answering.
+export const STALE_AFTER_POLLS = 3
+
 // The footer placement shows only the providers the option names: the plugin
 // opts into nothing on its own. The sidebar shows every provider with a key
 // unless the option narrows it.
@@ -60,6 +65,13 @@ export function tone(balance: number, warnBelow: number): Tone {
   if (balance <= 0) return "error"
   if (balance <= warnBelow) return "warn"
   return "normal"
+}
+
+// True when the last refresh is older than the stale horizon. A missing
+// timestamp means no refresh has happened, so nothing can be stale yet.
+export function isStale(lastGoodAt: number | undefined, now: number, intervalMs: number): boolean {
+  if (lastGoodAt === undefined) return false
+  return now - lastGoodAt > intervalMs * STALE_AFTER_POLLS
 }
 
 // The soonest expiry that is still in the future and inside the horizon.

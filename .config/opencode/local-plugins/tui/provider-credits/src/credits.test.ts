@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { creditsText, DEFAULT_WARN_BELOW, openURL, providerList, tone } from "./credits"
+import { creditsText, DEFAULT_WARN_BELOW, isStale, openURL, providerList, tone } from "./credits"
 
 describe("creditsText", () => {
   test("formats dollars with two decimals and a sign", () => {
@@ -15,6 +15,16 @@ describe("tone", () => {
     expect(tone(-2, DEFAULT_WARN_BELOW)).toBe("error")
     expect(tone(3, DEFAULT_WARN_BELOW)).toBe("warn")
     expect(tone(10, DEFAULT_WARN_BELOW)).toBe("normal")
+  })
+})
+
+describe("isStale", () => {
+  test("marks values older than three poll intervals", () => {
+    const interval = 60_000
+    expect(isStale(undefined, 3 * interval + 1, interval)).toBe(false)
+    expect(isStale(0, interval, interval)).toBe(false)
+    expect(isStale(0, 3 * interval, interval)).toBe(false)
+    expect(isStale(0, 3 * interval + 1, interval)).toBe(true)
   })
 })
 
@@ -50,6 +60,7 @@ describe("openURL", () => {
     } finally {
       Bun.spawn = spawn
     }
-    expect(calls).toEqual([["open", "https://example.com"]])
+    const opener = process.platform === "darwin" ? "open" : "xdg-open"
+    expect(calls).toEqual([[opener, "https://example.com"]])
   })
 })

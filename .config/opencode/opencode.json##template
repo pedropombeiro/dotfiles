@@ -551,6 +551,10 @@
   "share": "disabled",
   "update": "disable",
   "snapshots": false,
+  // Pin the search provider. "random" can select the OpenCode Console hosted
+  // search, which returns HTTP 402 when the Console workspace balance is
+  // spent; the /connect Exa credential works. See agent-friction#112.
+  "websearch": { "provider": "exa" },
   // Tool output is the biggest source of context growth. Truncating it keeps
   // the conversation small enough to stay under the compaction ceiling.
   "tool_output": { "max_lines": 500, "max_bytes": 20480 },

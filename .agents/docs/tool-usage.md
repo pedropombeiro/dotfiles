@@ -38,6 +38,30 @@ known directory.
 - A `describe_commands` batch containing an invalid name can fail to return schemas
   for valid names too. Rediscover the command names before retrying.
 
+## Web search
+
+OpenCode's built-in websearch runs through the provider that `websearch.provider`
+selects. With `"random"`, selection can pick the hosted search provider in the
+OpenCode Console. That backend answers HTTP 402 when the workspace balance is too
+low or a spending limit blocks the search. The `opencode.json` template pins
+`"provider": "exa"`. This provider works through the `/connect` Exa credential
+(verified 2026-12-08, see agent-friction#112). When a search returns 402, check
+the Billing page at console.opencode.ai before you blame provider API keys.
+
+In Code Mode, use the lazy-mcp server named `websearch` as an alternative (Exa
+hosted MCP, keyless free tier):
+
+```js
+await tools["lazy-mcp"].invoke_command({
+  server: "websearch",
+  command_name: "web_search_exa",
+  parameters: { query, objective, numResults },
+});
+```
+
+Its server name is not `exa`. Discover it with
+`tools["lazy-mcp"].list_servers({ filter: "exa" })`.
+
 ## Shell approval prompts
 
 When using GitLab Duo models, batch independent checks into one turn. Use parallel

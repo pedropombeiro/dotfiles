@@ -73,6 +73,21 @@ Rules that must cover a dep extracted by either manager set
 `matchManagers: ["mise", "custom.regex"]`, like the OpenCode hold and the
 1Password CLI datasource override.
 
+### `matchPackageNames` tests the extracted `packageName`
+
+`matchPackageNames` matches a dependency's `packageName`; `matchDepNames`
+matches `depName`. The mise manager keeps the backend prefix in `depName`
+(`npm:@opencode/cli`, `github:owner/repo`) and strips it from `packageName`
+(`@opencode/cli`, `owner/repo`). The custom regex managers capture the name
+without the prefix, and `packageName` then equals `depName`. An exact
+backend-prefixed name in `matchPackageNames` never matches and fails silently.
+
+To hold, schedule, or group a backend-prefixed mise tool across managers, use
+the optional-prefix regex form (`/^([a-z]+:)?owner/repo$/`), as the ipinfo,
+gping, plannotator, OpenCode hold, and npm:renovate rules do. An exact name
+stays correct only when every manager that extracts the dep produces the same
+`packageName`.
+
 The node rules use the `node` versioning scheme, which treats a major as
 stable only once its line reaches LTS: LTS-line updates arrive as age-gated
 PRs, and the next LTS raises a review-only major PR. Do not re-add an
@@ -153,7 +168,9 @@ lock-taking `docker exec` directly.
 
 ## Troubleshooting
 
-- **PR not created**: Check for `enabled: false` rules, verify file patterns
+- **PR not created**: Check for `enabled: false` rules, verify file patterns,
+  and check the rule matches the extracted `packageName` rather than the mise
+  tool key (see [`matchPackageNames` tests the extracted `packageName`](#matchpackagenames-tests-the-extracted-packagename))
 - **PR not created, npm dependency**: `config:best-practices` extends
   `security:minimumReleaseAgeNpm`, which delays npm updates for 3 days after
   publication. The Dependency Dashboard lists the version under Detected Dependencies

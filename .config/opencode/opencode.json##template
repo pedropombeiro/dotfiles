@@ -274,18 +274,136 @@
   },
 {% endif %}
   "mcp": {
+    "timeout": {
+      "startup": 60000
+    },
     "servers": {
-      "lazy-mcp": {
+{% if yadm.class == "NAS" %}
+      "grafana": {
         "type": "local",
+        "protocol": "legacy",
         "command": [
-          "mise",
-          "x",
-          "npm:lazy-mcp",
-          "--",
-          "lazy-mcp",
-          "--config",
-          "~/.config/lazy-mcp/servers.json"
-        ]
+          "mise", "x", "github:grafana/mcp-grafana", "--", "mcp-grafana",
+          "--transport=stdio", "--disable-write",
+          "--enabled-tools=search,datasource,prometheus,loki,tempo,alerting,dashboard,folder,navigation",
+          "--usage-stats=disabled"
+        ],
+        "environment": {
+          "GRAFANA_URL": "https://grafana.pombei.ro",
+          "GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE": "{{ env.HOME }}/.config/opencode/secrets/grafana-token",
+          "GOMEMLIMIT": "192MiB"
+        }
+      },
+{% else %}
+      "memos": {
+        "type": "remote",
+        "url": "https://memos.pombei.ro/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {file:~/.config/opencode/secrets/memos-token}"
+        }
+      },
+{% endif %}
+{% if yadm.class == "Work" %}
+      // Renamed from `gitlab` so tools do not collide with opencode-gitlab-plugin.
+      "gitlab-mcp": {
+        "type": "remote",
+        "url": "https://gitlab.com/api/v4/mcp"
+      },
+      "gitlab-orbit": {
+        "type": "remote",
+        "url": "https://gitlab.com/api/v4/orbit/mcp"
+      },
+      "pinchtab": {
+        "type": "local",
+        "protocol": "legacy",
+        "command": ["pinchtab", "mcp"]
+      },
+      "glean_default": {
+        "type": "remote",
+        "url": "https://gitlab-be.glean.com/mcp/default",
+        "oauth": {
+          "callback_port": 53900
+        }
+      },
+      "incident_io": {
+        "type": "local",
+        "protocol": "legacy",
+        "command": ["{{ env.HOME }}/.incidentio/incident", "mcp"]
+      },
+      "gitlab-observability": {
+        "type": "remote",
+        "url": "https://9970.mcp.gitlab-o11y.com/mcp",
+        "oauth": false,
+        "headers": {
+          "SIGNOZ-API-KEY": "{file:~/.config/opencode/secrets/gitlab-observability-api-key}"
+        }
+      },
+      "esquery": {
+        "type": "local",
+        "protocol": "legacy",
+        "command": ["mise", "x", "gitlab:gitlab-com/gl-infra/esquery", "--", "esquery", "mcp"],
+        "environment": {
+          "KIBANA_URL": "https://log.gprd.gitlab.net"
+        }
+      },
+      "esquery-staging": {
+        "type": "local",
+        "protocol": "legacy",
+        "command": ["mise", "x", "gitlab:gitlab-com/gl-infra/esquery", "--", "esquery", "mcp"],
+        "environment": {
+          "KIBANA_URL": "https://nonprod-log.gitlab.net"
+        }
+      },
+      "clickhouse": {
+        "type": "local",
+        "protocol": "legacy",
+        "command": ["mise", "x", "uv", "--", "uv", "run", "--with", "mcp-clickhouse", "--python", "3.13", "mcp-clickhouse"],
+        "environment": {
+          "CLICKHOUSE_HOST": "gltxq8v2en.us-east1.gcp.clickhouse.cloud",
+          "CLICKHOUSE_PORT": "8443",
+          "CLICKHOUSE_USER": "{file:~/.config/opencode/secrets/clickhouse-username}",
+          "CLICKHOUSE_PASSWORD": "{file:~/.config/opencode/secrets/clickhouse-password}",
+          "CLICKHOUSE_SECURE": "true",
+          "CLICKHOUSE_VERIFY": "true"
+        }
+      },
+{% else %}
+      "websearch": {
+        "type": "remote",
+        "url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa,web_search_advanced_exa",
+        "oauth": false
+      },
+      "grep_app": {
+        "type": "remote",
+        "url": "https://mcp.grep.app",
+        "oauth": false
+      },
+{% endif %}
+{% if yadm.class == "Personal" %}
+      "galaxus": {
+        "type": "remote",
+        "url": "https://mcp.galaxus.ch",
+        "oauth": false
+      },
+      "garmin": {
+        "type": "local",
+        "protocol": "legacy",
+        "command": [
+          "mise", "x", "uv", "--", "uv", "run", "--frozen", "--no-dev", "--python", "3.12",
+          "--project", "{{ env.HOME }}/Developer/github.com/Taxuspt/garmin_mcp",
+          "garmin-mcp"
+        ],
+        "environment": {
+          "GARMIN_TOOL_PROFILE": "workouts",
+          "GARMIN_DISABLED_TOOLS": "delete_workouts,unschedule_workouts"
+        }
+      },
+{% endif %}
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp",
+        "oauth": false
       }
     }
   },
@@ -837,14 +955,10 @@
     { "action": "external_directory", "resource": "/private/tmp", "effect": "allow" },
     { "action": "glob", "resource": "*", "effect": "allow" },
     { "action": "grep", "resource": "*", "effect": "allow" },
-    { "action": "lazy-mcp_describe_commands", "resource": "*", "effect": "allow" },
-    // The lazy-mcp-permissions plugin matches these rules against server/command.
-    { "action": "lazy-mcp_invoke_command", "resource": "context7/*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "grep_app/searchGitHub", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "memos/*_get_*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "memos/*_list_*", "effect": "allow" },
-    { "action": "lazy-mcp_list_commands", "resource": "*", "effect": "allow" },
-    { "action": "lazy-mcp_list_servers", "resource": "*", "effect": "allow" },
+    { "action": "context7_*", "resource": "*", "effect": "allow" },
+    { "action": "grep_app_searchGitHub", "resource": "*", "effect": "allow" },
+    { "action": "memos_*_get_*", "resource": "*", "effect": "allow" },
+    { "action": "memos_*_list_*", "resource": "*", "effect": "allow" },
     { "action": "list", "resource": "*", "effect": "allow" },
     { "action": "question", "resource": "*", "effect": "allow" },
     { "action": "skill", "resource": "*", "effect": "allow" },
@@ -925,62 +1039,64 @@
     { "action": "knowledge-graph_read_definitions", "resource": "*", "effect": "allow" },
     { "action": "knowledge-graph_repo_map", "resource": "*", "effect": "allow" },
     { "action": "knowledge-graph_search_codebase_definitions", "resource": "*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "clickhouse/list_*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "clickhouse/run_query", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "esquery*/count", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "esquery*/esql", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "esquery*/list_fields", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "esquery*/list_indices", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "esquery*/search", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "gitlab/get_*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "gitlab/gitlab_get_*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "gitlab/gitlab_list_*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "gitlab/list_*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "gitlab/search*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "gitlab/semantic_code_search", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "gitlab-orbit/*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "gitlab-observability/signoz_aggregate_*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "gitlab-observability/signoz_execute_builder_query", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "gitlab-observability/signoz_fetch_doc", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "gitlab-observability/signoz_get_*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "gitlab-observability/signoz_list_*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "gitlab-observability/signoz_query_metrics", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "gitlab-observability/signoz_search_*", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "glean_default/chat", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "glean_default/employee_search", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "glean_default/gmail_search", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "glean_default/meeting_lookup", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "glean_default/memory_schema", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "glean_default/read_document", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "glean_default/search", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "glean_default/user_activity", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/*_list", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/*_show", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/*_stats", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/ask", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/ask_incident", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/ask_telemetry", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/custom_field_values", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/document_search", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/external_service_status", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/help_query", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/identity_get", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/insights_chart_explore_url", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/insights_chart_options", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/investigation_read", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/maintenance_window_alerts", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "incident_io/telemetry_inspect", "effect": "allow" },
+    { "action": "clickhouse_list_*", "resource": "*", "effect": "allow" },
+    { "action": "clickhouse_run_query", "resource": "*", "effect": "allow" },
+    { "action": "esquery*_count", "resource": "*", "effect": "allow" },
+    { "action": "esquery*_esql", "resource": "*", "effect": "allow" },
+    { "action": "esquery*_list_fields", "resource": "*", "effect": "allow" },
+    { "action": "esquery*_list_indices", "resource": "*", "effect": "allow" },
+    { "action": "esquery*_search", "resource": "*", "effect": "allow" },
+    { "action": "gitlab-mcp_get_*", "resource": "*", "effect": "allow" },
+    { "action": "gitlab-mcp_gitlab_get_*", "resource": "*", "effect": "allow" },
+    { "action": "gitlab-mcp_gitlab_list_*", "resource": "*", "effect": "allow" },
+    { "action": "gitlab-mcp_list_*", "resource": "*", "effect": "allow" },
+    { "action": "gitlab-mcp_search*", "resource": "*", "effect": "allow" },
+    { "action": "gitlab-mcp_semantic_code_search", "resource": "*", "effect": "allow" },
+    // Denied: use Glean MCP instead (faster, more comprehensive, indexes more sources)
+    { "action": "gitlab-mcp_*documentation_search", "resource": "*", "effect": "deny" },
+    { "action": "gitlab-orbit_*", "resource": "*", "effect": "allow" },
+    { "action": "gitlab-observability_signoz_aggregate_*", "resource": "*", "effect": "allow" },
+    { "action": "gitlab-observability_signoz_execute_builder_query", "resource": "*", "effect": "allow" },
+    { "action": "gitlab-observability_signoz_fetch_doc", "resource": "*", "effect": "allow" },
+    { "action": "gitlab-observability_signoz_get_*", "resource": "*", "effect": "allow" },
+    { "action": "gitlab-observability_signoz_list_*", "resource": "*", "effect": "allow" },
+    { "action": "gitlab-observability_signoz_query_metrics", "resource": "*", "effect": "allow" },
+    { "action": "gitlab-observability_signoz_search_*", "resource": "*", "effect": "allow" },
+    { "action": "glean_default_chat", "resource": "*", "effect": "allow" },
+    { "action": "glean_default_employee_search", "resource": "*", "effect": "allow" },
+    { "action": "glean_default_gmail_search", "resource": "*", "effect": "allow" },
+    { "action": "glean_default_meeting_lookup", "resource": "*", "effect": "allow" },
+    { "action": "glean_default_memory_schema", "resource": "*", "effect": "allow" },
+    { "action": "glean_default_read_document", "resource": "*", "effect": "allow" },
+    { "action": "glean_default_search", "resource": "*", "effect": "allow" },
+    { "action": "glean_default_user_activity", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_*_list", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_*_show", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_*_stats", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_ask", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_ask_incident", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_ask_telemetry", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_custom_field_values", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_document_search", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_external_service_status", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_help_query", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_identity_get", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_insights_chart_explore_url", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_insights_chart_options", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_investigation_read", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_maintenance_window_alerts", "resource": "*", "effect": "allow" },
+    { "action": "incident_io_telemetry_inspect", "resource": "*", "effect": "allow" },
     // Page inspection only; navigation, input, cookies, and network routing keep asking.
-    { "action": "lazy-mcp_invoke_command", "resource": "pinchtab/pinchtab_find", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "pinchtab/pinchtab_get_text", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "pinchtab/pinchtab_health", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "pinchtab/pinchtab_list_tabs", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "pinchtab/pinchtab_network", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "pinchtab/pinchtab_network_detail", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "pinchtab/pinchtab_scrape", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "pinchtab/pinchtab_screenshot", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "pinchtab/pinchtab_snapshot", "effect": "allow" },
-    { "action": "lazy-mcp_invoke_command", "resource": "pinchtab/pinchtab_wait", "effect": "allow" },
+    { "action": "pinchtab_pinchtab_find", "resource": "*", "effect": "allow" },
+    { "action": "pinchtab_pinchtab_get_text", "resource": "*", "effect": "allow" },
+    { "action": "pinchtab_pinchtab_health", "resource": "*", "effect": "allow" },
+    { "action": "pinchtab_pinchtab_list_tabs", "resource": "*", "effect": "allow" },
+    { "action": "pinchtab_pinchtab_network", "resource": "*", "effect": "allow" },
+    { "action": "pinchtab_pinchtab_network_detail", "resource": "*", "effect": "allow" },
+    { "action": "pinchtab_pinchtab_scrape", "resource": "*", "effect": "allow" },
+    { "action": "pinchtab_pinchtab_screenshot", "resource": "*", "effect": "allow" },
+    { "action": "pinchtab_pinchtab_snapshot", "resource": "*", "effect": "allow" },
+    { "action": "pinchtab_pinchtab_wait", "resource": "*", "effect": "allow" },
     { "action": "subagent", "resource": "security-reviewer", "effect": "allow" },
     { "action": "subagent", "resource": "database-reviewer", "effect": "allow" },
     { "action": "subagent", "resource": "clickhouse-reviewer", "effect": "allow" },
@@ -1068,6 +1184,7 @@
 
     // Final shared denies. Keep protected paths and commands after grants and prompts.
     { "action": "read", "resource": "~/.aws/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.config/opencode/secrets/*", "effect": "deny" },
     { "action": "read", "resource": "~/.garminconnect/*", "effect": "deny" },
     { "action": "read", "resource": "~/.garminconnect_base64", "effect": "deny" },
     { "action": "read", "resource": "~/.gnupg/*", "effect": "deny" },
@@ -1075,6 +1192,7 @@
     { "action": "read", "resource": "~/.ssh/*", "effect": "deny" },
     { "action": "edit", "resource": "~/.aws/*", "effect": "deny" },
     { "action": "edit", "resource": "~/.config/opencode/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.config/opencode/secrets/*", "effect": "deny" },
     { "action": "edit", "resource": "~/.config/yadm/scripts/validators/*", "effect": "deny" },
     { "action": "edit", "resource": "~/.garminconnect/*", "effect": "deny" },
     { "action": "edit", "resource": "~/.garminconnect_base64", "effect": "deny" },

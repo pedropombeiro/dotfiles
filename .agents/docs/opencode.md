@@ -37,16 +37,6 @@ Permission `allow` entries do not form an allowlist.
 Before recommending a new permission rule from session history, confirm that the
 call actually prompted. A tool name without its own rule does not prove a prompt:
 
-- Wrapper tools check their own action. Every `lazy-mcp` downstream call checks
-  `lazy-mcp_invoke_command` with resource `*`, so a rule such as
-  `gitlab_get_merge_request` has no effect on a call routed through `lazy-mcp`.
-- `~/.config/opencode/plugins/lazy-mcp-permissions.js` adds per-command checks for
-  `lazy-mcp` calls. It re-evaluates the agent's `lazy-mcp_invoke_command` rules
-  against the resource `server/command`, so allow a read-only command in
-  `opencode.json` with a rule such as `"resource": "gitlab/get_*"`, placed in
-  the shared grants section or in the Work block for Work-only commands.
-  **Allow always** saves an approval for the whole wrapper. The plugin ignores
-  that approval, so per-command approvals belong in `opencode.json`.
 - Saved **Allow always** approvals live in the `permission` table of
   `~/.local/share/opencode/opencode.db` and apply on top of the config.
 - Session history stores calls in `session_message` (V2) and `part` (legacy). The
@@ -95,12 +85,13 @@ When the user approves a change that touches this directory, deliver it as a pat
 
    ```sh
    cd ~ && \
-     yadm apply <path>/change.patch && \
+     yadm apply --index <path>/change.patch && \
      yadm alt && \
      rm -rf <path>
    ```
 
    Include `yadm alt` only when the patch changes a `##template` or `##` file.
+   `--index` stages added or deleted `##` files so `yadm alt` sees them right away.
    Put `rm -rf <path>` at the end of the `&&` chain, and do not add a cleanup
    instruction for `<path>`. The shell removes `<path>` only when earlier steps
    succeed.
@@ -168,7 +159,7 @@ that no longer exists is silently ignored. The plugin:
   redacted. Secret-shaped values are still redacted as `[REDACTED:keyword-secret]`.
 - Refuses any tool call whose input contains a structured secret or a protected value,
   except `read`, `grep`, and `glob`, which stay local. That covers file writes, MCP calls
-  through `lazy-mcp`, web search and fetch, and subagent prompts. Shell commands are checked
+  (including from Code Mode), web search and fetch, and subagent prompts. Shell commands are checked
   only when they print or write text (`echo`, `printf`, `tee`, heredocs), because commands
   such as `curl -H` can legitimately pass a token.
 

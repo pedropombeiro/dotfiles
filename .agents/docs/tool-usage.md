@@ -27,16 +27,12 @@ known to be untracked. When a `find`-style walk is the right tool, prefer `fd`
 (mise-managed, respects `.gitignore` by default) over `find`, and scope it to a
 known directory.
 
-## MCP server names
+## MCP tool discovery
 
-- When a server name is unknown, discover it with
-  `tools["lazy-mcp"].list_servers({ filter })` rather than guessing from the product
-  name.
-- When discovering an undocumented server's commands in Code Mode, chain
-  `list_commands({ server })` and `describe_commands({ server, command_names })` in
-  one `execute` call by filtering the returned command names before describing them.
-- A `describe_commands` batch containing an invalid name can fail to return schemas
-  for valid names too. Rediscover the command names before retrying.
+- In Code Mode, use `search({ namespace })` or `search("<keyword>")` inside `execute`
+  to find MCP tool signatures on demand instead of guessing tool names or parameters.
+- Skip `search()` when a tool's signature is already documented in loaded instructions
+  or skills, or already invoked in the current session.
 
 ## Web search
 

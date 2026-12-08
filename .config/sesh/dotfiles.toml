@@ -73,12 +73,6 @@ startup_command = "nvim -c ':lua Snacks.picker.files()'"
 preview_command = "bat --color=always --paging=never ~/.config/lazygit/config.yml"
 
 [[session]]
-name = "MCP config"
-path = "~/.config/lazy-mcp"
-startup_command = "nvim -c ':lua Snacks.picker.files()'"
-preview_command = "eza --all --git --icons --color=always {}"
-
-[[session]]
 name = "SSH config"
 path = "~/.ssh"
 startup_command = "nvim config"

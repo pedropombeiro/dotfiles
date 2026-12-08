@@ -29,9 +29,8 @@ const PROSE_VALUE = /^[a-z][a-z_-]*$/i;
 
 // Tools whose input stays on this machine and is never persisted. Every other
 // tool's input is scanned for literal secrets before it runs, because it is
-// written to a file or sent elsewhere: MCP calls (which reach this hook as
-// `lazy-mcp_invoke_command`, including from Code Mode), web search and fetch,
-// and subagent prompts. `shell` is handled separately below.
+// written to a file or sent elsewhere: MCP calls (including from Code Mode),
+// web search and fetch, and subagent prompts. `shell` is handled separately below.
 export const LOCAL_ONLY_TOOLS = new Set(["read", "grep", "glob"]);
 
 export const ERROR_MSG = "Access to protected credential files is not allowed";

@@ -409,26 +409,17 @@ describe("GitLabConfidentialityChecker", () => {
 
 describe("pre-execution & post-execution tool checks", () => {
   test("checkToolCallBefore detects RED MCP servers, confidential GitLab params, and RED shell commands", () => {
+    expect(checkToolCallBefore("esquery_search", {})).toBeDefined();
+    expect(checkToolCallBefore("incident_io_list_incidents", {})).toBeDefined();
     expect(
-      checkToolCallBefore("lazy-mcp_invoke_command", {
-        server: "esquery",
-        command_name: "search",
+      checkToolCallBefore("gitlab-mcp_get_issue", {
+        project_id: "gitlab-com/gl-security/appsec/issue-tracker",
+        iid: 12,
       }),
     ).toBeDefined();
     expect(
-      checkToolCallBefore("lazy-mcp_invoke_command", {
-        server: "incident_io",
-        command_name: "list_incidents",
-      }),
-    ).toBeDefined();
-    expect(
-      checkToolCallBefore("lazy-mcp_invoke_command", {
-        server: "gitlab",
-        command_name: "get_issue",
-        parameters: {
-          project_id: "gitlab-com/gl-security/appsec/issue-tracker",
-          iid: 12,
-        },
+      checkToolCallBefore("gitlab-mcp_list_vulnerabilities", {
+        project_id: "gitlab-org/gitlab",
       }),
     ).toBeDefined();
     expect(
@@ -479,6 +470,13 @@ describe("pre-execution & post-execution tool checks", () => {
       { kind: "merge_request", path: "gitlab-org/gitlab", iid: "777" },
     ]);
     expect(
+      extractToolInputRefs("gitlab-mcp_get_issue", {
+        project_id: "gitlab-org/gitlab",
+        iid: 888,
+      }),
+    ).toEqual([{ kind: "issue", path: "gitlab-org/gitlab", iid: "888" }]);
+    expect(isGitLabOutputTool("gitlab-mcp_get_issue", {})).toBe(true);
+    expect(
       checkToolCallBefore("read", {
         path: "/Users/p/Developer/gitlab.com/gitlab-org/security/gitlab/app/models/user.rb",
       }),
@@ -518,10 +516,9 @@ describe("pre-execution & post-execution tool checks", () => {
       }),
     ).toBeUndefined();
     expect(
-      checkToolCallBefore("lazy-mcp_invoke_command", {
-        server: "gitlab",
-        command_name: "get_issue",
-        parameters: { project_id: "pedropombeiro/work-friction", iid: 12 },
+      checkToolCallBefore("gitlab-mcp_get_issue", {
+        project_id: "pedropombeiro/work-friction",
+        iid: 12,
       }),
     ).toBeUndefined();
     expect(
@@ -1213,8 +1210,8 @@ describe("confidential-guard plugin integration", () => {
       harness.emitTool("execute.before", {
         sessionID: "ses_1",
         agent: "plan",
-        tool: "lazy-mcp_invoke_command",
-        input: { server: "esquery", command_name: "search", parameters: {} },
+        tool: "esquery_search",
+        input: {},
       }),
     ).rejects.toThrow(/blocked on upstream model/i);
 
@@ -1227,8 +1224,8 @@ describe("confidential-guard plugin integration", () => {
       harness.emitTool("execute.before", {
         sessionID: "ses_1",
         agent: "plan",
-        tool: "lazy-mcp_invoke_command",
-        input: { server: "esquery", command_name: "search", parameters: {} },
+        tool: "esquery_search",
+        input: {},
       }),
     ).resolves.toBeUndefined();
   });
@@ -1884,8 +1881,8 @@ describe("confidential-guard plugin integration", () => {
     await harness.emitTool("execute.before", {
       sessionID,
       agent: "build",
-      tool: "lazy-mcp_invoke_command",
-      input: { server: "esquery", command_name: "search", parameters: {} },
+      tool: "esquery_search",
+      input: {},
     });
     expect(
       (await harness.call("status", { sessionID })).findings.some(

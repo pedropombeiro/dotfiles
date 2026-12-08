@@ -4,7 +4,8 @@
     "/share/Container/.secrets",
     "/share/CACHEDEV1_DATA/Container/secrets",
     "/share/CACHEDEV1_DATA/Container/.secrets",
-    "~/.config/op"
+    "~/.config/op",
+    "~/.config/opencode/secrets"
   ],
   "manifests": ["/share/CACHEDEV1_DATA/Container/secrets.manifest.toml"],
   "secretFiles": [

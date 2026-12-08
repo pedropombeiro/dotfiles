@@ -1,0 +1,5 @@
+{
+  "secretDirs": [
+    "~/.config/opencode/secrets"
+  ]
+}

@@ -5,7 +5,7 @@ read this file when using Glean, `esquery`, DevEx ClickHouse, GDK dotfiles, or `
 or when inspecting CI job traces or artifacts in a Forgekeeper linked session.
 
 - For GitLab documentation, runbooks, handbook content, or company knowledge,
-  use Glean first via `tools["lazy-mcp"].invoke_command({ server: "glean_default", command_name, parameters })`.
+  use Glean first through `tools.glean_default.*` in Code Mode.
   Prefer `chat` for synthesis and `search` for raw results:
   - `chat`: `{ message, _user_goal, context? }`
   - `search`: `{ query, _user_goal, ... }` with optional `app`, `updated`, `after`,
@@ -16,23 +16,24 @@ or when inspecting CI job traces or artifacts in a Forgekeeper linked session.
   blocked, use checked-out sources for repository-local questions. For other
   questions, tell the owning session what to look up in Glean.
 - For GitLab.com log questions in Kibana, load the `esquery` skill. Use the
-  `esquery` MCP server for production (`log.gprd.gitlab.net`) and
-  `esquery-staging` for staging (`nonprod-log.gitlab.net`). The skill's `pi`
-  examples map to `tools["lazy-mcp"].invoke_command` on these servers. Production logs
-  are RED data: summarize results, and don't paste raw documents into issues,
-  MRs, or chat.
+  `esquery` MCP server (`tools.esquery.*`) for production (`log.gprd.gitlab.net`)
+  and `esquery-staging` (`tools["esquery-staging"].*`) for staging
+  (`nonprod-log.gitlab.net`). The skill's `pi` examples map to those Code Mode
+  namespaces. Production logs are RED data: summarize results, and don't paste
+  raw documents into issues, MRs, or chat.
 - For DevEx analytics data (CI pipelines and builds, test results, flaky tests,
   code coverage, and work item metrics), load the `devex-clickhouse` skill and
-  query through the `clickhouse` MCP server. Load `clickhouse-best-practices`
-  only to review ClickHouse schemas or queries. The skill links to
+  query through the `clickhouse` MCP server (`tools.clickhouse.*`). Load
+  `clickhouse-best-practices` only to review ClickHouse schemas or queries. The
+  skill links to
   `~/Developer/gitlab.com/gitlab-org/quality/analytics/team/.skills/clickhouse`,
   so update it with `git pull` in that clone. The server reads its credentials
-  from `~/.config/lazy-mcp/clickhouse-username` and `clickhouse-password`, which
-  `bootstrap.d/973-setup-clickhouse-credentials.sh` caches from 1Password.
+  from `~/.config/opencode/secrets/clickhouse-username` and `clickhouse-password`,
+  which `bootstrap.d/973-setup-clickhouse-credentials.sh` caches from 1Password.
   The skill's `clickhouse_run_select_query` is the `run_query` command in
   current `mcp-clickhouse` releases.
-- For unknown server names, follow the
-  [MCP discovery rules](tool-usage.md#mcp-server-names).
+- For unknown MCP tools, follow the
+  [MCP tool discovery rules](tool-usage.md#mcp-tool-discovery).
 - Load [GDK dotfiles guidance](gdk-dotfiles.md) when working with personal files
   synced into `$GDK_ROOT/gitlab`.
 - For GDK jobs on Compute Engine, load the [Compute Engine runbook](gdkbox-gcp.md)

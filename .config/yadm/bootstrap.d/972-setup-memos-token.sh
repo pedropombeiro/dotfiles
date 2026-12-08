@@ -7,7 +7,8 @@ YADM_SCRIPTS=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../scripts" &>/dev/null 
 # shellcheck source=../scripts/lib/colors.sh
 source "${YADM_SCRIPTS}/lib/colors.sh"
 
-token_file="${HOME}/.config/lazy-mcp/memos-token"
+token_file="${HOME}/.config/opencode/secrets/memos-token"
+legacy_token_file="${HOME}/.config/lazy-mcp/memos-token"
 token_dir="$(dirname "${token_file}")"
 op_account_id="FAHP7RACSJGZFL7LH3MCW2TH4M"
 op_vault_id="t66tzrlha6547px6nc4nfhpgym" # Private
@@ -20,7 +21,16 @@ if [[ -s "${token_file}" ]]; then
 fi
 
 mkdir -p "${token_dir}"
+chmod 700 "${token_dir}"
 umask 077
+
+if [[ -s "${legacy_token_file}" ]]; then
+  mv "${legacy_token_file}" "${token_file}"
+  chmod 600 "${token_file}"
+  printf "${GREEN}%s${NC}\n" "Migrated Memos MCP token from ${legacy_token_file}"
+  exit 0
+fi
+
 tmp_file=$(mktemp "${token_dir}/memos-token.XXXXXX")
 trap 'rm -f "${tmp_file}"' EXIT
 
@@ -39,7 +49,7 @@ else
   printf "${YELLOW}%s${NC}\n" "1Password CLI is unavailable; cannot configure the Memos MCP token"
 fi
 
-# A placeholder keeps lazy-mcp available when 1Password is unavailable. Memos
+# A placeholder avoids missing-file errors when 1Password is unavailable. Memos
 # will return 401 until this file contains a personal access token.
 : >"${token_file}"
 chmod 600 "${token_file}"

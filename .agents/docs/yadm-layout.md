@@ -50,7 +50,7 @@ Choose the first approach that fits:
    `vim.g.yadm_class`.
 1. **Template.** Use `##template` to insert a value, such as
    `core/class.lua##template`, or to add conditional sections when the tool
-   has no include feature, such as `lazy-mcp/servers.json##template`.
+   has no include feature, such as `opencode/opencode.json##template`.
 1. **Full-copy alternates.** Use separate alternates for small files, and for
    files that the owning tool writes to.
 1. **Separate directories per machine.** Use them only for content that a script

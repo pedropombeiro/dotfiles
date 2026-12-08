@@ -215,9 +215,8 @@ const CONFIDENTIAL_DIR_PATTERNS = [
   /(?:^|\/)gitlab-com\/gl-security(?:\/|$)/i,
 ];
 
-const RED_MCP_SERVER_PATTERN = /^(?:esquery(?:-staging)?|incident(?:_io)?)$/i;
 const RED_DIRECT_TOOL_PATTERN =
-  /^(?:(?:esquery(?:-staging)?|incident(?:_io)?)[_/:.-]|gitlab_.*(?:vulnerabilit|audit_event))/i;
+  /^(?:(?:esquery(?:-staging)?|incident(?:_io)?)[_/:.-]|gitlab(?:-mcp)?_.*(?:vulnerabilit|audit_event))/i;
 // Matches the start of a shell subcommand after optional inline env assignments,
 // command wrappers (mise, uv, env, run-in-tmux-pane, subshells, bundle exec),
 // and a directory path prefix.
@@ -694,35 +693,11 @@ export function checkToolCallBefore(
     }
   }
 
-  if (tool === "lazy-mcp_invoke_command") {
-    const server = typeof args.server === "string" ? args.server.trim() : "";
-    if (RED_MCP_SERVER_PATTERN.test(server)) {
-      return { reason: `RED MCP server "${server}" requires GitLab Duo` };
-    }
-    if (server.toLowerCase() === "gitlab") {
-      const commandName =
-        typeof args.command_name === "string"
-          ? args.command_name.trim()
-          : typeof args.command === "string"
-            ? args.command.trim()
-            : "";
-      if (/vulnerabilit|audit_event/i.test(commandName)) {
-        return {
-          reason: `GitLab MCP command "${commandName}" requires GitLab Duo`,
-        };
-      }
-      const params = args.parameters ?? args.arguments ?? args.args ?? args;
-      const hit = confidentialProjectInObject(params);
-      if (hit) {
-        return {
-          reason: `GitLab MCP call targets confidential project (${hit})`,
-        };
-      }
-    }
-    return undefined;
-  }
-
-  if (tool.startsWith("gitlab_") || tool === "gitlab") {
+  if (
+    tool.startsWith("gitlab_") ||
+    tool.startsWith("gitlab-mcp_") ||
+    tool === "gitlab"
+  ) {
     const hit = confidentialProjectInObject(args);
     if (hit) {
       return {
@@ -1006,29 +981,12 @@ export function extractToolInputRefs(
     return extractGitLabRefs(url, defaultProject);
   }
 
-  if (tool.startsWith("gitlab_") || tool === "gitlab") {
+  if (
+    tool.startsWith("gitlab_") ||
+    tool.startsWith("gitlab-mcp_") ||
+    tool === "gitlab"
+  ) {
     return extractStructuredGitLabRefs(tool, args, defaultProject);
-  }
-
-  if (tool === "lazy-mcp_invoke_command") {
-    const server =
-      typeof args.server === "string" ? args.server.trim().toLowerCase() : "";
-    if (server === "gitlab") {
-      const commandName =
-        typeof args.command_name === "string"
-          ? args.command_name
-          : typeof args.command === "string"
-            ? args.command
-            : "gitlab";
-      const params =
-        args.parameters && typeof args.parameters === "object"
-          ? (args.parameters as Record<string, unknown>)
-          : args.arguments && typeof args.arguments === "object"
-            ? (args.arguments as Record<string, unknown>)
-            : args;
-      return extractStructuredGitLabRefs(commandName, params, defaultProject);
-    }
-    return [];
   }
 
   if (tool === "shell") {
@@ -1044,6 +1002,7 @@ export function extractToolInputRefs(
 export function isGitLabOutputTool(tool: string, input: unknown): boolean {
   if (
     tool.startsWith("gitlab_") ||
+    tool.startsWith("gitlab-mcp_") ||
     tool === "gitlab" ||
     tool === "vent" ||
     tool === "rename_issue_session" ||
@@ -1055,11 +1014,6 @@ export function isGitLabOutputTool(tool: string, input: unknown): boolean {
     input && typeof input === "object"
       ? (input as Record<string, unknown>)
       : {};
-  if (tool === "lazy-mcp_invoke_command") {
-    const server =
-      typeof args.server === "string" ? args.server.trim().toLowerCase() : "";
-    return server === "gitlab";
-  }
   if (tool === "shell") {
     const command = typeof args.command === "string" ? args.command : "";
     return GLAB_SHELL_CMD_PATTERN.test(command);

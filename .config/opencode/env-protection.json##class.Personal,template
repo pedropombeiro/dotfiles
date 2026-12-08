@@ -1,6 +1,7 @@
 {
   "secretDirs": [
     "{{ env.HOME }}/.garminconnect",
-    "{{ env.HOME }}/.garminconnect_base64"
+    "{{ env.HOME }}/.garminconnect_base64",
+    "{{ env.HOME }}/.config/opencode/secrets"
   ]
 }

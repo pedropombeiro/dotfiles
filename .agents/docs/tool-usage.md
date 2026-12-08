@@ -36,27 +36,19 @@ known directory.
 
 ## Web search
 
-OpenCode's built-in websearch runs through the provider that `websearch.provider`
-selects. With `"random"`, selection can pick the hosted search provider in the
-OpenCode Console. That backend answers HTTP 402 when the workspace balance is too
-low or a spending limit blocks the search. The `opencode.json` template pins
-`"provider": "exa"`. This provider works through the `/connect` Exa credential
-(verified 2026-12-08, see agent-friction#112). When a search returns 402, check
-the Billing page at console.opencode.ai before you blame provider API keys.
+OpenCode's built-in `websearch` tool uses the provider set by `websearch.provider`.
+With `"random"`, selection can pick the hosted search provider in the OpenCode
+Console. That backend returns HTTP 402 when the workspace balance is too low or a
+spending limit blocks the search. `opencode.json##template` pins
+`"provider": "exa"`, which uses the `/connect` Exa credential. When a search
+returns HTTP 402, check the Billing page at `console.opencode.ai` before you blame
+provider API keys.
 
-In Code Mode, use the lazy-mcp server named `websearch` as an alternative (Exa
-hosted MCP, keyless free tier):
-
-```js
-await tools["lazy-mcp"].invoke_command({
-  server: "websearch",
-  command_name: "web_search_exa",
-  parameters: { query, objective, numResults },
-});
-```
-
-Its server name is not `exa`. Discover it with
-`tools["lazy-mcp"].list_servers({ filter: "exa" })`.
+On non-Work machines (`Personal` and `NAS`), `opencode.json##template` also
+configures Exa's keyless hosted MCP server under the `websearch` namespace (not
+`exa`). Run `search({ namespace: "websearch" })` inside `execute` to inspect
+`web_search_exa`, `web_fetch_exa`, and `web_search_advanced_exa`. Work machines
+omit this MCP server, so use the built-in `websearch` tool there.
 
 ## Shell approval prompts
 

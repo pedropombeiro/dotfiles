@@ -86,9 +86,9 @@
       "groupName": "mise shared opencode"
     },
     {
-      "description": "Hold the OpenCode 2.4.1 pin while 2.4.2+ keeps the Plan-to-Build mode-switch regression (https://github.com/anomalyco/opencode/issues/67512). Covers the shared npm:@opencode/cli pin and the NAS opencode-legacy-glibc fork pin in tools.qts.toml, which the custom regex manager extracts. Lift the hold once a fixed release ships.",
+      "description": "Hold the OpenCode 2.4.1 pin while 2.4.2+ keeps the Plan-to-Build mode-switch regression (https://github.com/anomalyco/opencode/issues/67512). matchPackageNames tests the packageName the manager extracts, not the mise tool key: the mise npm backend strips the npm: prefix, so match it with the optional-prefix regex. Also covers the NAS opencode-legacy-glibc fork pin in tools.qts.toml from the custom regex manager. Lift the hold once a fixed release ships.",
       "matchManagers": ["mise", "custom.regex"],
-      "matchPackageNames": ["npm:@opencode/cli", "pedropombeiro/opencode-legacy-glibc"],
+      "matchPackageNames": ["/^([a-z]+:)?@opencode/cli$/", "pedropombeiro/opencode-legacy-glibc"],
       "enabled": false
     },
     {

@@ -11,8 +11,9 @@ Each repo carries its own checked-in `.renovaterc.json`:
 Edit the copy that owns the target files. Shared managers, such as the mise
 string-form npm and github/aqua managers, must exist in both.
 
-**Validate changes**: `yadm enter hk check --step renovate-config-validator`
-for the dotfiles copy, and the strict RE2 validator for either file (see
+**Validate changes**: run `yadm enter hk check --step renovate-config-validator`
+and `yadm enter hk check --step renovate-package-names` for the dotfiles copy,
+and the strict RE2 validator for either file (see
 [Validate with RE2 on QTS](#validate-with-re2-on-qts)).
 
 ### Validate with RE2 on QTS
@@ -86,7 +87,8 @@ To hold, schedule, or group a backend-prefixed mise tool across managers, use
 the optional-prefix regex form (`/^([a-z]+:)?owner/repo$/`), as the ipinfo,
 gping, plannotator, OpenCode hold, and npm:renovate rules do. An exact name
 stays correct only when every manager that extracts the dep produces the same
-`packageName`.
+`packageName`. The `renovate-package-names` hk and CI step rejects mise
+backend prefixes in `matchPackageNames` and `excludePackageNames`.
 
 The node rules use the `node` versioning scheme, which treats a major as
 stable only once its line reaches LTS: LTS-line updates arrive as age-gated

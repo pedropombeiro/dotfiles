@@ -1,0 +1,54 @@
+#!/usr/bin/env zsh
+
+# Block `yadm enter hk ...` when hk would load a config other than the one in the
+# yadm work tree. hk resolves its config from the calling directory, then changes
+# to GIT_WORK_TREE ($HOME). From another repository, hk applies that repository's
+# hk.pkl to $HOME without HK_STASH_UNTRACKED=false and scans every untracked file
+# (2.5M to 3.3M files on the NAS, up to 4 GB RSS). See ~/.agents/docs/hk.md.
+# Bypass with YADM_HK_GUARD=0.
+
+emulate -LR zsh
+
+[[ ${YADM_HK_GUARD:-1} == 0 ]] && exit 0
+[[ -n ${HK_FILE:-} ]] && exit 0
+
+# yadm escapes spaces, tabs, and backslashes in the full command with a backslash.
+local -a words=(${(z)YADM_HOOK_FULL_COMMAND:-})
+words=(${(Q)words})
+[[ ${words[1]:-} == enter ]] || exit 0
+shift words
+
+# Skip leading VAR=value assignments, then require hk as the command.
+while (( ${#words} )) && [[ ${words[1]} =~ '^[A-Za-z_][A-Za-z0-9_]*=' ]]; do
+  shift words
+done
+(( ${#words} )) || exit 0
+[[ ${words[1]:t} == hk ]] || exit 0
+
+# --cd selects the directory explicitly.
+local arg
+for arg in "${words[@]}"; do
+  [[ $arg == --cd || $arg == --cd=* ]] && exit 0
+done
+
+local work=${${YADM_HOOK_WORK:-$HOME}:A}
+# Same search order as hk: walk up from the current directory, first match wins.
+local dir=${PWD:A} found='' found_dir='' candidate
+while :; do
+  for candidate in hk.local.pkl .config/hk.local.pkl hk.pkl .config/hk.pkl; do
+    if [[ -f $dir/$candidate ]]; then
+      found=$dir/$candidate found_dir=$dir
+      break 2
+    fi
+  done
+  [[ $dir == / ]] && break
+  dir=${dir:h}
+done
+
+[[ -n $found && $found_dir == $work ]] && exit 0
+
+print -ru2 -- "yadm enter hk: blocked, hk would load ${found:-no config} instead of the config in $work."
+print -ru2 -- "  hk resolves its config from the current directory ($PWD), then runs in $work."
+print -ru2 -- "  Run it from $work (cd ~), or pass --cd: yadm enter hk --cd \"\$HOME\" ${(j: :)words[2,-1]}"
+print -ru2 -- "  Bypass with YADM_HK_GUARD=0. See ~/.agents/docs/hk.md."
+exit 1

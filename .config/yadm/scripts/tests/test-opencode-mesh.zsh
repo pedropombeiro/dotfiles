@@ -39,6 +39,8 @@ case $LSOF_FIXTURE in
     print 'opencode  4242 pedro  7u  IPv4 0x1  0t0  TCP 127.0.0.1:49374 (LISTEN)' ;;
   wildcard)
     print 'opencode  4242 pedro  7u  IPv4 0x1  0t0  TCP *:49374 (LISTEN)' ;;
+  loopback6)
+    print 'opencode  4242 pedro  7u  IPv6 0x3  0t0  TCP [::1]:49374 (LISTEN)' ;;
 esac
 SCRIPT
 
@@ -104,6 +106,14 @@ run_case ip wildcard running up 'wildcard bind' 1
 assert 'wildcard' 'wildcard address'
 assert 'wildcard' 'opencode service set hostname 127.0.0.1'
 failure_recorded 'wildcard'
+
+run_case ip loopback6 running up 'ipv6-only bind' 1
+assert 'ipv6-only bind' 'binds only the IPv6 loopback'
+assert 'ipv6-only bind' 'opencode service set hostname 127.0.0.1'
+if grep -q 'Wi-Fi' "$TEST_SANDBOX/output"; then
+  test_fail 'ipv6-only bind: wrongly reports Wi-Fi exposure'
+fi
+failure_recorded 'ipv6-only bind'
 
 run_case ip both running down 'service down skips' 0
 assert 'service down' 'skipped, OpenCode service not running'

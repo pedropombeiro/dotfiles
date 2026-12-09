@@ -53,6 +53,12 @@ if [[ "$status_line" != http://* ]]; then
   print_ok "(skipped, OpenCode service not running)"
 elif [[ "$listeners" == *"TCP 127.0.0.1:${port}"* ]]; then
   print_ok
+elif [[ "$listeners" == *"TCP [::1]:${port}"* ]]; then
+  # lsof prints the literal [::1] for an IPv6-only bind; localhost can
+  # resolve to [::1] first and leave the forwarder's IPv4 target dead.
+  print_failure "OpenCode service binds only the IPv6 loopback [::1]:${port}; the forwarder relays to 127.0.0.1, so mesh requests reach nothing"
+  print_warn "Fix with: opencode service set hostname 127.0.0.1 && opencode service restart"
+  any_failed=1
 elif [[ "$listeners" == *"TCP *:${port}"* ]]; then
   print_failure "OpenCode service binds a wildcard address (0.0.0.0), exposing it on every Wi-Fi network"
   print_warn "Fix with: opencode service set hostname 127.0.0.1 && opencode service restart"

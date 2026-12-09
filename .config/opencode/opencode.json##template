@@ -296,7 +296,8 @@
       },
       "netbird": {
         "type": "remote",
-        "url": "https://api.netbird.io/api/mcp"
+        "url": "https://api.netbird.io/api/mcp",
+        "disabled": true
       },
 {% else %}
       "memos": {
@@ -388,11 +389,13 @@
       "galaxus": {
         "type": "remote",
         "url": "https://mcp.galaxus.ch",
+        "disabled": true,
         "oauth": false
       },
       "garmin": {
         "type": "local",
         "protocol": "legacy",
+        "disabled": true,
         "command": [
           "mise", "x", "uv", "--", "uv", "run", "--frozen", "--no-dev", "--python", "3.12",
           "--project", "{{ env.HOME }}/Developer/github.com/Taxuspt/garmin_mcp",

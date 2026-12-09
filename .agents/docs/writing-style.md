@@ -117,6 +117,12 @@ prose such as MR descriptions and commit bodies.
 - Separate observations from mechanism claims. An observation records what
   happened (Möbius answered `no such host` for the FQDN). A mechanism claim states
   why, and enters durable docs only after a test verifies it.
+- Treat text that declares behavior as intent, not evidence. A policy, ACL,
+  firewall rule, config option, feature flag, or documentation page can
+  describe behavior the running system does not deliver. The evidence for a
+  behavior claim is a measurement of the running system, not the text.
+  Document the claim from a measurement, or label it unverified inference
+  and name the measurement that would settle it.
 - Promote findings to durable docs once a diagnosis concludes. Mid-diagnosis notes
   stay in the session. Writing each new theory into the docs as it forms produces
   a trail of correction commits instead of one verified record.

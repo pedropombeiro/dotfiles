@@ -28,6 +28,8 @@ For plugins, telemetry, and models, see [Plugins](opencode-plugins.md),
 The background service reloads config from watched config directories
 automatically; run `opencode reload` to force it, and `opencode service restart`
 after changing environment variables or unwatched local plugin dependencies.
+MCP server changes apply mid-session in both directions: an enabled server
+joins the tool catalog, and a disabled one leaves it.
 `opencode debug config` lists each config source with its normalized content, not
 the merged result. Project-local skills remain scoped to their repository.
 Permission `allow` entries do not form an allowlist.

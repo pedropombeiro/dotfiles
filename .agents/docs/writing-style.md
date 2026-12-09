@@ -117,6 +117,12 @@ prose such as MR descriptions and commit bodies.
 - Separate observations from mechanism claims. An observation records what
   happened (Möbius answered `no such host` for the FQDN). A mechanism claim states
   why, and enters durable docs only after a test verifies it.
+- Treat a control-plane reading as intent, not behavior. A NetBird policy,
+  ACL, routing table, or firewall rule can declare access that enforcement
+  does not deliver. The evidence for such a behavior claim is a measured
+  probe (an `nc` test across the path), not the declared text. Document the
+  claim from a measurement, or label it unverified inference and name the
+  probe that would settle it.
 - Promote findings to durable docs once a diagnosis concludes. Mid-diagnosis notes
   stay in the session. Writing each new theory into the docs as it forms produces
   a trail of correction commits instead of one verified record.

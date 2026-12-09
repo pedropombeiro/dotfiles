@@ -232,8 +232,6 @@ cask "apparency"
 cask "appcleaner"
 # Backup and restore SD cards, USB drives, external HDD, etc
 cask "applepi-baker"
-# Tool to flash OS images to SD cards & USB drives
-cask "balenaetcher"
 # Compare files and folders
 cask "beyond-compare"
 # Prevents your sleeping computer from connecting to Bluetooth accessories
@@ -257,6 +255,8 @@ cask "dash"
 cask "elgato-stream-deck"
 # System-wide audio equaliser
 cask "eqmac"
+# Tool to flash OS images to SD cards & USB drives
+cask "etcher"
 # Web browser
 cask "firefox"
 # Monospaced coding face with a tall lowercase and programming ligatures

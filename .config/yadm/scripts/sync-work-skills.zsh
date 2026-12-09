@@ -38,6 +38,17 @@ sync_work_skills() {
 
 sync_work_skills
 
+gitlab_skills_dir="${HOME}/Developer/gitlab.com/gitlab-org/ai/skills/skills"
+link_skill() {
+  local source=$1 target=$2
+  if [[ -r "${source}/SKILL.md" && ! -e "${target}" && ! -L "${target}" ]]; then
+    mkdir -p "${target:h}"
+    ln -s "${source}" "${target}"
+  fi
+}
+
+link_skill "${gitlab_skills_dir}/video-transcribe" "${HOME}/.agents/skills/video-transcribe"
+
 if [[ "${class}" == Work ]]; then
   typeset -A sources=(
     caproni "${HOME}/.config/dotfiles/gitlab/.opencode/skills/caproni"
@@ -46,14 +57,11 @@ if [[ "${class}" == Work ]]; then
     orbit "${HOME}/Developer/gitlab.com/gitlab-org/orbit/knowledge-graph/skills/orbit"
     orbit-cli "${HOME}/Developer/gitlab.com/gitlab-org/orbit/knowledge-graph/skills/orbit-cli"
   )
-  for name in gitlab-babysit-mr gitlab-pipeline-watch glab-glql; do
-    sources[${name}]="${HOME}/Developer/gitlab.com/gitlab-org/ai/skills/skills/${name}"
+  for name in gitlab-babysit-mr gitlab-ff-rollout-monitoring gitlab-pipeline-watch glab-glql mr-guided-review; do
+    sources[${name}]="${gitlab_skills_dir}/${name}"
   done
   for name source in "${(@kv)sources}"; do
-    target="${work_dir}/${name}"
-    if [[ -d "${source}" && ! -e "${target}" && ! -L "${target}" ]]; then
-      ln -s "${source}" "${target}"
-    fi
+    link_skill "${source}" "${work_dir}/${name}"
   done
 fi
 

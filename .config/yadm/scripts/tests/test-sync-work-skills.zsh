@@ -70,6 +70,25 @@ test_expect_status 'initial skill relocation' 0 zsh -df "$scripts/sync-work-skil
 [[ $(<"$HOME/.agents/skills.work/orbit-cli/SKILL.md") == local-cli ]] || fail 'orbit-cli snapshot not relocated'
 [[ ! -e "$local_shared" && ! -L "$local_shared" ]] || fail 'locally authored skill left in shared discovery directory'
 
+upstream="$HOME/Developer/gitlab.com/gitlab-org/ai/skills/skills"
+trial_work=(gitlab-ff-rollout-monitoring mr-guided-review)
+for name in "${trial_work[@]}" video-transcribe; do
+  mkdir -p "$upstream/$name"
+  print "$name" > "$upstream/$name/SKILL.md"
+done
+set_class Personal
+test_expect_status 'link shared skill on Personal' 0 zsh -df "$scripts/sync-work-skills.zsh"
+[[ -L "$HOME/.agents/skills/video-transcribe" ]] || fail 'shared skill not linked'
+for name in "${trial_work[@]}"; do
+  [[ ! -L "$HOME/.agents/skills.work/$name" ]] || fail "$name linked on Personal"
+done
+set_class Work
+test_expect_status 'link Work trial skills' 0 zsh -df "$scripts/sync-work-skills.zsh"
+for name in "${trial_work[@]}"; do
+  [[ -L "$HOME/.agents/skills.work/$name" && ! -L "$HOME/.agents/skills/$name" ]] || fail "$name not scoped to Work"
+  [[ $(<"$HOME/.agents/skills.work/$name/SKILL.md") == "$name" ]] || fail "wrong target for $name"
+done
+
 run_sync() {
   test_expect_status "sync $FIXTURE_CLASS/$FIXTURE_MODE" "$1" zsh -df "$scripts/sync-work-skills.zsh" --update
   [[ ! -e "$shared" && ! -L "$shared" ]] || fail 'work skill left in shared discovery directory'

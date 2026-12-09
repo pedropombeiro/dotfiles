@@ -6,10 +6,12 @@ typeset -ga work_skills=(
   fpf-report
   gdkbox-workflows
   gitlab-babysit-mr
+  gitlab-ff-rollout-monitoring
   gitlab-pipeline-watch
   gitlab-query-plans
   glab-glql
   incident
+  mr-guided-review
   orbit
   orbit-cli
 )

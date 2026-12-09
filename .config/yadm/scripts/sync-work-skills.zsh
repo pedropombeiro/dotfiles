@@ -50,14 +50,21 @@ link_skill() {
 link_skill "${gitlab_skills_dir}/video-transcribe" "${HOME}/.agents/skills/video-transcribe"
 
 if [[ "${class}" == Work ]]; then
+  guided_review_source="${HOME}/.agents/skills.local/mr-guided-review"
+  guided_review_target="${work_dir}/mr-guided-review"
+  if [[ -r "${guided_review_source}/SKILL.md" && -L "${guided_review_target}" &&
+    ${guided_review_target:A} == "${gitlab_skills_dir}/mr-guided-review" ]]; then
+    ln -sfn "${guided_review_source}" "${guided_review_target}"
+  fi
   typeset -A sources=(
     caproni "${HOME}/.config/dotfiles/gitlab/.opencode/skills/caproni"
     devex-clickhouse "${HOME}/Developer/gitlab.com/gitlab-org/quality/analytics/team/.skills/clickhouse"
     fpf-report "${HOME}/Developer/gitlab.com/gitlab-org/ci-cd/fix-pipeline-flow-report/skill"
+    mr-guided-review "${guided_review_source}"
     orbit "${HOME}/Developer/gitlab.com/gitlab-org/orbit/knowledge-graph/skills/orbit"
     orbit-cli "${HOME}/Developer/gitlab.com/gitlab-org/orbit/knowledge-graph/skills/orbit-cli"
   )
-  for name in gitlab-babysit-mr gitlab-ff-rollout-monitoring gitlab-pipeline-watch glab-glql mr-guided-review; do
+  for name in gitlab-babysit-mr gitlab-ff-rollout-monitoring gitlab-pipeline-watch glab-glql; do
     sources[${name}]="${gitlab_skills_dir}/${name}"
   done
   for name source in "${(@kv)sources}"; do

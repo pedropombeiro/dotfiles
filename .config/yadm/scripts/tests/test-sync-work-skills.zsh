@@ -71,19 +71,31 @@ test_expect_status 'initial skill relocation' 0 zsh -df "$scripts/sync-work-skil
 [[ ! -e "$local_shared" && ! -L "$local_shared" ]] || fail 'locally authored skill left in shared discovery directory'
 
 upstream="$HOME/Developer/gitlab.com/gitlab-org/ai/skills/skills"
-trial_work=(gitlab-ff-rollout-monitoring mr-guided-review)
-for name in "${trial_work[@]}" video-transcribe; do
+trial_work=(gitlab-ff-rollout-monitoring)
+guided_source="$HOME/.agents/skills.local/mr-guided-review"
+guided_target="$HOME/.agents/skills.work/mr-guided-review"
+mkdir -p "$guided_source"
+print local-guided-review > "$guided_source/SKILL.md"
+for name in "${trial_work[@]}" mr-guided-review video-transcribe; do
   mkdir -p "$upstream/$name"
   print "$name" > "$upstream/$name/SKILL.md"
 done
 set_class Personal
 test_expect_status 'link shared skill on Personal' 0 zsh -df "$scripts/sync-work-skills.zsh"
 [[ -L "$HOME/.agents/skills/video-transcribe" ]] || fail 'shared skill not linked'
+[[ ! -e "$guided_target" && ! -L "$guided_target" ]] || fail 'guided review linked on Personal'
 for name in "${trial_work[@]}"; do
   [[ ! -L "$HOME/.agents/skills.work/$name" ]] || fail "$name linked on Personal"
 done
 set_class Work
-test_expect_status 'link Work trial skills' 0 zsh -df "$scripts/sync-work-skills.zsh"
+ln -s "$upstream/mr-guided-review" "$guided_target"
+test_expect_status 'link Work skills and migrate guided review' 0 zsh -df "$scripts/sync-work-skills.zsh"
+[[ -L "$guided_target" && $(readlink "$guided_target") == "$guided_source" ]] || fail 'guided review still uses upstream'
+test_expect_status 'keep local guided review on repeated sync' 0 zsh -df "$scripts/sync-work-skills.zsh"
+[[ $(<"$guided_target/SKILL.md") == local-guided-review ]] || fail 'local guided review changed'
+unlink "$guided_target"
+test_expect_status 'link guided review on a fresh Work setup' 0 zsh -df "$scripts/sync-work-skills.zsh"
+[[ -L "$guided_target" && $(readlink "$guided_target") == "$guided_source" ]] || fail 'fresh Work setup did not link local guided review'
 for name in "${trial_work[@]}"; do
   [[ -L "$HOME/.agents/skills.work/$name" && ! -L "$HOME/.agents/skills/$name" ]] || fail "$name not scoped to Work"
   [[ $(<"$HOME/.agents/skills.work/$name/SKILL.md") == "$name" ]] || fail "wrong target for $name"

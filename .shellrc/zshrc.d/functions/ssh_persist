@@ -1,17 +1,34 @@
 local attempt=0
 local delay=1
 local exit_status
+local ssh_log
 
-while true; do
-  ssh "$@"
-  exit_status=$?
+# `ssh -E` writes client errors to this file instead of stderr. The function
+# shows them after each attempt and checks them for authentication failures.
+ssh_log=$(mktemp "${TMPDIR:-/tmp}/ssh_persist.XXXXXX") || return 1
 
-  # 255 identifies an SSH transport failure. Other codes are remote-command exits.
-  (( exit_status == 255 )) || return "$exit_status"
+{
+  while true; do
+    : >| "$ssh_log"
+    ssh -E "$ssh_log" "$@"
+    exit_status=$?
+    [[ -s $ssh_log ]] && cat -- "$ssh_log" >&2
 
-  (( attempt++ ))
-  (( delay = delay < 15 ? delay : 15 ))
-  print -u2 "SSH connection lost; reconnecting in ${delay}s (attempt ${attempt})."
-  sleep "$delay" || return 130
-  (( delay *= 2 ))
-done
+    # 255 identifies an SSH client failure. Other codes are remote-command exits.
+    (( exit_status == 255 )) || return "$exit_status"
+
+    (( attempt++ ))
+    (( delay = delay < 15 ? delay : 15 ))
+    # Authentication failures also exit 255. A locked 1Password SSH agent still
+    # lists its keys but refuses each signature, so name it in the message.
+    if grep -qE 'Permission denied|agent refused operation|signing failed' "$ssh_log"; then
+      print -u2 "SSH authentication failed. If 1Password is locked, unlock it: its SSH agent lists keys but refuses to sign while locked. Retrying in ${delay}s (attempt ${attempt})."
+    else
+      print -u2 "SSH connection lost; reconnecting in ${delay}s (attempt ${attempt})."
+    fi
+    sleep "$delay" || return 130
+    (( delay *= 2 ))
+  done
+} always {
+  rm -f -- "$ssh_log"
+}

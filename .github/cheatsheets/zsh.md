@@ -62,7 +62,7 @@ A command that starts with a space stays out of history.
 | Delete merged or gone branches and worktrees   | `git_prune -n`     | `-n` previews; keeps `_` branches |
 | Copy the diff as a Markdown patch block        | `gdp`              | Ready to paste into an MR or chat |
 | Follow a log with syntax highlighting          | `t FILE`           | `FILE` is the log path            |
-| Keep an SSH session reconnecting               | `ssh_persist HOST` | Retries on transport failures     |
+| Keep an SSH session reconnecting               | `ssh_persist HOST` | Retries on 255, flags auth errors |
 | Run `bundle exec`, inside Caproni when present | `be rspec`         |                                   |
 | Create a directory and enter it                | `mkcd DIR`         |                                   |
 

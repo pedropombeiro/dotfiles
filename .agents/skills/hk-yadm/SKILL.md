@@ -27,7 +27,6 @@ These local rules take precedence over generic repository setup advice.
 
 ```bash
 yadm enter hk validate
-yadm enter hk check --plan
 yadm enter hk check --check --step STEP PATH
 yadm diff
 yadm diff --cached
@@ -35,6 +34,12 @@ yadm diff --cached
 
 Replace `STEP` and `PATH` with the relevant check and changed file. Run
 `yadm enter hk check --all` when full dotfiles validation is required.
+
+Do not run `hk check --plan` from `$HOME`. hk builds the plan from the
+whole work tree, which held 3.3M files on the NAS, and a run reached about
+4 GB of memory on 2026-12-09. Use `hk validate` for config syntax, run
+from `$HOME` so hk resolves `~/hk.pkl`, and `hk check --check --step
+STEP PATH` for single files. See the hk docs caveat for details.
 
 ## Update bundled skills
 

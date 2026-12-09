@@ -93,7 +93,8 @@ yadm enter hk fix --all
 mise run dotfiles:lint
 mise run dotfiles:fix
 
-# Dry-run: see what would run and why
+# Dry-run: see what would run and why (heavy in the yadm worktree,
+# see the Caveats section)
 yadm enter hk check --plan
 ```
 
@@ -119,7 +120,8 @@ such as `ruff`, rerun it from `$HOME` before you debug the failures.
 ## Configured Steps
 
 Do not mirror the step list here — it drifts from `hk.pkl`. List the live plan with
-`yadm enter hk check --plan`, which also shows which steps matched files.
+`yadm enter hk check --plan`, which also shows which steps matched files. In the
+yadm worktree prefer a targeted check instead; see the memory caveat below.
 
 `commitlint` is the one step not in that plan: it lives under the `commit-msg` hook, not
 `fast_steps`.
@@ -149,7 +151,7 @@ HK_SKIP_STEPS=typos yadm commit -m ""  # skip a specific step
 
 ```bash
 yadm enter hk check -v              # verbose output
-yadm enter hk check --plan         # show what would run
+yadm enter hk check --plan         # heavy in the yadm worktree, see Caveats
 yadm enter hk check --step stylua  # single step
 ```
 
@@ -177,6 +179,24 @@ After upgrading, run `yadm enter hk validate`. hk v2 uses its built-in Pkl
 evaluator and does not require the standalone `pkl` CLI.
 
 ## Caveats
+
+### `hk check --plan` balloons to gigabytes in the yadm worktree
+
+`hk check --plan` builds its plan from the whole work tree. The yadm work
+tree is `$HOME`, which held 3.3M files on the NAS, and a run on 2026-12-09
+reached about 4 GB RSS before it was stopped. Do not run `hk check --plan`
+from `$HOME`; the same applies to any hk command that enumerates the whole
+work tree there.
+
+Safe alternatives:
+
+- `hk validate` checks the config and does not enumerate the work tree. hk
+  resolves the nearest `hk.pkl` above the current directory, so run it from
+  `$HOME`; a run from the infrastructure repository's directory reported
+  that repository's config instead.
+- `yadm enter hk check --check --step STEP PATH` checks one file with one
+  step.
+- `yadm commit` runs the hooks on the staged files only.
 
 ### Steps follow symlinks out of the repo and can write to the target
 

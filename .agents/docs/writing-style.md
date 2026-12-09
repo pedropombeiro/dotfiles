@@ -1,13 +1,15 @@
 # Writing Style
 
-Pedro's writing style for MR descriptions, review comments, commit message bodies, and
-GitLab interactions. Agents should follow these conventions when writing on Pedro's behalf.
+Pedro's writing style for MR descriptions, review comments, commit message bodies,
+durable documentation such as READMEs and runbooks, and GitLab interactions. Agents
+should follow these conventions when writing on Pedro's behalf.
 
 ## Precedence
 
 [Simplified Technical English](simplified-technical-english.md) governs grammar,
 vocabulary, and sentence structure in all English technical prose. This file
-governs tone, greetings, emoji, formatting, hyperlinks, and artifact templates.
+governs tone, greetings, emoji, formatting, hyperlinks, artifact templates, and
+documentation discipline.
 Load the `asd-ste100` skill to draft or rewrite prose in STE, and load this file
 for the collaboration conventions that STE does not cover.
 
@@ -106,6 +108,22 @@ for the collaboration conventions that STE does not cover.
 - Include concrete evidence - failed job links, error logs, affected refs, and any other relevant traces.
 - State an initial hypothesis when useful: `It looks like there's a new broken spec ...`,
   `Are we having problems with Gitaly?`.
+
+## Documenting Findings
+
+Applies to durable documentation (READMEs, runbooks, agent docs) and to artifact
+prose such as MR descriptions and commit bodies.
+
+- Separate observations from mechanism claims. An observation records what
+  happened (Möbius answered `no such host` for the FQDN). A mechanism claim states
+  why, and enters durable docs only after a test verifies it.
+- Promote findings to durable docs once a diagnosis concludes. Mid-diagnosis notes
+  stay in the session. Writing each new theory into the docs as it forms produces
+  a trail of correction commits instead of one verified record.
+- Label a hypothesis when capturing it early: mark it unverified and name the test
+  that would confirm or falsify it.
+- Treat a success immediately after a change as timing until proven causal. Revert
+  the change, observe the success again, and only then write the causal claim.
 
 ## Formatting Preferences
 

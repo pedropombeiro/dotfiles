@@ -92,8 +92,24 @@ yd() {
 yd init -w "$scratch/identity" > "$scratch/yadm-output" 2>&1
 yd add "$scratch/identity/checks.d" >> "$scratch/yadm-output" 2>&1
 runner="$scratch/identity/run-checks.zsh"
-common=$'020-opencode-telemetry.zsh\n025-configs.zsh\n030-wakatime.zsh\n040-agent-doc-links.zsh\n050-skill-lock.zsh\n060-alt-duplication.zsh'
-work=$'200-glab-auth.zsh\n210-gdk-wakatime.zsh\n220-weekly-log.zsh\n230-lefthook-overrides.zsh\n240-gitlab-dotfiles.zsh'
+
+# Real YADM selection, asserted property-style. Exact ordering of synthetic
+# fixtures is covered above; these identities keep the net that ordering
+# cannot provide: a typo'd alternate condition (##os.darwin) resolves on no
+# machine, so the check silently drops from every machine's posture, and a
+# too-broad condition runs on machines it should not reach. New checks need
+# no fixture update here.
+require() {
+  grep -Fxq "$1" "$CHECK_TRACE" || fail "$identity: $1 did not run"
+}
+forbid() {
+  if grep -Fxq "$1" "$CHECK_TRACE"; then
+    fail "$identity: $1 ran out of scope"
+  fi
+}
+union=$scratch/union
+: > "$union"
+# The identity list mirrors the update-runner matrix: each OS and class pair.
 for identity in Darwin:Personal Darwin:Work Linux:Personal Linux:Work Linux:NAS:qts; do
   parts=("${(@s/:/)identity}")
   yd config local.os "$parts[1]"
@@ -104,17 +120,34 @@ for identity in Darwin:Personal Darwin:Work Linux:Personal Linux:Work Linux:NAS:
     rm "$link"
   done
   yd alt > "$scratch/yadm-output" 2>&1
-  if [[ $parts[1] == Darwin ]]; then
-    expected=$'010-tmux-local-network.zsh\n'"$common"
+  : > "$CHECK_TRACE"
+  : > "$UPDATE_FAILURE_FILE"
+  test_expect_status "$identity: runner" 0 zsh -df "$runner"
+  cat "$CHECK_TRACE" >> "$union"
+  case $parts[1] in
+    Darwin)
+      require 010-tmux-local-network.zsh
+      forbid 070-glibc-compat.zsh ;;
+    Linux)
+      require 070-glibc-compat.zsh
+      forbid 010-tmux-local-network.zsh ;;
+  esac
+  if [[ $parts[2] == Work ]]; then
+    require 200-glab-auth.zsh
+    forbid 085-opencode-mesh.zsh
   else
-    expected="$common"$'\n070-glibc-compat.zsh'
+    forbid 200-glab-auth.zsh
+    [[ $parts[1] == Darwin ]] && require 085-opencode-mesh.zsh
   fi
-  expected+=$'\n080-geoip-database.zsh\n090-yazi-packages.zsh'
-  if [[ $parts[1] == Darwin && $parts[2] == Work ]]; then
-    expected+=$'\n100-desktop.zsh\n110-peripherals.zsh'
-  fi
-  [[ $parts[2] != Work ]] || expected+=$'\n'"$work"
-  expect_run 0 "$expected"
   print -r -- "PASS: $identity selection"
+done
+
+# Coverage net: every real checks.d module must have run on at least one of
+# the tested identities.
+for module in "$scripts/checks.d/"*.zsh*(N); do
+  [[ -L "$module" ]] && continue
+  name=${module:t}
+  name=${name%%'##'*}
+  grep -Fxq "$name" "$union" || fail "$name never runs on any tested identity (typo'd alternate condition?)"
 done
 print 'PASS: discovery, ordering, isolation, warnings, and failure aggregation'

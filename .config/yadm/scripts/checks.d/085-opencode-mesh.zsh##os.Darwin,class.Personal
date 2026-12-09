@@ -1,0 +1,75 @@
+#!/usr/bin/env zsh
+
+set -o pipefail
+setopt EXTENDED_GLOB
+source "${${(%):-%x}:A:h:h}/lib/check-helpers.zsh"
+
+# Laptop mesh posture: a socat forwarder relays the NetBird mesh IP's
+# OpenCode port to the loopback service (the service cannot bind the mesh
+# IP itself; macOS drops the peer's own traffic to its own mesh IP).
+
+port=${MESH_CHECK_PORT:-49374}
+
+netbird_bin=${MESH_CHECK_NETBIRD:-}
+if [[ -z "$netbird_bin" ]]; then
+  netbird_bin=$(command -v netbird 2>/dev/null || true)
+fi
+if [[ -z "$netbird_bin" && -x /Applications/NetBird.app/Contents/MacOS/netbird ]]; then
+  netbird_bin=/Applications/NetBird.app/Contents/MacOS/netbird
+fi
+if [[ -z "$netbird_bin" ]]; then
+  for candidate in /Applications/NetBird*.app/Contents/MacOS/netbird(N) \
+                   /usr/local/bin/netbird /opt/homebrew/bin/netbird; do
+    [[ -x "$candidate" ]] && netbird_bin=$candidate && break
+  done
+fi
+
+print_op_stay "Checking netbird client for mesh forwarding"
+if [[ -z "$netbird_bin" ]]; then
+  print_ok "(skipped, netbird not installed)"
+  exit 0
+fi
+mesh_ip=$("$netbird_bin" status 2>/dev/null | sed -n 's/.*NetBird IP: \([0-9.]*\).*/\1/p')
+if [[ -z "$mesh_ip" ]]; then
+  print_ok "(skipped, netbird not connected)"
+  exit 0
+fi
+print_ok "$mesh_ip"
+
+listeners=$(lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)
+
+print_op_stay "Checking socat forwarder listens on the mesh IP"
+if [[ "$listeners" == *"TCP ${mesh_ip}:${port}"* ]]; then
+  print_ok
+else
+  print_failure "Nothing listens on ${mesh_ip}:${port}; check the forwarder log in ~/.local/state/opencode-mesh-forward/forward.log"
+  print_warn "Restart the agent with: launchctl kickstart -k gui/\$(id -u)/opencode-mesh-forward"
+  any_failed=1
+fi
+
+print_op_stay "Checking opencode service listens on loopback"
+status_line=$(opencode service status 2>/dev/null) || status_line=""
+if [[ "$status_line" != http://* ]]; then
+  print_ok "(skipped, OpenCode service not running)"
+elif [[ "$listeners" == *"TCP 127.0.0.1:${port}"* ]]; then
+  print_ok
+elif [[ "$listeners" == *"TCP *:${port}"* ]]; then
+  print_failure "OpenCode service binds a wildcard address (0.0.0.0), exposing it on every Wi-Fi network"
+  print_warn "Fix with: opencode service set hostname 127.0.0.1 && opencode service restart"
+  any_failed=1
+else
+  print_failure "OpenCode service is up but not listening on 127.0.0.1:${port}"
+  print_warn "Fix with: opencode service set hostname 127.0.0.1 && opencode service restart"
+  any_failed=1
+fi
+
+print_op_stay "Checking the forwarder runs under launchd"
+if launchctl print "gui/$(id -u)/opencode-mesh-forward" 2>/dev/null | grep -q '"state" = "running"'; then
+  print_ok
+else
+  print_failure "launchd agent opencode-mesh-forward is not running"
+  print_warn "Apply it with: mise bootstrap --only macos-launchd-agents --yes"
+  any_failed=1
+fi
+
+exit "$any_failed"

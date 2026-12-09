@@ -166,6 +166,8 @@ brew "ripgrep"
 brew "sevenzip"
 # SMART hard drive monitoring
 brew "smartmontools"
+# Multipurpose relay for the OpenCode mesh forwarder
+brew "socat"
 # Very fast implementation of tldr in Rust
 brew "tealdeer"
 # Enables extra languages support for Tesseract

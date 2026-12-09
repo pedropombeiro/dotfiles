@@ -1,0 +1,15 @@
+# Personal-machine bootstrap resources. The `personal` environment selects
+# this file (see the class-specific `miserc.toml` alternates); `mise config ls`
+# confirms what a machine loads.
+
+[bootstrap.macos.launchd.agents.opencode-mesh-forward]
+# Relays the NetBird mesh IP's OpenCode port to the loopback service so the
+# phone reaches laptop-local sessions over the mesh. The wrapper waits for
+# the mesh IP and restarts when netbird reassigns it. The service itself
+# stays on loopback, so nothing is exposed on the Wi-Fi interface.
+program = "{{ xdg_config_home }}/yadm/scripts/run-opencode-mesh-forward.sh"
+run_at_load = true
+keep_alive = true
+throttle_interval = 30
+environment = { PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin", XDG_CONFIG_HOME = "{{ xdg_config_home }}" }
+working_directory = "~"

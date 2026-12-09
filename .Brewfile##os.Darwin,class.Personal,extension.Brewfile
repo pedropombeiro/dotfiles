@@ -315,6 +315,8 @@ cask "musescore"
 cask "muzzle"
 # Neovim Client
 cask "neovide-app"
+# Client for WireGuard-based overlay networks
+cask "netbird-app"
 # WiFi site survey software and WiFi scanner
 cask "netspot"
 # Visual client for Helix Core

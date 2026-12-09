@@ -294,6 +294,10 @@
           "GOMEMLIMIT": "192MiB"
         }
       },
+      "netbird": {
+        "type": "remote",
+        "url": "https://api.netbird.io/api/mcp"
+      },
 {% else %}
       "memos": {
         "type": "remote",

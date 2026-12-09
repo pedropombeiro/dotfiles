@@ -127,6 +127,7 @@ Thumbs.db
 .config/yadm/config_templates/LaunchDaemons/org.gitlab1.ifconfig.plist
 .config/yadm/scripts/checks.d/010-tmux-local-network.zsh
 .config/yadm/scripts/checks.d/070-glibc-compat.zsh
+.config/yadm/scripts/checks.d/085-opencode-mesh.zsh
 .config/yadm/scripts/checks.d/100-desktop.zsh
 .config/yadm/scripts/checks.d/110-peripherals.zsh
 .config/yadm/scripts/checks.d/200-glab-auth.zsh

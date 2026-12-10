@@ -39,11 +39,6 @@ rev = "2d33471"
 hash = "8fa6028ef832b34cf32f4ee43cb0ae35"
 
 [[plugin.deps]]
-use = "ourongxing/fast-enter"
-rev = "9fe77d8"
-hash = "7ac02a3fa73cd734ddf4ac85af4c0507"
-
-[[plugin.deps]]
 use = "yazi-rs/plugins:piper"
 rev = "bebf713"
 hash = "d1e0499cae5f3aeb628c267616d4b682"

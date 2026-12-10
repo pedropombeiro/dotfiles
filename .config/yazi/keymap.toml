@@ -260,12 +260,6 @@ on = ["c", "m"]
 run = "plugin chmod"
 desc = "Chmod on selected files"
 
-# https://github.com/ourongxing/fast-enter.yazi
-[[mgr.prepend_keymap]]
-on = ["l"]
-run = "plugin fast-enter"
-desc = "Enter the subfolder faster, or open the file directly"
-
 # yazi-rs/plugins:vcs-files
 [[mgr.prepend_keymap]]
 on = ["g", "c"]

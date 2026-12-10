@@ -34,6 +34,25 @@ joins the tool catalog, and a disabled one leaves it.
 the merged result. Project-local skills remain scoped to their repository.
 Permission `allow` entries do not form an allowlist.
 
+## Plan review
+
+Send every implementation plan an agent produces through Plannotator for
+approval, and wait for the decision before treating the plan as agreed. The
+global `AGENTS.md` Plannotator bullet covers all produced plans, including
+reference plans gated on a future release that nothing can implement today:
+classify a plan by when it applies, never by whether it needs review. Open it
+with the `plannotator` tool (`annotate` action, `gate: true`), or submit it
+with `submit_plan` when the plan agent produced it.
+
+Plannotator is macOS-only, and `AGENTS.md##template` hides its instructions on
+other hosts, while this section stays visible everywhere. On non-macOS hosts,
+paste the plan in chat and ask for approval with the `question` tool, the same
+fallback [Protected OpenCode config](#protected-opencode-config) uses for
+patch reviews.
+
+Directly approved work needs no gate, but the follow-up plan for the remaining
+work does.
+
 ## Permission audits
 
 Before recommending a new permission rule from session history, confirm that the

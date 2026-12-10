@@ -172,7 +172,7 @@ for identity in Darwin:Personal Darwin:Work Linux:Personal Linux:Work Linux:NAS:
   expected=$common_a$'\n'"$common_b"
   case $identity in
     Darwin:*)
-      expected=$'yadm\nrelink dotfiles\nbrew\napprove downloads\ntmux signature\nmise bootstrap\nmac app store\nmise tools\n'"$common_a"$'\nskill repositories\n'"$common_b"
+      expected=$'yadm\nrelink dotfiles\nbrew\nbrew services\napprove downloads\ntmux signature\nmise bootstrap\nmac app store\nmise tools\n'"$common_a"$'\nskill repositories\n'"$common_b"
       [[ $identity != Darwin:Work ]] || expected+=$'\ngitlab dotfiles\nwork skill repos\ngdk config\ngdkbox workflows cleanup\ngdkbox image\nchecks'
       expected+=$'\nbrew dump'
       ;;

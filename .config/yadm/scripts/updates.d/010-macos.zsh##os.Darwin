@@ -51,6 +51,11 @@ step_brew() {
   return ${cleanup_rc}
 }
 
+step_brew_services() {
+  source "${YADM_SCRIPTS}/lib/brew-services.zsh"
+  restart_upgraded_brew_services "${_ui_snapshot_dir}/brew-info-before.json"
+}
+
 step_approve_downloads() {
   source "${YADM_SCRIPTS}/lib/approve-quarantined.zsh"
   approve_casks "${_ui_snapshot_dir}/brew-info-before.json" "$_approval_running_apps"
@@ -78,6 +83,7 @@ step_mise() {
 
 _update_register "relink dotfiles" step_relink
 _update_register "brew" step_brew
+_update_register "brew services" step_brew_services
 _update_register --interactive "approve downloads" step_approve_downloads
 _update_register "tmux signature" step_tmux_signature
 _update_register "mise bootstrap" step_mise_bootstrap

@@ -139,7 +139,7 @@ to leave both the clipboard write and buffer creation to `load-buffer`.
 - `ITERM_ENABLE_SHELL_INTEGRATION_WITH_TMUX=YES` - set in `~/.shellrc/zshrc.d/configs/640-iterm2.zsh`
   so the iTerm2 shell integration script emits OSC 133 markers (`A`=prompt start, `B`=prompt end,
   `C`=command output start, `D`=command end) even under tmux
-- `~/.iterm2_shell_integration.zsh` — sourced explicitly from the same file (iTerm2 only
+- `~/.iterm2_shell_integration.zsh` - sourced explicitly from the same file (iTerm2 only
   auto-injects it outside tmux)
 - The binding uses `previous-prompt -o` / `next-prompt` copy-mode commands (tmux 3.4+)
 

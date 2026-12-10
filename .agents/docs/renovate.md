@@ -57,7 +57,7 @@ upstream tags without `extractVersionTemplate` on the custom manager:
 }
 ```
 
-Tags with a non-`v` prefix need a per-package `extractVersion` rule instead —
+Tags with a non-`v` prefix need a per-package `extractVersion` rule instead;
 see the `ipinfo/cli` (`ipinfo-3.3.2`) and `orf/gping` (`gping-v1.20.4`) rules.
 Match the backend generically (`^([a-z]+:)?owner/repo$`) so switching a tool
 between `github:` and `aqua:` does not silently break its updates.
@@ -110,7 +110,7 @@ and skips it; delete the remote ref instead and let the next run recreate it:
 gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/renovate/<branch>
 ```
 
-Check the commit is already on `master` first — the same change is often
+Check the commit is already on `master` first, because the same change is often
 re-committed there separately, so tree hashes and patch-ids will differ.
 
 ## Adding Package Rules
@@ -233,9 +233,9 @@ and versions missing timestamps), `internalChecksFilter was not met`, and
   `tag_last_pushed` timestamps and only the stale tail is dropped. Do not
   rely on `hostRules` for this: Renovate sends Basic auth, which the Hub
   API ignores for pagination, and the docker datasource has no JWT
-  exchange (`/v2/users/login`) at all — see
+  exchange (`/v2/users/login`) at all (see
   <https://github.com/renovatebot/renovate/discussions/45374> and
-  <https://github.com/renovatebot/renovate/discussions/46554>.
+  <https://github.com/renovatebot/renovate/discussions/46554>).
 - The GHCR/Quay rule already dodges the same problem by setting
   `minimumReleaseAge: "0 hours"` for those registries, which lack
   release timestamps by design.

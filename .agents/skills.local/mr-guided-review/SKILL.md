@@ -25,7 +25,7 @@ A two-phase walkthrough for an MR. **Understand first, critique second.** The re
   The goal is to save review time, not to produce an essay.
 - **Gate between phases.** Do not start the code review until the reviewer confirms. See below.
 
-## Phase 1 — Understand the goal and purpose
+## Phase 1: Understand the goal and purpose
 
 Goal: build a solid mental model of *what this MR is for and why*, fast.
 
@@ -35,19 +35,19 @@ Goal: build a solid mental model of *what this MR is for and why*, fast.
    - Read the MR diff or compare the local source and target branches to see the scope of the change.
    - Skim the linked issue/description for the motivating problem, not just the "what".
 2. Explain it back concisely:
-   - **Problem** — what was broken/missing (1–2 sentences).
-   - **Change** — what this MR does about it (1–2 sentences).
-   - **How it works** — the mechanism, only as deep as needed to grasp it.
-   - **Simple example** — a concrete before/after: a sample input→output, a user-visible scenario, or a tiny code
+   - **Problem** - what was broken/missing (1–2 sentences).
+   - **Change** - what this MR does about it (1–2 sentences).
+   - **How it works** - the mechanism, only as deep as needed to grasp it.
+   - **Simple example** - a concrete before/after: a sample input→output, a user-visible scenario, or a tiny code
      walkthrough. Make the abstract tangible. This is required, not optional.
-   - **Scope** — the main files/areas touched, grouped by concern (not a full file list).
+   - **Scope** - the main files/areas touched, grouped by concern (not a full file list).
 3. Keep it tight. Prefer short paragraphs or a few bullets over long prose. If something is unclear from the MR
    itself, say so rather than guessing.
 
 **Then stop and ask:** *"Ready to review the code changes thoroughly?"* Wait for the answer. Do not proceed to
 Phase 2 until the reviewer says yes. If they have questions about the goal first, stay in Phase 1 and answer them.
 
-## Phase 2 — Thorough code review
+## Phase 2: Thorough code review
 
 Only after the reviewer confirms.
 
@@ -56,11 +56,11 @@ Otherwise apply general GitLab review conventions.
 
 Focus on **genuine issues that matter**, ranked most-serious first:
 
-- **Correctness** — bugs, wrong logic, edge cases, nil/None handling, race conditions, off-by-one, incorrect queries.
-- **Regressions & safety** — behavior changes, security holes, missing error handling, N+1s and performance cliffs,
+- **Correctness** - bugs, wrong logic, edge cases, nil/None handling, race conditions, off-by-one, incorrect queries.
+- **Regressions & safety** - behavior changes, security holes, missing error handling, N+1s and performance cliffs,
   migration/data risks.
-- **Coverage gaps** — untested branches or new behavior with no test.
-- **Architecture fit** — does it follow established patterns? Does it add avoidable debt or scope creep?
+- **Coverage gaps** - untested branches or new behavior with no test.
+- **Architecture fit** - does it follow established patterns? Does it add avoidable debt or scope creep?
   Flag unnecessary changes to other layers.
 
 **Judge code as if it is about to be used.** Never downgrade a security or correctness finding because nothing calls

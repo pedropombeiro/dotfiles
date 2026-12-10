@@ -197,8 +197,8 @@ Bootstrap leaves these to you on purpose. Don't automate or flag them as gaps.
   directory, set `GDK_ROOT` to that directory before running the update.
 - **yadm itself:** bootstrap runs under yadm, so installing yadm cannot be
   automated. Upstream documents Clone as the install method for hosts without a
-  yadm package — the OpenWRT-style path, which covers Entware (opkg ships no
-  yadm): clone the upstream checkout, put it on the path, and rerun bootstrap:
+  yadm package (the OpenWRT-style path, which covers Entware because opkg ships
+  no yadm): clone the upstream checkout, put it on the path, and rerun bootstrap:
 
   ```sh
   git clone https://github.com/yadm-dev/yadm.git ~/.yadm-project

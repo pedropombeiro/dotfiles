@@ -16,13 +16,13 @@ the Zsh plugin manager.
 
 ## Rationale
 
-- **Turbo mode** — deferred loading via `wait` / `lucid` keeps startup under
+- **Turbo mode** - deferred loading via `wait` / `lucid` keeps startup under
   ~200 ms even with many plugins
-- **Fine-grained control** — `ice` modifiers allow per-plugin load order,
+- **Fine-grained control** - `ice` modifiers allow per-plugin load order,
   compilation, and conditional loading
-- **Oh-my-zsh compatibility** — can load OMZ plugins and libraries without
+- **Oh-my-zsh compatibility** - can load OMZ plugins and libraries without
   sourcing the full framework
-- **Binary installs** — `from"gh-r"` fetches pre-built binaries directly from
+- **Binary installs** - `from"gh-r"` fetches pre-built binaries directly from
   GitHub Releases
 
 ## Alternatives Considered

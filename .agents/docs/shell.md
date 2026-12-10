@@ -253,10 +253,10 @@ suffix letter` and silently fall back to `wait'0'`.
 
 Two plugins try to claim `^R`:
 
-1. **fzf** — `fzf --zsh` binds `^R` to `fzf-history-widget`. Fix: `fzf.zsh`
+1. **fzf** - `fzf --zsh` binds `^R` to `fzf-history-widget`. Fix: `fzf.zsh`
    caches the fzf init output and strips `bindkey ... '^R'` lines during
    cache generation.
-2. **zsh-vi-mode** — binds `^R` to `history-incremental-search-backward`
+2. **zsh-vi-mode** - binds `^R` to `history-incremental-search-backward`
    when it (re)initialises keymaps (both eager and lazy). Fix: `atuin.zsh`
    hooks `zvm_after_init_commands` and `zvm_after_lazy_keybindings_commands`
    to rebind `^R` to atuin's widgets after every zvm keymap reset.

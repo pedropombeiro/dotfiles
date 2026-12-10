@@ -44,6 +44,35 @@ call actually prompted. A tool name without its own rule does not prove a prompt
 - Session history stores calls in `session_message` (V2) and `part` (legacy). The
   same calls can appear in both, so count from one table.
 
+## Permission rules on symlinked hosts
+
+On the NAS, `/share/homes/admin` is a symlink of `/share/CACHEDEV1_DATA/homes/admin`.
+The runtime HOME varies between processes: the shared service ran with
+`HOME=/share/homes/admin`, and permission messages named `/home/admin`. OpenCode
+canonicalizes an external path before matching. A leading `~`, `~/`, `$HOME`, or
+`$HOME/` in a rule expands at load time to the runtime HOME of the server process.
+OpenCode matches the expanded pattern literally and never canonicalizes it back. A
+home-spelled rule therefore never matches the canonical resource it must guard: the
+2026-12-07 digest run read
+`/share/CACHEDEV1_DATA/homes/admin/.local/share/yadm/repo.git/config` through a `~/**`
+deny ([#114](https://github.com/pedropombeiro/agent-friction/issues/114)).
+
+Write home-tree `read`, `edit`, and `external_directory` rules with canonical absolute
+paths, and add every spelling when a rule must hold on every process. The digest agent's
+permissions
+([release-digest.md](https://github.com/pedropombeiro/nas/blob/master/.opencode/agents/release-digest.md))
+set the pattern: the canonical path, its symlink spelling, the HOME spelling that the
+messages named, and the `~` form itself. Keep the `~` form, so a future matcher that
+canonicalizes patterns still matches. `*` also matches `/`.
+
+`shell` resources stay raw command text, so home rules never match a shell command in
+any spelling. The env-protection plugin covers shell commands and canonicalizes its
+protected paths (see [Secret Protection](#secret-protection)).
+
+End an unattended agent's rule list with a catch-all deny, so an unmatched action
+cannot fall through to the global ask-all default (see
+[Unattended agents](#unattended-agents)).
+
 ## Protected OpenCode config
 
 `opencode.json##template` denies the `edit` action for `~/.config/opencode/*`, so an
@@ -179,7 +208,10 @@ still read a protected file in ways the plugin doesn't recognize.
 Home-directory path rules are `permissions` entries with a `read` or `edit` action, for
 example `{ "action": "read", "resource": "~/.ssh/*", "effect": "deny" }`. OpenCode expands
 a leading `~` for `read`, `edit`, and `external_directory` resources, but not for `shell`,
-so these rules do not stop `cat ~/.ssh/...`. A `*` in a rule also matches nested paths.
+so these rules do not stop `cat ~/.ssh/...`. On symlinked hosts, a canonical request path
+bypasses the expanded rule (see
+[Permission rules on symlinked hosts](#permission-rules-on-symlinked-hosts)). A `*` in a
+rule also matches nested paths.
 Reads under `~/.config/opencode/` ask instead of being denied, so an agent can inspect
 config or skills with approval. `opencode run` rejects
 such reads automatically.

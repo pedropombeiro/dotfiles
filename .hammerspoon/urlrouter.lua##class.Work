@@ -51,8 +51,15 @@ local slackTeams = {
   gitlab = "E03N1RJJX7C",
 }
 
-local function slackDeepLink(fullURL)
-  local subdomain, channel, ts = fullURL:match("https?://([^%.]+)%.slack%.com/archives/([^/?]+)/p(%d+)")
+-- Builds slack://channel deep links from archive URLs
+-- (https://<ws>.slack.com/archives/<CHANNEL>/p<TS>). `host` arrives lowercase
+-- from hs.urlevent (guaranteed since 1.1.0), so the workspace subdomain is
+-- read from it; the channel ID is case-sensitive and is read from the
+-- original URL. Returns nil for anything that is not an archive URL.
+local function slackDeepLink(host, fullURL)
+  if not host or not host:find("%.slack%.com$") then return nil end
+  local subdomain = host:match("^([^%.]+)%.")
+  local channel, ts = fullURL:match("/archives/([^/?]+)/p(%d+)")
   if not channel or not ts then return nil end
   if #ts <= 6 then return nil end
   local message = ts:sub(1, #ts - 6) .. "." .. ts:sub(#ts - 5)
@@ -103,23 +110,28 @@ function M.assignCurrentSpaceTo(bundleID)
 end
 
 hs.urlevent.httpCallback = function(scheme, host, params, fullURL, senderPID)
+  -- hs.urlevent sends scheme/host in lowercase (guaranteed since 1.1.0), but
+  -- fullURL keeps its original case, and some senders uppercase the host.
+  -- Route matching therefore runs on a lowercased copy, while the original
+  -- URL is what gets opened and copied into Slack deep links.
+  local matchURL = fullURL:lower()
   log.i("URL: " .. fullURL)
 
   for _, route in ipairs(routes) do
     if
-      ((route.host and host and host:find(route.host)) or (route.url and fullURL:find(route.url, 1, true)))
+      ((route.host and host and host:find(route.host)) or (route.url and matchURL:find(route.url, 1, true)))
       and not (
         route.exclude
         and (function()
           for _, pat in ipairs(route.exclude) do
-            if fullURL:find(pat, 1, true) then return true end
+            if matchURL:find(pat, 1, true) then return true end
           end
         end)()
       )
     then
       log.i("routing to " .. route.name)
       if route.bundle == "com.tinyspeck.slackmacgap" then
-        local deepLink = slackDeepLink(fullURL)
+        local deepLink = slackDeepLink(host, fullURL)
         if deepLink then
           log.i("slack deep link: " .. deepLink)
           hs.urlevent.openURLWithBundle(deepLink, route.bundle)

@@ -7,22 +7,14 @@ sort_by = "natural"  # Sort naturally, e.g. 1.md < 2.md < 10.md
 sort_translit = true # Transliterate filenames for sorting, i.e. replaces Â as A, Æ as AE, etc.
 
 [opener]
-edit = [
-  { run = "$EDITOR %s", block = true, for = "unix" },
-  { run = "%EDITOR% %s", block = true, for = "windows" },
-]
 read = [
-  { run = 'glow -p -w "$(tput cols)" "$1"', block = true, desc = "Read Markdown", for = "unix" },
-]
-extract = [
-  { run = 'ya pub extract --list "$@"', desc = "Extract here", for = "unix" },
-  { run = 'ya pub extract --list %*', desc = "Extract here", for = "windows" },
+  { run = 'glow -p -w "$(tput cols)" %s1', block = true, desc = "Read Markdown", for = "unix" },
 ]
 visidata = [
-	{ run = 'vd "$@"', block = true, desc = "Open in VisiData" },
+	{ run = 'vd %s', block = true, desc = "Open in VisiData" },
 ]
 sqlite = [
-	{ run = 'sqlite3 "$@"', block = true, desc = "Open in sqlite3 CLI" },
+	{ run = 'sqlite3 %s', block = true, desc = "Open in sqlite3 CLI" },
 ]
 
 [open]

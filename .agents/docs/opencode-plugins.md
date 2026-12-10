@@ -54,8 +54,9 @@ only on some machines, lives in `~/.config/opencode/local-plugins/` instead. Tha
 is outside the discovery paths, so a plugin there loads only through a path entry:
 
 - `local-plugins/server/<name>/`: listed in `plugins` in `opencode.json` as
-  `./local-plugins/server/<name>`. Its `index.ts` runs in the background service, and an
-  optional `tui.tsx` loads in the CLI automatically.
+  `./local-plugins/server/<name>`. Its `index.ts` runs in the background service, an
+  optional `tui.tsx` loads in the CLI automatically, and an optional prebuilt
+  `gui-experimental.cjs` loads in OpenCode Desktop.
 - `local-plugins/tui/<name>/`: listed in `plugins` in `cli.base.json` as
   `./local-plugins/tui/<name>`. It has only `tui.tsx`, which runs in the CLI.
 
@@ -71,9 +72,10 @@ Each local plugin documents its behavior, options, and tests in its own README:
 - [`session-metrics`](../../.config/opencode/local-plugins/tui/session-metrics/README.md):
   shows compactions, reported cache reuse, and recorded session/descendant timing in
   the sidebar, with a timing-only footer fallback and a details panel.
-- [`provider-credits`](../../.config/opencode/local-plugins/tui/provider-credits/README.md):
-  shows the OpenRouter and Exa prepaid balances in the sidebar, with an optional
-  footer segment. A click on a balance opens the provider's billing page.
+- [`provider-credits`](../../.config/opencode/local-plugins/server/provider-credits/README.md):
+  polls OpenRouter and Exa prepaid balances in the background service and shows
+  them in the CLI sidebar, optional prompt footer, and OpenCode Desktop composer
+  pill. Clicking a balance opens the provider's billing page.
 - [`permission-mode`](../../.config/opencode/local-plugins/tui/permission-mode/README.md):
   toggles the global permission preference with Shift+Tab.
 - [`last-session-tab`](../../.config/opencode/local-plugins/tui/last-session-tab/README.md):

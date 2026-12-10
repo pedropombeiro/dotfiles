@@ -17,12 +17,7 @@
     "./local-plugins/tui/full-pane-title",     // Publishes full session titles for iTerm2 subtitles
     "opencode-terminal-progress@latest",       // Shows agent progress in terminal tabs
     "opencode-tmux-indicator@latest",          // Flags the tmux window while the agent waits for input
-    "opencode-model-prices@latest",            // Toasts model token pricing or GitLab Duo credits on switch
     "./local-plugins/tui/session-metrics",     // Shows compaction, cache, and timing metrics
-    {
-      "package": "./local-plugins/tui/provider-credits", // OpenRouter and Exa balances, placement in options
-      "options": { "footer": ["openrouter"] }
-    },
     {
       "package": "opencode-cache-coach@latest",
       "options": { "compactionModel": "openrouter/z-ai/glm-5.3-flash" }

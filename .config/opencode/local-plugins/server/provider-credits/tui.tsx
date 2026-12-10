@@ -1,79 +1,64 @@
 /** @jsxImportSource @opentui/solid */
+// OpenCode loads this CLI entry point automatically because the server entry
+// point in index.ts is configured in opencode.json. Balances come from the
+// server over RPC so TUI tabs and Desktop share one poll loop.
 import { Plugin } from "@opencode/plugin/tui"
 import { createMemo, createSignal, For, Show } from "solid-js"
 import {
   creditsText,
   DEFAULT_FOOTER,
-  DEFAULT_INTERVAL_MINUTES,
-  DEFAULT_WARN_BELOW,
   expiryText,
   expiringSoon,
+  intervalMsFromOptions,
   isStale,
-  openURL,
+  PROVIDER_IDS,
   providerList,
+  providerMeta,
   tone,
-  type Credits,
-  type Provider,
+  warnBelowFromOptions,
+  type CreditsSnapshot,
   type Tone,
 } from "./src/credits"
-import { exa } from "./src/exa"
-import { openrouter } from "./src/openrouter"
+import { openURL } from "./src/open-url"
+import { ProviderCreditsRpc } from "./src/rpc"
 
-const PROVIDERS: readonly Provider[] = [openrouter, exa]
-const PROVIDER_IDS = PROVIDERS.map((provider) => provider.id)
-const provider = (id: string) => PROVIDERS.find((item) => item.id === id)
+const CLOCK_MS = 30_000
+const CONNECT_REFRESH_MS = 1_000
 
 export default Plugin.define({
   id: "pedropombeiro.provider-credits",
   setup(context) {
-    const numberOption = (name: string, fallback: number) => {
-      const value = (context.options as Record<string, unknown> | undefined)?.[name]
-      return typeof value === "number" && Number.isFinite(value) ? value : fallback
-    }
-    // Under one minute the poll outruns the lag of the balances.
-    const intervalMs = Math.max(60_000, numberOption("intervalMinutes", DEFAULT_INTERVAL_MINUTES) * 60_000)
-    const warnBelow = numberOption("warnBelow", DEFAULT_WARN_BELOW)
+    const rpc = context.client.rpc(ProviderCreditsRpc)
+    const location = () => context.location ?? context.data.location.default()
     const options = context.options as Record<string, unknown> | undefined
+    const warnBelow = warnBelowFromOptions(options)
+    const fallbackIntervalMs = intervalMsFromOptions(options)
     // A missing sidebar option means every provider; a missing footer option
     // means none. `*` stands for every provider in both.
     const sidebarIds = () => providerList(options?.sidebar, PROVIDER_IDS, PROVIDER_IDS)
     const footerIds = () => providerList(options?.footer, PROVIDER_IDS, DEFAULT_FOOTER)
 
-    const [credits, setCredits] = createSignal<Record<string, Credits>>({})
-    const [failures, setFailures] = createSignal<Record<string, boolean>>({})
-    const [stamps, setStamps] = createSignal<Record<string, number>>({})
+    const [snapshot, setSnapshot] = createSignal<CreditsSnapshot>({
+      intervalMs: fallbackIntervalMs,
+      providers: {},
+    })
     const [now, setNow] = createSignal<number>(Date.now())
-    const controller = new AbortController()
-    const inFlight = new Set<string>()
     let disposed = false
 
-    // A provider without a key stays quiet: it renders nothing and does no
-    // requests. A failed fetch keeps the last good value, because balances
-    // lag recent usage anyway, and marks it stale once no poll has refreshed
-    // it for three intervals. Only a first load that fails shows a
-    // placeholder.
-    const refresh = async (id: string) => {
-      const target = provider(id)
-      if (!target || disposed || inFlight.has(id)) return
-      const key = target.getKey()
-      if (!key) return
-      inFlight.add(id)
+    const apply = (next: CreditsSnapshot | undefined) => {
+      if (!next || disposed) return
+      setSnapshot(next)
+      setNow(Date.now())
+    }
+
+    const loadSnapshot = async () => {
       try {
-        const value = await target.fetch(key, controller.signal)
-        if (disposed) return
-        // Stamps hold the time of each provider's last successful poll, and
-        // the clock makes stale marks re-render even when a poll changes no
-        // balance.
-        setNow(Date.now())
-        if (value) {
-          setCredits((state) => ({ ...state, [id]: value }))
-          setStamps((state) => ({ ...state, [id]: Date.now() }))
-          setFailures((state) => ({ ...state, [id]: false }))
-        } else if (!credits()[id]) {
-          setFailures((state) => ({ ...state, [id]: true }))
-        }
-      } finally {
-        inFlight.delete(id)
+        const next = (await rpc.snapshot({}, { location: location() })) as CreditsSnapshot
+        apply(next)
+      } catch {
+        // Keep the last good snapshot while the server reconnects; the local
+        // clock will mark it stale if polling stays down past three intervals.
+        if (!disposed) setNow(Date.now())
       }
     }
 
@@ -84,14 +69,17 @@ export default Plugin.define({
     }
 
     const openBilling = (id: string) => {
-      const target = provider(id)
+      const target = providerMeta(id)
       if (!target) return
-      if (!openURL(target.billingURL)) context.ui.toast.show({ title: target.label, message: target.billingURL, variant: "info" })
+      if (!openURL(target.billingURL)) {
+        context.ui.toast.show({ title: target.label, message: target.billingURL, variant: "info" })
+      }
     }
 
     function BalanceLine(props: { id: string }) {
-      const target = () => provider(props.id)!
-      const value = () => credits()[props.id]
+      const target = () => providerMeta(props.id)!
+      const state = () => snapshot().providers[props.id]
+      const value = () => state()?.credits
       const color = () => {
         const item = value()
         if (!item) return context.theme.text.muted
@@ -99,13 +87,13 @@ export default Plugin.define({
       }
       const soon = () => {
         const item = value()
-        return item ? expiringSoon(item, Date.now()) : undefined
+        return item ? expiringSoon(item, now()) : undefined
       }
-      const stale = () => isStale(stamps()[props.id], now(), intervalMs)
+      const stale = () => isStale(state()?.lastGoodAt, now(), snapshot().intervalMs)
       return <box gap={0} flexShrink={0}>
         <Show
           when={value()}
-          fallback={<Show when={failures()[props.id]}><text fg={context.theme.text.muted}>{target().label} unavailable</text></Show>}
+          fallback={<Show when={state()?.failed}><text fg={context.theme.text.muted}>{target().label} unavailable</text></Show>}
         >
           {(item) => <text fg={color()} onMouseUp={() => openBilling(props.id)}>
             {target().label}{" "}<span style={{ fg: context.theme.text.base }}><b>{creditsText(item().balanceUSD)}</b></span> left
@@ -133,9 +121,10 @@ export default Plugin.define({
       const inUse = createMemo(() => context.ui.model.current()?.providerID)
       const items = createMemo(() => footerIds().flatMap((id) => {
         if (inUse() !== id) return []
-        const item = credits()[id]
+        const state = snapshot().providers[id]
+        const item = state?.credits
         if (!item) return []
-        const staleMark = isStale(stamps()[id], now(), intervalMs) ? " · stale" : ""
+        const staleMark = isStale(state.lastGoodAt, now(), snapshot().intervalMs) ? " · stale" : ""
         return [{ id, text: `${creditsText(item.balanceUSD)} left${staleMark}`, level: tone(item.balanceUSD, warnBelow) }]
       }))
       const desired = () => Bun.stringWidth(items().map((item) => item.text).join(" · "))
@@ -149,17 +138,30 @@ export default Plugin.define({
       </Show>
     }
 
-    context.ui.slot({ append: "sidebar.content", render: () => <Sidebar /> })
-    context.ui.slot({ append: "prompt.footer.status", render: () => <FooterRow /> })
+    let connectTimer: ReturnType<typeof setTimeout> | undefined
+    const stops = [
+      context.ui.slot({ append: "sidebar.content", render: () => <Sidebar /> }),
+      context.ui.slot({ append: "prompt.footer.status", render: () => <FooterRow /> }),
+      rpc.events.on("changed", (event) => apply(event.data as unknown as CreditsSnapshot)),
+      context.data.on("server.connected", () => {
+        clearTimeout(connectTimer)
+        connectTimer = setTimeout(() => {
+          connectTimer = undefined
+          void loadSnapshot()
+        }, CONNECT_REFRESH_MS)
+      }),
+    ]
 
-    for (const { id } of PROVIDERS) void refresh(id)
-    const timer = setInterval(() => {
-      for (const { id } of PROVIDERS) void refresh(id)
-    }, intervalMs)
+    void loadSnapshot()
+    // Events are live-only, so periodic snapshot reads recover from missed
+    // events and advance the local clock so stale marks update promptly.
+    const timer = setInterval(() => void loadSnapshot(), CLOCK_MS)
+
     return () => {
       disposed = true
-      controller.abort()
+      clearTimeout(connectTimer)
       clearInterval(timer)
+      for (const stop of stops) stop()
     }
   },
 })

@@ -65,8 +65,9 @@ Forked sessions exclude inherited messages dated before the fork's creation.
 ## Provider balances
 
 The OpenRouter and Exa prepaid balances moved to the
-[`provider-credits`](../provider-credits/README.md) plugin, which shows provider
-balances in the sidebar and, as an option, in the prompt footer.
+[`provider-credits`](../../server/provider-credits/README.md) plugin, which
+polls balances in the background service and shows them in the CLI sidebar,
+optional prompt footer, and OpenCode Desktop composer pill.
 
 ## Loading and options
 

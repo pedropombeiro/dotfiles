@@ -15,14 +15,14 @@ Use [YADM](https://yadm.io/) (Yet Another Dotfiles Manager).
 
 ## Rationale
 
-- **In-place tracking** — files live at their real paths; no symlink indirection
-- **Alternate files** — built-in `##os.*`, `##class.*`, `##distro.*` suffixes
+- **In-place tracking** - files live at their real paths; no symlink indirection
+- **Alternate files** - built-in `##os.*`, `##class.*`, `##distro.*` suffixes
   handle platform and context variants without scripting
-- **Thin wrapper around git** — familiar CLI, easy to script, full git
+- **Thin wrapper around git** - familiar CLI, easy to script, full git
   functionality (branches, stash, bisect)
-- **Bootstrap system** — `yadm bootstrap` runs numbered scripts for
+- **Bootstrap system** - `yadm bootstrap` runs numbered scripts for
   first-time machine setup
-- **Encryption support** — available if needed (currently unused; 1Password
+- **Encryption support** - available if needed (currently unused; 1Password
   handles secrets instead)
 
 ## Alternatives Considered

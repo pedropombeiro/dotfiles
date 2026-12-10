@@ -61,7 +61,7 @@ check staged files, so they cannot see files that the new config reformats.
 Two settings in `hk.pkl` are needed to make hk work cleanly in the yadm context
 (`GIT_WORK_TREE=$HOME`):
 
-- **`env { ["HK_STASH_UNTRACKED"] = "false" }`** — prevents hk from running
+- **`env { ["HK_STASH_UNTRACKED"] = "false" }`** - prevents hk from running
   `git status --untracked-files=all` which would scan the entire home directory (~45s).
   See [jdx/hk#860](https://github.com/jdx/hk/discussions/860).
 - **`stash = "none"`** on the pre-commit hook avoids a recursive hook invocation.
@@ -133,7 +133,7 @@ Bypass it with `YADM_HK_GUARD=0`. The `check-push` hook and the `dotfiles:lint` 
 
 ## Configured Steps
 
-Do not mirror the step list here — it drifts from `hk.pkl`. List the live plan with
+Do not mirror the step list here, because it drifts from `hk.pkl`. List the live plan with
 `yadm enter hk check --plan`, which also shows which steps matched files.
 
 `commitlint` is the one step not in that plan: it lives under the `commit-msg` hook, not
@@ -231,7 +231,7 @@ narrow path exclusions for those. Tools that independently walk the filesystem s
 narrow exclusions for imported symlinks.
 
 **When adding a symlink to a repo outside `$HOME`**, run `hk check --all`, then check
-`git status` _in the target repo_ — not just `yadm status` — to confirm no fixer wrote to it.
+`git status` _in the target repo_ (not just `yadm status`) to confirm no fixer wrote to it.
 
 ### Global hook PATH issue
 

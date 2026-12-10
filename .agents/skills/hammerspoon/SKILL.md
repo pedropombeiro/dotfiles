@@ -9,16 +9,16 @@ macOS automation tool. Installed on **all Darwin machines** via Brewfile cask. C
 
 ## Architecture
 
-- `init.lua` — Module loader. Loads `hs.ipc` (enables the `hs` CLI to talk to the running instance), then conditionally
+- `init.lua` - Module loader. Loads `hs.ipc` (enables the `hs` CLI to talk to the running instance), then conditionally
   loads modules that exist on disk (yadm alternates ensure class-gated modules are only present on matching machines).
-- `constants.lua` — Shared hardware and tool path constants used across modules (uhubctl, blueutil, USB hub/port
+- `constants.lua` - Shared hardware and tool path constants used across modules (uhubctl, blueutil, USB hub/port
   assignments, AirPods address, BusylightHTTP URL).
-- `spaces.lua##class.Work` — Applies the Rectangle Pro `External display` layout on every Space switch, unless an app in
+- `spaces.lua##class.Work` - Applies the Rectangle Pro `External display` layout on every Space switch, unless an app in
   `layoutBlockingApps` is running.
-- `sleepwake.lua##class.Work` — Caffeinate watcher for sleep/wake/unlock events. Manages Stream Deck USB power,
+- `sleepwake.lua##class.Work` - Caffeinate watcher for sleep/wake/unlock events. Manages Stream Deck USB power,
   BusylightHTTP, nginx, and Elgato Control Center. On unlock, focuses the visible iTerm2 window on the current Space
   after the Rectangle Pro layout settles. Exports `displaysleep()` for use by other modules.
-- `urlrouter.lua##class.Work` — URL-based browser router (replaces Choosy). Hammerspoon is registered as the default
+- `urlrouter.lua##class.Work` - URL-based browser router (replaces Choosy). Hammerspoon is registered as the default
   HTTP/HTTPS handler via `duti`. Routes `zoom.us/j/` and `zoom.us/my/` links to Zoom.app, `*.slack.com` links to
   Slack.app, everything else to Chrome. Slack archive URLs are converted to `slack://channel` deep links (see Slack deep
   linking below) so the desktop app navigates to the message/thread instead of just focusing. Routes name apps by
@@ -26,7 +26,7 @@ macOS automation tool. Installed on **all Darwin machines** via Brewfile cask. C
   On load it notifies about any routed app or Space browser that isn't installed, and when opening a URL fails it
   notifies and falls back to the browser for the current Space. `hs.application.pathForBundleID` returns `""`, not
   `nil`, for a missing app. Verify an ID with `mdfind "kMDItemCFBundleIdentifier == '<id>'"`.
-- `meetings.lua##class.Work` — Auto-switches audio to AirPods when Zoom launches (connects via `blueutil` if needed),
+- `meetings.lua##class.Work` - Auto-switches audio to AirPods when Zoom launches (connects via `blueutil` if needed),
   pauses Spotify, quits eqMac, powers on webcam USB. On Zoom exit: restores previous audio device, resumes Spotify,
   relaunches eqMac hidden, quits Camo Studio, blanks the Busylight via its HTTP API, powers off webcam USB port. Uses a
   single `hs.application.watcher` (stored in `M._watcher` and `return M` so it isn't GC'd) keyed on `webcam.apps`; seeds
@@ -43,20 +43,20 @@ macOS automation tool. Installed on **all Darwin machines** via Brewfile cask. C
   device open. When a check finds BusylightHTTP reachable but reporting a null `runningcommand` (its state after
   starting, before any command), it sends one off request so Home Assistant's presence sensor does not go unavailable.
   Exports `check()` and `fix(reason)`.
-- `webcam.lua##class.Work` — Powers the YoloCam S3 USB port on/off via uhubctl. Exports `webcam.on()` and
+- `webcam.lua##class.Work` - Powers the YoloCam S3 USB port on/off via uhubctl. Exports `webcam.on()` and
   `webcam.off()`. Powers off on Hammerspoon load (unless Zoom is running). Called by `meetings.lua` and `sleepwake.lua`.
-- `httpserver/` — Modular HTTP server on `localhost:18990`. Sub-modules each return a table of
+- `httpserver/` - Modular HTTP server on `localhost:18990`. Sub-modules each return a table of
   `{ actionName = handlerFn }` that get merged into a single dispatch table.
-  - `httpserver/init.lua` — Server skeleton. Parses query params via `hs.http.urlParts`, loads sub-modules, dispatches
+  - `httpserver/init.lua` - Server skeleton. Parses query params via `hs.http.urlParts`, loads sub-modules, dispatches
     on `?action=`.
-  - `httpserver/triggers.lua##class.Work` — `lock` and `sleep` actions for Home Assistant (Work only, depends on
+  - `httpserver/triggers.lua##class.Work` - `lock` and `sleep` actions for Home Assistant (Work only, depends on
     `sleepwake`).
-  - `httpserver/notify.lua` — `notify` action for native macOS notifications via `hs.notify`. Maps event types to
+  - `httpserver/notify.lua` - `notify` action for native macOS notifications via `hs.notify`. Maps event types to
     sounds/subtitles. Click callback focuses iTerm2 and selects the originating tmux pane.
-  - `httpserver/opencode.lua` — `opencode-goto` action for selecting the next OpenCode window waiting for input.
-- `opencode.lua` — Shared OpenCode navigation and iTerm2 tab-focus helper for the hotkey, HTTP action, and notification
+  - `httpserver/opencode.lua` - `opencode-goto` action for selecting the next OpenCode window waiting for input.
+- `opencode.lua` - Shared OpenCode navigation and iTerm2 tab-focus helper for the hotkey, HTTP action, and notification
   callback.
-- `hotkeys/sesh.lua` — `fn+Tab` and `Caps Lock+L` (also `Hyper+L`) in iTerm2 switch the frontmost tab's tmux client to
+- `hotkeys/sesh.lua` - `fn+Tab` and `Caps Lock+L` (also `Hyper+L`) in iTerm2 switch the frontmost tab's tmux client to
   its last session, mirroring `prefix + L`. See "fn as a modifier" and "Do not synthesize keystrokes from a hotkey"
   below.
 
@@ -124,7 +124,7 @@ claiming a hyper key, check `defaults read cc.ffitch.shottr` and
 ## fn as a modifier
 
 Terminals cannot see `fn`/Globe: macOS consumes it, so it never arrives as an escape sequence.
-A terminal-app keybinding (`tmux.conf`, iTerm2 keymap) therefore cannot use it — the shortcut has
+A terminal-app keybinding (`tmux.conf`, iTerm2 keymap) therefore cannot use it; the shortcut has
 to be synthesized from Hammerspoon.
 
 `hs.hotkey.bind` does not accept `"fn"` in its modifier table. Use `hs.eventtap.new` on
@@ -167,8 +167,8 @@ tell application "iTerm2" to return tty of current session of current tab of cur
 targets the most recently active client rather than the tab in front of you.
 
 If you ever do need synthesis, note that `hs.eventtap.keyStroke` with a modifier table
-force-releases held modifiers — verified: a synthesized `ctrl+b` under a held hyper arrives as
-`flags=[ctrl]`, not `[ctrl,alt,cmd,shift]`.
+force-releases held modifiers (verified: a synthesized `ctrl+b` under a held hyper arrives as
+`flags=[ctrl]`, not `[ctrl,alt,cmd,shift]`).
 
 ## Network topology (Home Assistant → laptop)
 
@@ -236,36 +236,36 @@ recording. This guard also covers the unlock-triggered layout in `sleepwake.lua`
 ## Slack deep linking (urlrouter)
 
 Opening a Slack web archive URL (`https://<ws>.slack.com/archives/<CHANNEL>/p<TS>`) in the Slack desktop app via
-`openURLWithBundle` only **focuses** the app — it does not navigate to the message. Chrome works because Slack's web
+`openURLWithBundle` only **focuses** the app; it does not navigate to the message. Chrome works because Slack's web
 redirect page builds a proper `slack://` deep link server-side (it knows the team ID). `urlrouter.lua##slackDeepLink`
 reproduces this:
 
 - Parses subdomain, channel ID, and packed timestamp from the archive URL.
 - Converts the packed `p<TS>` to a message ts by inserting a `.` before the last 6 digits (`p1773236141113359` →
   `1773236141.113359`).
-- Maps the workspace subdomain to a team ID via the `slackTeams` table and appends `&team=<TEAM_ID>` — **required**;
-  without `team`, Slack only focuses and does not navigate (verified). GitLab workspace (`gitlab`) team ID is
+- Maps the workspace subdomain to a team ID via the `slackTeams` table and appends `&team=<TEAM_ID>` (**required**;
+  without `team`, Slack only focuses and does not navigate, verified). GitLab workspace (`gitlab`) team ID is
   `E03N1RJJX7C` (Enterprise Grid).
 - Preserves `thread_ts` from the query string for threaded replies.
 - Produces `slack://channel?id=<CHANNEL>&message=<TS>&team=<TEAM>[&thread_ts=<TS>]`.
 
 Find a workspace's team ID in `~/Library/Application Support/Slack/storage/root-state.json` (`workspaces[*].team_id` →
-`domain`). Add new workspaces to the `slackTeams` map. Non-archive Slack URLs (sign-in, SSO — see `exclude`) fall
+`domain`). Add new workspaces to the `slackTeams` map. Non-archive Slack URLs (sign-in, SSO; see `exclude`) fall
 through to the raw URL.
 
 ## Related files
 
-- `~/.config/yadm/bootstrap.d/901-configure-hammerspoon-firewall.sh##os.Darwin,class.Work` — Adds Hammerspoon to macOS
+- `~/.config/yadm/bootstrap.d/901-configure-hammerspoon-firewall.sh##os.Darwin,class.Work` - Adds Hammerspoon to macOS
   firewall allowlist (Work only; Personal machines only use localhost)
-- `~/.config/yadm/bootstrap.d/941-open-hammerspoon-at-login.sh##os.Darwin` — Launches Hammerspoon at login (all Darwin
+- `~/.config/yadm/bootstrap.d/941-open-hammerspoon-at-login.sh##os.Darwin` - Launches Hammerspoon at login (all Darwin
   machines)
-- `~/.config/yadm/bootstrap.d/940-open-apps-at-login.sh##os.Darwin,class.Work` — Other Work-only login items
-- `~/.config/opencode/notifier/notify.sh` — OpenCode notifier script that calls Hammerspoon's notify endpoint
-- `~/.config/yadm/config_templates/nginx/servers/localhost.conf` — nginx reverse proxy config
-- `~/.config/yadm/scripts/defaults.sh##os.Darwin` — Registers Hammerspoon as default HTTP/HTTPS handler via `duti` (for
+- `~/.config/yadm/bootstrap.d/940-open-apps-at-login.sh##os.Darwin,class.Work` - Other Work-only login items
+- `~/.config/opencode/notifier/notify.sh` - OpenCode notifier script that calls Hammerspoon's notify endpoint
+- `~/.config/yadm/config_templates/nginx/servers/localhost.conf` - nginx reverse proxy config
+- `~/.config/yadm/scripts/defaults.sh##os.Darwin` - Registers Hammerspoon as default HTTP/HTTPS handler via `duti` (for
   `urlrouter`)
-- `~/.config/mise/conf.d/tools.work.toml` — `system:fix` task (manual fallback with sudo powers)
-- `~/.config/yadm/scripts/run-checks.zsh##class.Work` — Health checks for Hammerspoon, nginx, Busylight, Stream Deck
+- `~/.config/mise/conf.d/tools.work.toml` - `system:fix` task (manual fallback with sudo powers)
+- `~/.config/yadm/scripts/run-checks.zsh##class.Work` - Health checks for Hammerspoon, nginx, Busylight, Stream Deck
 
 ## Debugging / Logs
 
@@ -280,7 +280,7 @@ There are no on-disk log files by default.
 
 ## API documentation
 
-Use Context7 (`/hammerspoon/hammerspoon.github.io`) for Hammerspoon API reference and guides — do not guess API
+Use Context7 (`/hammerspoon/hammerspoon.github.io`) for Hammerspoon API reference and guides; do not guess API
 signatures. It maps to the Hammerspoon docs site and has broader coverage than the repo entry. Fallback:
 <https://www.hammerspoon.org/docs/>
 
@@ -300,12 +300,12 @@ signatures. It maps to the Hammerspoon docs site and has broader coverage than t
   dependents, with one notification. Scripts that only read the repo should call
   `git --git-dir="$XDG_DATA_HOME/yadm/repo.git" --work-tree="$HOME"` instead of `yadm`.
 
-- `hs.task`, `hs.timer`, and `hs.*.watcher` objects are garbage-collected if **nothing reachable references them** — the
-  underlying process/timer/watcher is then killed/disabled. In a side-effect-only module (no `return`), a top-level
+- `hs.task`, `hs.timer`, and `hs.*.watcher` objects are garbage-collected if **nothing reachable references them**, so
+  the underlying process/timer/watcher is killed/disabled. In a side-effect-only module (no `return`), a top-level
   `local watcher = hs.application.watcher.new(...)` referenced by nothing is collected once the chunk finishes. Store
   such objects in a returned module table (e.g. `M._watcher`) and `return M`, mirroring `webcam.lua`.
   - Nuance (verified): a **running** `hs.timer` whose own callback closes over the timer variable (e.g. to call
-    `timer:stop()`) **survives** GC even when assigned only to a function-local that has gone out of scope —
+    `timer:stop()`) **survives** GC even when assigned only to a function-local that has gone out of scope, because
     Hammerspoon's C side strongly references active timers, and the self-referential closure keeps the Lua object alive.
     So `audio.lua`'s `setDockedAudioOutput` local-timer pattern is fine and does not need module-level retention.
   - Debugging note: timer/watcher callbacks created ad-hoc via `hs -c` must log with `hs.logger`/`log.i` to appear in
@@ -314,7 +314,7 @@ signatures. It maps to the Hammerspoon docs site and has broader coverage than t
 - `webcam.apps` keys must be the app's **current localized name** as reported by
   `hs.application.watcher`/`hs.application.get`/`hs.application.runningApplications` (`a:name()`), not a bundle ID or an
   old name. A key that doesn't match makes the `meetings.lua` watcher silently drop the app's events. The Zoom meeting
-  app reports `Zoom` (bundle ID `us.zoom.xos`). Match on the exact name `Zoom`, not a substring — `ESDZoom` (Stream
+  app reports `Zoom` (bundle ID `us.zoom.xos`). Match on the exact name `Zoom`, not a substring: `ESDZoom` (Stream
   Deck plugin, `com.elgato.zoom.sdPlugin`) and `Zoom Workspace Aomhost` (`us.zoom.aomhost`) also contain "zoom" and
   would cause false triggers. `hs.application.get(name)` matches partial names, so it returns `ESDZoom` for `Zoom`;
   use `webcam.runningApps()`, which compares `runningApplications()` names exactly. Verify a key with:
@@ -328,7 +328,7 @@ signatures. It maps to the Hammerspoon docs site and has broader coverage than t
   stop firing. Keep seeding `activeMeetings` from running apps **only** on module load (so
   a reload mid-meeting doesn't fire a spurious start). Verify by tailing `hs.console.getConsole()` for
   `meetings: Paused Spotify` after a full Zoom quit + relaunch.
-- `hs.timer.doUntil` checks the predicate **before** running the action — if the predicate is true immediately, the
+- `hs.timer.doUntil` checks the predicate **before** running the action; if the predicate is true immediately, the
   action never fires. Prefer `hs.timer.doEvery` with manual stop.
 - Hammerspoon needs explicit Bluetooth permission in System Settings > Privacy & Security > Bluetooth to use `blueutil`
   via `hs.task`.

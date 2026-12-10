@@ -14,7 +14,7 @@ machine's configured keys and avoids interactive HTTPS credential prompts.
 - macOS: `<clone-root>` is `~/Developer`.
 - QTS NAS: `<clone-root>` is `~/opt`; see "QTS NAS" below.
 
-The path is derived identically from the remote URL on both platforms — check this
+The path is derived identically from the remote URL on both platforms. Check this
 document before cloning anywhere.
 
 On the QTS NAS, the mise-managed `ghq` tool derives this layout from the remote
@@ -31,8 +31,8 @@ do not resolve includes and return the shared `~/Developer` default.
 
 ## Forge conventions
 
-- **github.com** — Personal and open-source projects.
-- **gitlab.com** — Mix of personal projects and GitLab work repositories (work repos use org-level owners, not `pedropombeiro`).
+- **github.com** - Personal and open-source projects.
+- **gitlab.com** - Mix of personal projects and GitLab work repositories (work repos use org-level owners, not `pedropombeiro`).
 
 ## Finding a repo
 

@@ -16,11 +16,11 @@ replacing asdf and direnv.
 
 ## Rationale
 
-- **Single tool** — replaces asdf (versions) + direnv (env vars) + make (tasks)
-- **Speed** — written in Rust; noticeably faster activation than asdf
-- **Backward-compatible** — reads `.tool-versions` files from asdf
-- **Task runner** — `mise run` replaces ad-hoc shell scripts and Makefiles
-- **Configuration merging** — `~/.config/mise/conf.d/*.toml` files are merged,
+- **Single tool** - replaces asdf (versions) + direnv (env vars) + make (tasks)
+- **Speed** - written in Rust; noticeably faster activation than asdf
+- **Backward-compatible** - reads `.tool-versions` files from asdf
+- **Task runner** - `mise run` replaces ad-hoc shell scripts and Makefiles
+- **Configuration merging** - `~/.config/mise/conf.d/*.toml` files are merged,
   keeping concerns separated
 
 ## Alternatives Considered

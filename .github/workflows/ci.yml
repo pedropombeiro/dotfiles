@@ -74,7 +74,9 @@ jobs:
 
       # Install zsh for syntax checking
       - name: Install zsh
-        run: sudo apt-get update && sudo apt-get install -y zsh
+        uses: ./.github/actions/apt-install
+        with:
+          packages: zsh
 
       # Run hk check on all files
       # Skip steps that require tools not available in CI (ruby, renovate).
@@ -203,9 +205,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Install zsh, Lua, Node.js, and yadm
+      - name: Install zsh, Lua, and Node.js
+        uses: ./.github/actions/apt-install
+        with:
+          packages: zsh lua5.4 nodejs npm
+
+      - name: Install yadm
         run: |
-          sudo apt-get update && sudo apt-get install -y zsh lua5.4 nodejs npm
           command -v luac >/dev/null || sudo ln -s "$(command -v luac5.4)" /usr/local/bin/luac
           sudo curl -fsSL --retry 3 --retry-delay 5 -o /usr/local/bin/yadm \
             "https://raw.githubusercontent.com/yadm-dev/yadm/${YADM_VERSION}/yadm"
@@ -255,9 +261,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Install test dependencies
+      - name: Install APT test dependencies
+        uses: ./.github/actions/apt-install
+        with:
+          packages: zsh jq rsync python3 ruby nodejs npm tmux
+
+      - name: Install Node.js and yadm test dependencies
         run: |
-          sudo apt-get update && sudo apt-get install -y zsh jq rsync python3 ruby nodejs npm tmux
           npm ci --prefix .config/yadm/scripts --ignore-scripts
           sudo curl -fsSL --retry 3 --retry-delay 5 -o /usr/local/bin/yadm \
             "https://raw.githubusercontent.com/yadm-dev/yadm/${YADM_VERSION}/yadm"

@@ -911,6 +911,11 @@
     { "action": "shell", "resource": "*/.config/opencode/skills/*/scripts/*", "effect": "allow" },
     { "action": "shell", "resource": "~/.config/yadm/scripts/validators/check-yadm-patch.sh *", "effect": "allow" },
     { "action": "shell", "resource": "/Users/pedropombeiro/.config/yadm/scripts/validators/check-yadm-patch.sh *", "effect": "allow" },
+{% if yadm.class == "NAS" %}
+    { "action": "shell", "resource": "/share/CACHEDEV1_DATA/homes/admin/.config/yadm/scripts/validators/check-yadm-patch.sh *", "effect": "allow" },
+    { "action": "shell", "resource": "/share/homes/admin/.config/yadm/scripts/validators/check-yadm-patch.sh *", "effect": "allow" },
+    { "action": "shell", "resource": "/home/admin/.config/yadm/scripts/validators/check-yadm-patch.sh *", "effect": "allow" },
+{% endif %}
     { "action": "shell", "resource": "stat *", "effect": "allow" },
     { "action": "shell", "resource": "strings *", "effect": "allow" },
     { "action": "shell", "resource": "tail *", "effect": "allow" },
@@ -965,6 +970,11 @@
     { "action": "shell", "resource": "python3 */.agents/skills/asd-ste100/scripts/ste-lint.py *", "effect": "allow" },
     { "action": "execute", "resource": "*", "effect": "allow" },
     { "action": "external_directory", "resource": "~/.agents/docs/*", "effect": "allow" },
+{% if yadm.class == "NAS" %}
+    { "action": "external_directory", "resource": "/share/CACHEDEV1_DATA/homes/admin/.agents/docs/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "/share/homes/admin/.agents/docs/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "/home/admin/.agents/docs/*", "effect": "allow" },
+{% endif %}
     { "action": "external_directory", "resource": "/tmp", "effect": "allow" },
     { "action": "external_directory", "resource": "/tmp/*", "effect": "allow" },
     { "action": "external_directory", "resource": "/private/tmp/**/*", "effect": "allow" },
@@ -1131,6 +1141,11 @@
 
     // Prompt overrides. Keep explicit GET exceptions after their API prompt rules.
     { "action": "read", "resource": "~/.config/opencode/*", "effect": "ask" },
+{% if yadm.class == "NAS" %}
+    { "action": "read", "resource": "/share/CACHEDEV1_DATA/homes/admin/.config/opencode/*", "effect": "ask" },
+    { "action": "read", "resource": "/share/homes/admin/.config/opencode/*", "effect": "ask" },
+    { "action": "read", "resource": "/home/admin/.config/opencode/*", "effect": "ask" },
+{% endif %}
     { "action": "shell", "resource": "curl *-d*", "effect": "ask" },
     { "action": "shell", "resource": "curl *--data*", "effect": "ask" },
     { "action": "shell", "resource": "curl *-F *", "effect": "ask" },
@@ -1216,6 +1231,64 @@
     { "action": "edit", "resource": "~/.gnupg/*", "effect": "deny" },
     { "action": "edit", "resource": "~/.netrc", "effect": "deny" },
     { "action": "edit", "resource": "~/.ssh/*", "effect": "deny" },
+{% if yadm.class == "NAS" %}
+    // Canonical and HOME spellings of the ~ rules above. OpenCode expands ~ at
+    // load to the runtime HOME of the server process, but read and edit
+    // resources arrive canonicalized, so the ~ rules never matched them on
+    // this host. /share/homes/admin is a symlink of
+    // /share/CACHEDEV1_DATA/homes/admin, and /home/admin is the HOME spelling
+    // that permission messages named. Shell resources stay raw command text,
+    // so the read and edit denies cannot cover shell commands; the
+    // env-protection plugin covers those.
+    { "action": "read", "resource": "/share/CACHEDEV1_DATA/homes/admin/.aws/*", "effect": "deny" },
+    { "action": "read", "resource": "/share/CACHEDEV1_DATA/homes/admin/.config/opencode/secrets/*", "effect": "deny" },
+    { "action": "read", "resource": "/share/CACHEDEV1_DATA/homes/admin/.garminconnect/*", "effect": "deny" },
+    { "action": "read", "resource": "/share/CACHEDEV1_DATA/homes/admin/.garminconnect_base64", "effect": "deny" },
+    { "action": "read", "resource": "/share/CACHEDEV1_DATA/homes/admin/.gnupg/*", "effect": "deny" },
+    { "action": "read", "resource": "/share/CACHEDEV1_DATA/homes/admin/.netrc", "effect": "deny" },
+    { "action": "read", "resource": "/share/CACHEDEV1_DATA/homes/admin/.ssh/*", "effect": "deny" },
+    { "action": "read", "resource": "/share/homes/admin/.aws/*", "effect": "deny" },
+    { "action": "read", "resource": "/share/homes/admin/.config/opencode/secrets/*", "effect": "deny" },
+    { "action": "read", "resource": "/share/homes/admin/.garminconnect/*", "effect": "deny" },
+    { "action": "read", "resource": "/share/homes/admin/.garminconnect_base64", "effect": "deny" },
+    { "action": "read", "resource": "/share/homes/admin/.gnupg/*", "effect": "deny" },
+    { "action": "read", "resource": "/share/homes/admin/.netrc", "effect": "deny" },
+    { "action": "read", "resource": "/share/homes/admin/.ssh/*", "effect": "deny" },
+    { "action": "read", "resource": "/home/admin/.aws/*", "effect": "deny" },
+    { "action": "read", "resource": "/home/admin/.config/opencode/secrets/*", "effect": "deny" },
+    { "action": "read", "resource": "/home/admin/.garminconnect/*", "effect": "deny" },
+    { "action": "read", "resource": "/home/admin/.garminconnect_base64", "effect": "deny" },
+    { "action": "read", "resource": "/home/admin/.gnupg/*", "effect": "deny" },
+    { "action": "read", "resource": "/home/admin/.netrc", "effect": "deny" },
+    { "action": "read", "resource": "/home/admin/.ssh/*", "effect": "deny" },
+    { "action": "edit", "resource": "/share/CACHEDEV1_DATA/homes/admin/.aws/*", "effect": "deny" },
+    { "action": "edit", "resource": "/share/CACHEDEV1_DATA/homes/admin/.config/opencode/*", "effect": "deny" },
+    { "action": "edit", "resource": "/share/CACHEDEV1_DATA/homes/admin/.config/opencode/secrets/*", "effect": "deny" },
+    { "action": "edit", "resource": "/share/CACHEDEV1_DATA/homes/admin/.config/yadm/scripts/validators/*", "effect": "deny" },
+    { "action": "edit", "resource": "/share/CACHEDEV1_DATA/homes/admin/.garminconnect/*", "effect": "deny" },
+    { "action": "edit", "resource": "/share/CACHEDEV1_DATA/homes/admin/.garminconnect_base64", "effect": "deny" },
+    { "action": "edit", "resource": "/share/CACHEDEV1_DATA/homes/admin/.gnupg/*", "effect": "deny" },
+    { "action": "edit", "resource": "/share/CACHEDEV1_DATA/homes/admin/.netrc", "effect": "deny" },
+    { "action": "edit", "resource": "/share/CACHEDEV1_DATA/homes/admin/.ssh/*", "effect": "deny" },
+    { "action": "edit", "resource": "/share/homes/admin/.aws/*", "effect": "deny" },
+    { "action": "edit", "resource": "/share/homes/admin/.config/opencode/*", "effect": "deny" },
+    { "action": "edit", "resource": "/share/homes/admin/.config/opencode/secrets/*", "effect": "deny" },
+    { "action": "edit", "resource": "/share/homes/admin/.config/yadm/scripts/validators/*", "effect": "deny" },
+    { "action": "edit", "resource": "/share/homes/admin/.garminconnect/*", "effect": "deny" },
+    { "action": "edit", "resource": "/share/homes/admin/.garminconnect_base64", "effect": "deny" },
+    { "action": "edit", "resource": "/share/homes/admin/.gnupg/*", "effect": "deny" },
+    { "action": "edit", "resource": "/share/homes/admin/.netrc", "effect": "deny" },
+    { "action": "edit", "resource": "/share/homes/admin/.ssh/*", "effect": "deny" },
+    { "action": "edit", "resource": "/home/admin/.aws/*", "effect": "deny" },
+    { "action": "edit", "resource": "/home/admin/.config/opencode/*", "effect": "deny" },
+    { "action": "edit", "resource": "/home/admin/.config/opencode/secrets/*", "effect": "deny" },
+    { "action": "edit", "resource": "/home/admin/.config/yadm/scripts/validators/*", "effect": "deny" },
+    { "action": "edit", "resource": "/home/admin/.garminconnect/*", "effect": "deny" },
+    { "action": "edit", "resource": "/home/admin/.garminconnect_base64", "effect": "deny" },
+    { "action": "edit", "resource": "/home/admin/.gnupg/*", "effect": "deny" },
+    { "action": "edit", "resource": "/home/admin/.netrc", "effect": "deny" },
+    { "action": "edit", "resource": "/home/admin/.ssh/*", "effect": "deny" },
+{% endif %}
     { "action": "shell", "resource": "man *", "effect": "deny" }, // Context7 should be used instead
     { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
     { "action": "shell", "resource": "yadm apply*", "effect": "deny" },

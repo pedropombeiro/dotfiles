@@ -179,6 +179,11 @@
   default = simple
   autoSetupRemote = true
 
+[hook "check-deleted-upstream"]
+
+  event = pre-push
+  command = sh -c '[ ! -x "$HOME/.local/bin/git-check-deleted-upstream" ] || exec "$HOME/.local/bin/git-check-deleted-upstream" "$@"' _
+
 [pull]
 
   rebase = true

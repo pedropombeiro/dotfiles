@@ -1,0 +1,77 @@
+#!/usr/bin/env sh
+# pre-push check: refuse to recreate a remote branch that a local branch
+# already tracked (for example after GitHub or GitLab auto-deletes a PR/MR
+# head branch on merge). Reads Git's pre-push ref lines from stdin:
+#   <local ref> <local sha> <remote ref> <remote sha>
+# Bypass with ALLOW_DELETED_UPSTREAM_PUSH=1.
+
+[ "${ALLOW_DELETED_UPSTREAM_PUSH:-0}" = "1" ] && exit 0
+
+remote="${1:-}"
+remote_url="${2:-}"
+
+is_zero_oid() {
+  case "$1" in
+  '' | *[!0]*) return 1 ;;
+  *) return 0 ;;
+  esac
+}
+
+remote_matches() {
+  tracked="$1"
+  [ -n "$tracked" ] || return 1
+  if [ "$tracked" = "$remote" ]; then
+    return 0
+  fi
+  if [ -n "$remote_url" ]; then
+    tracked_url=$(git remote get-url --push "$tracked" 2>/dev/null) || return 1
+    [ "$tracked_url" = "$remote_url" ] && return 0
+  fi
+  return 1
+}
+
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "$remote_sha" ] || continue
+  # Deletions and updates to existing remote refs are allowed.
+  is_zero_oid "$local_sha" && continue
+  is_zero_oid "$remote_sha" || continue
+
+  case "$local_ref" in
+  refs/heads/*) local_branch="${local_ref#refs/heads/}" ;;
+  *) continue ;;
+  esac
+  case "$remote_ref" in
+  refs/heads/*) remote_branch="${remote_ref#refs/heads/}" ;;
+  *) continue ;;
+  esac
+
+  blocked=0
+  tracked_remote=$(git config --get "branch.${local_branch}.remote" 2>/dev/null || true)
+  tracked_merge=$(git config --get "branch.${local_branch}.merge" 2>/dev/null || true)
+  if [ "$tracked_merge" = "$remote_ref" ] && remote_matches "$tracked_remote"; then
+    # Cloning an empty repository pre-populates branch.<default>.{remote,merge}
+    # before any remote-tracking ref exists. Only block once the remote has
+    # been fetched or pushed to at least once.
+    if [ -n "$(git for-each-ref --count=1 "refs/remotes/${tracked_remote}/" 2>/dev/null)" ]; then
+      blocked=1
+    fi
+  elif [ -n "$remote" ] && git show-ref --verify --quiet "refs/remotes/${remote}/${remote_branch}" 2>/dev/null; then
+    blocked=1
+  fi
+
+  if [ "$blocked" -eq 1 ]; then
+    status=1
+    printf "error: remote branch '%s' on '%s' no longer exists, even though local branch '%s' previously tracked it.\n" \
+      "$remote_branch" "${remote:-$remote_url}" "$local_branch" >&2
+  fi
+done
+
+if [ "$status" -ne 0 ]; then
+  cat >&2 <<'EOF'
+The remote branch was likely deleted when its PR or MR merged. Pushing would silently recreate it outside the merged PR or MR.
+Check PR/MR state first (for example `gh pr view --json state,mergedAt,url` or `glab mr view`), then cherry-pick onto the updated base branch or open a new PR/MR.
+Bypass with ALLOW_DELETED_UPSTREAM_PUSH=1 to recreate the remote branch on purpose.
+EOF
+fi
+exit "$status"

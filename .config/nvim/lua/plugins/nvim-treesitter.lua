@@ -4,7 +4,6 @@
 -- A list of parser names, or "all"
 local ensure_installed = {
   "bash",
-  "diff",
   "dockerfile",
   "embedded_template",
   "git_config",
@@ -101,9 +100,9 @@ return {
     keys = function()
       local moves = {
         goto_next_start = { ["]m"] = "@function.outer", ["]c"] = "@class.outer", ["]a"] = "@parameter.inner" },
-        goto_next_end = { ["]M"] = "@function.outer", ["]C"] = "@class.outer", ["]A"] = "@parameter.inner" },
+        goto_next_end = { ["]M"] = "@function.outer", ["]A"] = "@parameter.inner" },
         goto_previous_start = { ["[m"] = "@function.outer", ["[c"] = "@class.outer", ["[a"] = "@parameter.inner" },
-        goto_previous_end = { ["[M"] = "@function.outer", ["[C"] = "@class.outer", ["[A"] = "@parameter.inner" },
+        goto_previous_end = { ["[M"] = "@function.outer", ["[A"] = "@parameter.inner" },
       }
       ---@type LazyKeysSpec[]
       local ret = {
@@ -238,8 +237,8 @@ return {
     ---@module "lazy"
     ---@type LazyKeysSpec[]
     keys = {
-      { "<TAB>", desc = "Increment Selection" },
-      { "<S-TAB>", desc = "Decrement Selection", mode = "x" },
+      { "<TAB>", function() vim.treesitter.select("parent") end, mode = { "n", "x" }, desc = "Increment Selection" },
+      { "<S-TAB>", function() vim.treesitter.select("child") end, mode = "x", desc = "Decrement Selection" },
     },
     opts = {
       ensure_installed = ensure_installed,
@@ -286,15 +285,14 @@ return {
           if vim.tbl_get(opts, "indent", "enable") ~= false and M.have(ev.match, "indents") then
             -- These filetypes have better indenting from their runtime ftplugin.
             if not vim.tbl_contains({ "eruby", "html", "python", "css", "rust" }, ev.match) then
-              local indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-              vim.api.nvim_set_option_value("indentexpr", indentexpr, { scope = "local" })
+              vim.bo[ev.buf].indentexpr = TS.indentexpr
             end
           end
 
           -- folds
           if vim.tbl_get(opts, "folds", "enable") ~= false and M.have(ev.match, "folds") then
-            vim.api.nvim_set_option_value("foldmethod", "expr", { scope = "local" })
-            vim.api.nvim_set_option_value("foldexpr", "v:lua.vim.treesitter.foldexpr()", { scope = "local" })
+            vim.wo.foldmethod = "expr"
+            vim.wo.foldexpr = vim.treesitter.foldexpr
           end
         end,
       })

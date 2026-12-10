@@ -173,10 +173,6 @@ return {
     },
   },
   {
-    "tpope/vim-repeat", -- repeat.vim: enable repeating supported plugin maps with '.'
-    keys = ".",
-  },
-  {
     "nvim-mini/mini.surround",
     version = false,
     event = { "BufReadPre", "BufNewFile" },

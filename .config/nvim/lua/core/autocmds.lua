@@ -23,3 +23,40 @@ vim.api.nvim_create_autocmd("FileType", {
   pattern = { "man" },
   callback = function(event) vim.bo[event.buf].buflisted = false end,
 })
+
+-- Set buffer-local CWD to the nearest project root (:bcd)
+vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile" }, {
+  group = augroup("buffer_root_bcd"),
+  callback = function(ev)
+    if vim.g.SessionLoad == 1 or vim.bo[ev.buf].buftype ~= "" then return end
+    local name = vim.api.nvim_buf_get_name(ev.buf)
+    if name == "" or name:match("^%w+://") then return end
+    local root = vim.fs.root(ev.buf, { ".git", ".hg", ".svn", "Makefile" })
+    if not root then return end
+    vim.api.nvim_buf_call(ev.buf, function() vim.cmd.bcd(vim.fn.fnameescape(root)) end)
+  end,
+})
+
+-- Repeat any edit (including multi-step mappings and plugin actions) via CmdAtom
+-- See :help edit-repeat
+local last_edit ---@type vim.event.cmdatom.data?
+vim.api.nvim_create_autocmd("CmdAtom", {
+  group = augroup("cmdatom_edit_repeat"),
+  callback = function(ev)
+    local is_redo_or_undo = ev.data.changed and (ev.data.undoseq or 0) <= (vim.b[ev.buf].maxseq or 0)
+    vim.b[ev.buf].maxseq = math.max(vim.b[ev.buf].maxseq or 0, ev.data.undoseq or 0)
+    if ev.data.changed and not is_redo_or_undo and ev.data.lhs ~= "." then last_edit = ev.data end
+  end,
+})
+vim.keymap.set("n", ".", function()
+  -- Multicursors: degrade to builtin "." so edits cascade across all cursors.
+  local mc = vim.api.nvim_create_namespace("nvim.multicursor")
+  if #vim.api.nvim_buf_get_extmarks(0, mc, 0, -1, { limit = 1 }) > 0 then
+    vim.api.nvim_feedkeys(".", "n", false)
+    return
+  end
+  -- CmdAtom is deferred; schedule the replay in case "." follows an edit.
+  vim.schedule(function()
+    if last_edit then vim.api.nvim_feedkeys(last_edit.keys or last_edit.lhs, last_edit.keys and "n" or "m", false) end
+  end)
+end, { desc = "Repeat last edit (CmdAtom)" })

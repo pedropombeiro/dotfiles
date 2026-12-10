@@ -14,11 +14,6 @@ return {
       "<cmd>Yazi<cr>",
       desc = "Open yazi at the current file",
     },
-    {
-      "gx", -- Restore URL handling from disabled netrw plugin
-      function() vim.ui.open(vim.fn.expand("<cfile>")) end,
-      desc = "Open URL",
-    },
   },
   ---@module "yazi"
   ---@type YaziConfig | {}
@@ -34,10 +29,12 @@ return {
       end,
     },
   },
-  -- 👇 if you use `open_for_directories=true`, this is recommended
+  -- Disable built-in dir.lua so Yazi handles opening directories (:help dir-disable)
   init = function()
-    -- More details: https://github.com/mikavilpas/yazi.nvim/issues/802
-    -- vim.g.loaded_netrw = 1
-    vim.g.loaded_netrwPlugin = 1
+    vim.api.nvim_create_autocmd("VimEnter", {
+      group = vim.api.nvim_create_augroup("yazi_disable_nvim_dir", { clear = true }),
+      once = true,
+      callback = function() pcall(vim.api.nvim_del_augroup_by_name, "nvim.dir") end,
+    })
   end,
 }

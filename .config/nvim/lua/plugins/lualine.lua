@@ -7,7 +7,6 @@ return {
     event = { "BufNewFile", "BufReadPost" },
     dependencies = {
       "kyazdani42/nvim-web-devicons",
-      "nvim-lua/plenary.nvim", -- Used by update_gstatus()
     },
     opts = function()
       ---@type pmsp.neovim.Config
@@ -18,9 +17,7 @@ return {
 
       opt.showmode = false -- The mode is shown in Lualine anyway
       opt.showcmd = false -- The selected line count is already shown in Lualine
-      if vim.fn.has("nvim-0.9") == 1 then
-        opt.shortmess:append({ S = true }) -- do not show search count message when searching
-      end
+      opt.shortmess:append({ S = true }) -- do not show search count message when searching
 
       local WIDTH_COMPACT = 60
       local WIDTH_MEDIUM = 80
@@ -63,26 +60,22 @@ return {
 
       local gstatus = { ahead = 0, behind = 0 }
       local function update_gstatus()
-        local ok, Job = pcall(require, "plenary.job")
-        if not ok then return end
-        Job:new({
-          command = "git",
-          args = { "rev-list", "--left-right", "--count", "HEAD...@{upstream}" },
-          on_exit = function(job, _)
-            local res = job:result()[1]
-            if type(res) ~= "string" then
+        vim.system(
+          { "git", "rev-list", "--left-right", "--count", "HEAD...@{upstream}" },
+          { text = true },
+          function(res)
+            if res.code ~= 0 or type(res.stdout) ~= "string" then
               gstatus = { ahead = 0, behind = 0 }
               return
             end
-            local match_ok, ahead, behind = pcall(string.match, res, "(%d+)%s*(%d+)")
-            if match_ok then
-              ahead, behind = tonumber(ahead), tonumber(behind)
-            else
-              ahead, behind = 0, 0
-            end
-            gstatus = { ahead = ahead, behind = behind }
-          end,
-        }):start()
+            local line = res.stdout:match("^[^\r\n]+")
+            local ahead, behind = line and line:match("(%d+)%s*(%d+)")
+            gstatus = {
+              ahead = tonumber(ahead) or 0,
+              behind = tonumber(behind) or 0,
+            }
+          end
+        )
       end
 
       -- Defer timer start to avoid blocking startup

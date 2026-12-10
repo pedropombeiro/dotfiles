@@ -102,7 +102,7 @@ local function setup_terminal_keymaps(buf)
     { "<Esc>", "\27", "Interrupt current session" }, -- session.interrupt: escape
   }
   for _, keymap in ipairs(keymaps) do
-    vim.keymap.set("n", keymap[1], send(keymap[2]), { buffer = buf, desc = keymap[3] })
+    vim.keymap.set("n", keymap[1], send(keymap[2]), { buf = buf, desc = keymap[3] })
   end
 end
 
@@ -129,7 +129,7 @@ local function snacks_opts()
         -- Eagerly cache the PID so we can kill it during VimLeavePre
         -- (by then terminal_job_id may no longer be available).
         vim.api.nvim_create_autocmd("TermOpen", {
-          buffer = win.buf,
+          buf = win.buf,
           once = true,
           callback = function()
             setup_terminal_keymaps(win.buf)

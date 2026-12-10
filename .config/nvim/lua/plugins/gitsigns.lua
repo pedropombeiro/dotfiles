@@ -187,8 +187,15 @@ return {
       require("gitsigns").setup(opts)
 
       -- Compare with the default branch
-      local branch = string.match(vim.fn.system("git branch -rl '*/HEAD'"), ".*/(.*)\n")
-      if branch then require("gitsigns").change_base(branch, true) end
+      vim.system(
+        { "git", "branch", "-rl", "*/HEAD" },
+        { text = true },
+        vim.schedule_wrap(function(res)
+          if res.code ~= 0 or type(res.stdout) ~= "string" then return end
+          local branch = string.match(res.stdout, ".*/(.*)\n")
+          if branch then require("gitsigns").change_base(branch, true) end
+        end)
+      )
     end,
   },
 }

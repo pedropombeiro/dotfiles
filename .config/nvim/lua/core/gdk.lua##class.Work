@@ -61,12 +61,19 @@ if vim.env.GDK_ROOT ~= nil and vim.fn.getcwd() == vim.env.GDK_ROOT .. "/gitlab" 
   })
 end
 
-local cmd_prefix = "wincmd n | wincmd J | resize10 | setlocal nonumber | setlocal norelativenumber | setlocal laststatus=0 | "
-vim.api.nvim_create_user_command(
-  "Fgdku",
-  cmd_prefix .. "call termopen('zsh -i -c \"fgdku <args>\"') | normal G",
-  { nargs = "*" }
-)
-vim.api.nvim_create_user_command("RebaseAll", cmd_prefix .. "call termopen('zsh -i -c rebase_all') | normal G", {})
+local function run_in_bottom_term(shell_cmd)
+  vim.cmd("wincmd n | wincmd J | resize 10")
+  vim.wo.number = false
+  vim.wo.relativenumber = false
+  vim.o.laststatus = 0
+  vim.fn.jobstart({ "zsh", "-i", "-c", shell_cmd }, { term = true })
+  vim.cmd.normal("G")
+end
+
+vim.api.nvim_create_user_command("Fgdku", function(opts)
+  local cmd = opts.args ~= "" and ("fgdku " .. opts.args) or "fgdku"
+  run_in_bottom_term(cmd)
+end, { nargs = "*" })
+vim.api.nvim_create_user_command("RebaseAll", function() run_in_bottom_term("rebase_all") end, {})
 vim.api.nvim_create_user_command("Gsw", "Git switch <args>", { nargs = 1 })
-vim.api.nvim_create_user_command("Gswm", cmd_prefix .. "call termopen('zsh -i -c gswm') | normal G", {})
+vim.api.nvim_create_user_command("Gswm", function() run_in_bottom_term("gswm") end, {})

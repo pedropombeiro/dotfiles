@@ -7,7 +7,7 @@ opt.shortmess:append({ W = true, I = true, c = true })
 opt.smartindent = true
 opt.swapfile    = false -- disable the swapfile
 opt.history     = 2000
-opt.updatetime  = 1000
+opt.updatetime  = 300
 opt.completeopt = "menu,menuone,noselect,preview"
 opt.wildmenu    = true  -- set zsh-alike autocomplete behavior
 opt.wildmode    = "longest:full,full"
@@ -43,12 +43,6 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 ---------------- Spelling ------------------
 opt.spelllang = "en_us"
 opt.spell     = false
-
--- netrw customization (https://shapeshed.com/vim-netrw/)
-vim.g.netrw_liststyle    = 1 -- wide view
-vim.g.netrw_browse_split = 3
-vim.g.netrw_altv         = 1
-vim.g.netrw_winsize      = 25
 
 ---------------- Security --------------------------
 opt.modelines = 0

@@ -1,6 +1,4 @@
-if vim.fn.has("nvim-0.9") == 1 then
-  vim.loader.enable() -- Enable experimental |lua-loader| that byte-compiles and caches lua files.
-end
+vim.loader.enable() -- Enable experimental |lua-loader| that byte-compiles and caches lua files.
 
 vim.api.nvim_exec2("autocmd!", {})
 
@@ -70,10 +68,8 @@ require("lazy").setup({
         "gzip",
         -- "matchit",
         -- "matchparen",
-        -- "netrwPlugin",
         "tarPlugin",
         "tutor",
-        "zipPlugin",
       },
     },
   },

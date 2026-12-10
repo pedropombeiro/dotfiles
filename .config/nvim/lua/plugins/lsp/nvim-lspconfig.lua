@@ -45,7 +45,7 @@ local function apply_capability_features(client, bufnr)
     _capability_applied[key_prefix .. ":formatting"] = true
     vim.api.nvim_create_autocmd("BufWritePre", {
       group = vim.api.nvim_create_augroup("LspFormatOnSave_" .. bufnr, { clear = true }),
-      buffer = bufnr,
+      buf = bufnr,
       callback = function()
         -- Skip if autoformat is disabled (same flags conform.nvim checks)
         if vim.g.disable_autoformat or vim.b[bufnr].disable_autoformat then return end
@@ -77,8 +77,8 @@ local function on_attach(client, bufnr)
   wk.add({
     buffer = bufnr,
     -- Diagnostics (always available)
-    { "[d", function() vim.diagnostic.jump({ count = -1, float = true }) end, desc = "Previous LSP diagnostic" },
-    { "]d", function() vim.diagnostic.jump({ count = 1, float = true }) end, desc = "Next LSP diagnostic" },
+    { "[d", function() vim.diagnostic.jump({ count = -1 }) end, desc = "Previous LSP diagnostic" },
+    { "]d", function() vim.diagnostic.jump({ count = 1 }) end, desc = "Next LSP diagnostic" },
     -- Rename
     { "<f2>", function() vim.lsp.buf.rename() end, desc = "Rename symbol" },
     { "grn", function() vim.lsp.buf.rename() end, desc = "Rename symbol" },
@@ -208,6 +208,9 @@ return {
           },
         },
         severity_sort = true,
+        jump = {
+          on_jump = function(_, bufnr) vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false }) end,
+        },
         float = { -- Show diagnostic source in float (e.g. goto_next, goto_prev)
           focusable = false,
           style = "minimal",

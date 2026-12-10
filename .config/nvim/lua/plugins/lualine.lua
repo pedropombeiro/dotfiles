@@ -69,7 +69,10 @@ return {
               return
             end
             local line = res.stdout:match("^[^\r\n]+")
-            local ahead, behind = line and line:match("(%d+)%s*(%d+)")
+            local ahead, behind
+            if line then
+              ahead, behind = line:match("(%d+)%s*(%d+)")
+            end
             gstatus = {
               ahead = tonumber(ahead) or 0,
               behind = tonumber(behind) or 0,

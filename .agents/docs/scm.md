@@ -314,6 +314,25 @@ In the YADM repository, the `check-push` pre-push hook runs `~/.local/bin/git-ch
 first. The hook fails fast and lists the incoming commits when the remote branch is ahead. See
 [Pre-push check](hk.md#pre-push-check).
 
+### Deleted remote PR/MR branches
+
+When GitHub or GitLab auto-deletes a head branch after a merge, a plain `git push` on the old
+local branch does not fail. Git sees a missing remote ref and silently creates a new remote
+branch, stranding follow-up commits outside the merged PR or MR.
+
+1. Before pushing a follow-up commit to a PR or MR branch after a wait or interruption, check
+   the PR/MR state (`gh pr view --json state,mergedAt,url` or `glab mr view`) and confirm the
+   remote branch still exists (`git ls-remote --heads origin <branch>`).
+1. If the PR or MR merged (for example by squash merge), land the follow-up by cherry-picking
+   onto the updated base branch or opening a new PR or MR instead of pushing to the old branch
+   name.
+
+`~/.config/git/config` registers `~/.local/bin/git-check-deleted-upstream` as a global
+`pre-push` hook (`hook.check-deleted-upstream`, Git 2.54+). The hook rejects any push to a
+missing remote branch when the local branch already tracks that remote ref (even after
+`git fetch --prune`) or when a local `refs/remotes/<remote>/<branch>` ref exists. Bypass it
+with `ALLOW_DELETED_UPSTREAM_PUSH=1` to recreate a deleted remote branch on purpose.
+
 ### 1Password SSH commit signing
 
 `gpg.ssh.program` points to `~/.local/bin/op-ssh-sign-wrapper`, which wraps 1Password's `op-ssh-sign` to fail fast when

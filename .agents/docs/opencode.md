@@ -10,9 +10,9 @@ For plugins, telemetry, and models, see [Plugins](opencode-plugins.md),
   links there. OpenCode also discovers `~/.claude/skills` automatically.
 - Work-only skills live in `~/.agents/skills.work`. Only the Work branch of
   `opencode.json##template` adds that directory through `skills`.
-- `AGENTS.md##template` adds the Work routing summary and pointer to `~/.agents/docs/work.md`
-  only on Work machines, through a `{% if yadm.class == "Work" %}` block. OpenCode 2
-  accepts the `instructions` config field but does not load its entries.
+- `AGENTS.md##template` gates the Work routing summary and pointer to `~/.agents/docs/work.md`
+  on `yadm.class == "Work"`, and gates Plannotator instructions on `yadm.os == "Darwin"`.
+  OpenCode 2 accepts the `instructions` config field but does not load its entries.
 - Keep work-only skills out of all shared discovery directories. The
   `sync-work-skills.zsh` helper relocates legacy installations, creates available
   work-repository links on Work machines, and runs from the relink workflow.
@@ -101,17 +101,19 @@ When the user approves a change that touches this directory, deliver it as a pat
    patch against `$HOME` without applying it (the config denies `yadm apply` for
    agents). It also parses the resulting non-template JSON and JSONC files (such as
    `cli.base.json##*`) in a temporary copy.
-1. Show the patch with `plannotator review --patch-file <path> --title "<summary>"`.
-   Run that command in the shell. The harness `plannotator` tool cannot open a
-   patch-file review. Its `review` action takes only a repository directory or a PR
-   URL. Its `annotate` action rejects `.patch` files. The tool description says to
-   prefer the tool over the CLI. This step is the exception to that guidance.
-   For annotations, edit `b/`, regenerate the patch, and review it again. On a machine
-   without `plannotator`, such as the NAS, run `command -v plannotator` first. If it's
-   missing, paste the patch (without the `index` lines) in chat, then ask for approval
-   with the `question` tool and offer to show the full diff. Request changes the same way:
-   edit `b/`, regenerate the patch, and ask again. The NAS has no Plannotator because its
-   remote mode listens on every interface without a login.
+1. Review the patch before you give the apply commands:
+   - **macOS (`yadm.os == "Darwin"`)**: show the patch with
+     `plannotator review --patch-file <path> --title "<summary>"`.
+     Run that command in the shell. The harness `plannotator` tool cannot open a
+     patch-file review. Its `review` action takes only a repository directory or a PR
+     URL. Its `annotate` action rejects `.patch` files. The tool description says to
+     prefer the tool over the CLI. This step is the exception to that guidance.
+     For annotations, edit `b/`, regenerate the patch, and review it again.
+   - **Other platforms (including the NAS)**: Plannotator is available on macOS only,
+     because its remote mode listens on every interface without a login. Paste the patch
+     (without `index` lines) in chat, ask for approval with the `question` tool, and
+     offer to show the full diff. For requested changes, edit `b/`, regenerate the patch,
+     and ask again.
 1. After approval, name the protected paths and give the user this command:
 
    ```sh

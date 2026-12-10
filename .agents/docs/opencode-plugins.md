@@ -5,6 +5,11 @@ see [OpenCode Policies](opencode.md).
 
 ## Plan and prose review
 
+Plannotator (the `@plannotator/opencode` plugin and the mise-managed CLI) runs on macOS
+only (`yadm.os == "Darwin"`), because its remote mode listens on all interfaces without a
+login. On Linux hosts such as the NAS, show plans, long prose drafts, and diffs in chat
+and ask for approval with the `question` tool.
+
 On macOS, the Plannotator plugin uses `user-managed` mode to retain `submit_plan`
 without injecting its planning prompts or changing agent permissions. From the
 built-in `plan` agent, submit completed implementation plans with `submit_plan`.

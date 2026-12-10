@@ -160,7 +160,7 @@ cp "$scripts/lib/yadm-git.sh" "$sandbox/identity/lib/"
 yd() { yadm --yadm-dir "$sandbox/yadm-config" --yadm-data "$sandbox/yadm-data" "$@"; }
 yd init -w "$sandbox/identity" > "$sandbox/yadm-output" 2>&1
 yd add "$sandbox/identity/updates.d" >> "$sandbox/yadm-output" 2>&1
-  common_a=$'tldr\nzinit\nzsh bytecode\ntmux plugins\nbat theme\nGeoLite2 database\nnpm\nopencode skills\nopencode telemetry'
+  common_a=$'tldr\nzinit\nzsh bytecode\ntmux plugins\nbat theme\nGeoLite2 database\nnpm\nopencode skills\nopencode plugins\nopencode telemetry'
   common_b=$'zsh benchmark\nyazi plugins\ngit hooks\nneovim plugins\nneovim benchmark\nconfig checks'
 for identity in Darwin:Personal Darwin:Work Linux:Personal Linux:Work Linux:NAS:qts; do
   parts=("${(@s/:/)identity}")
@@ -188,10 +188,10 @@ for identity in Darwin:Personal Darwin:Work Linux:Personal Linux:Work Linux:NAS:
   ' _ "$sandbox/identity" "$scripts")
   [[ $actual == "$expected" ]] || fail "$identity selection/order: $actual"
   case $identity in
-    Darwin:*) expected_managers='repos brew cask mise mise-plugins npm mas nvim mason zinit tmux skills yazi' ;;
-    Linux:Personal) expected_managers='repos apt brew mise npm nvim mason zinit tmux skills yazi' ;;
-    Linux:NAS:qts) expected_managers='repos opkg mise mise-plugins npm nvim mason zinit tmux skills yazi' ;;
-    *) expected_managers='repos zinit tmux skills yazi' ;;
+    Darwin:*) expected_managers='repos brew cask mise mise-plugins npm mas nvim mason zinit tmux skills opencode-plugins yazi' ;;
+    Linux:Personal) expected_managers='repos apt brew mise npm nvim mason zinit tmux skills opencode-plugins yazi' ;;
+    Linux:NAS:qts) expected_managers='repos opkg mise mise-plugins npm nvim mason zinit tmux skills opencode-plugins yazi' ;;
+    *) expected_managers='repos zinit tmux skills opencode-plugins yazi' ;;
   esac
   actual_managers=$(zsh -f -c '
     YADM_SCRIPTS=$1
@@ -299,3 +299,52 @@ print 'PASS: gdkbox image prerequisites, pull, and failure propagation'
   [[ $rc == 9 ]] || fail 'cleanup failure status lost'
 ) || fail 'gdkbox workflows cleanup fixtures'
 print 'PASS: gdkbox workflows cleanup prerequisites, prune, and failure propagation'
+
+(
+  _update_register() { :; }
+  _update_watch() { :; }
+  source "$scripts/updates.d/140-agent-tools.zsh"
+  _update_note() { notes+=("$*"); }
+
+  mkdir -p "$sandbox/opencode-empty" "$sandbox/opencode-bin"
+  cat > "$sandbox/opencode-bin/opencode" <<'SCRIPT'
+#!/bin/sh
+case "$*" in
+  'service status')
+    [ "${FAKE_SERVICE_RUNNING:-yes}" = yes ]
+    exit $?
+    ;;
+  'plugin update'|'plugin update --standalone')
+    printf '%s\n' "$*" >> "$FAKE_OPENCODE_LOG"
+    exit "${FAKE_UPDATE_STATUS:-0}"
+    ;;
+  *)
+    exit 99
+    ;;
+esac
+SCRIPT
+  chmod +x "$sandbox/opencode-bin/opencode"
+  export FAKE_OPENCODE_LOG=$sandbox/opencode-update.log
+
+  notes=()
+  (
+    path=("$sandbox/opencode-empty")
+    step_opencode_plugins
+    [[ $notes == *'opencode is not installed'* ]]
+  ) || fail 'missing opencode skip'
+  [[ ! -e "$FAKE_OPENCODE_LOG" ]] || fail 'missing opencode still invoked update'
+
+  path=("$sandbox/opencode-bin" $path)
+  : > "$FAKE_OPENCODE_LOG"
+  FAKE_SERVICE_RUNNING=yes FAKE_UPDATE_STATUS=0 step_opencode_plugins
+  [[ $(<"$FAKE_OPENCODE_LOG") == 'plugin update' ]] || fail 'running service update command'
+
+  : > "$FAKE_OPENCODE_LOG"
+  FAKE_SERVICE_RUNNING=no FAKE_UPDATE_STATUS=0 step_opencode_plugins
+  [[ $(<"$FAKE_OPENCODE_LOG") == 'plugin update --standalone' ]] || fail 'standalone update command'
+
+  rc=0
+  FAKE_SERVICE_RUNNING=yes FAKE_UPDATE_STATUS=6 step_opencode_plugins || rc=$?
+  [[ $rc == 6 ]] || fail 'plugin update failure status lost'
+) || fail 'opencode plugins fixtures'
+print 'PASS: opencode plugins prerequisites, service/standalone update, and failure propagation'

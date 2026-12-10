@@ -161,6 +161,21 @@ _ui_versions_skills() {
   jq -r '.skills | to_entries[] | "\(.key)\t\(.value.skillFolderHash[0:7])"' "${_ui_skill_lockfile}"
 }
 
+_ui_versions_opencode-plugins() {
+  (( $+commands[opencode] )) || return 1
+  local -a args=(plugin check)
+  opencode service status >/dev/null 2>&1 || args+=(--standalone)
+  local output
+  output=$(opencode "${args[@]}") || return 1
+  awk -v OFS='\t' '
+    /^[[:space:]]+/ && NF >= 2 && $2 !~ /^\(/ {
+      name = $1
+      sub(/@[^@\/]+$/, "", name)
+      if (!seen[name]++) print name, $2
+    }
+  ' <<<"${output}"
+}
+
 _ui_versions_apt() {
   (( $+commands[dpkg-query] )) || return 1
   dpkg-query -W -f '${Package}\t${Version}\n'

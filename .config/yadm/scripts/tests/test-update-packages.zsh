@@ -88,4 +88,58 @@ mkdir -p "$_ui_tmux_plugins/not-a-checkout"
 [[ $(_ui_versions_tmux) == "tpm"$'\t'"$tmux_old" ]] || fail 'tmux plugin listing'
 tmux_new=$(commit "$_ui_tmux_plugins/tpm" second)
 [[ $(_ui_detail_tmux tpm "$tmux_old" "$tmux_new") == ' (1 commit)' ]] || fail 'tmux plugin commit count'
-print 'PASS: package snapshots, version comparisons, failed listings, skill hashes, git checkouts, yazi packages, mise plugins, and tmux plugins'
+cat > "$sandbox/bin/opencode" <<'SCRIPT'
+#!/bin/sh
+case "$*" in
+  'service status')
+    [ "${FAKE_SERVICE_RUNNING:-yes}" = yes ]
+    exit $?
+    ;;
+  'plugin check'|'plugin check --standalone')
+    printf '%s\n' "$*" > "$FAKE_CALL_LOG"
+    if [ "${FAKE_CHECK_FAIL:-no}" = yes ]; then
+      printf 'Server\n  broken 1.0.0 (current)\n'
+      exit 1
+    fi
+    cat "$FAKE_CHECK_OUTPUT"
+    exit 0
+    ;;
+  *)
+    exit 99
+    ;;
+esac
+SCRIPT
+chmod +x "$sandbox/bin/opencode"
+mkdir -p "$sandbox/empty-bin"
+(
+  path=("$sandbox/empty-bin")
+  _ui_versions_opencode-plugins > /dev/null 2>&1 && exit 1
+  exit 0
+) || fail 'missing opencode binary listed'
+(
+  path=("$sandbox/bin" $path)
+  export FAKE_CALL_LOG=$sandbox/opencode-call.log
+  export FAKE_CHECK_OUTPUT=$sandbox/opencode-check.txt
+  cat > "$FAKE_CHECK_OUTPUT" <<'CHECK'
+Server
+  plannotator 0.29.21 (current)
+  opencode-session-finder 1.5.0 (update available)
+  opencode-cache-coach 0.9.0 (current)
+GUI
+  @acme/gui-plugin@latest 2.0.0 (current)
+TUI
+  opencode-terminal-progress@latest 1.2.0 (update available)
+  opencode-cache-coach@latest 0.9.0 (current)
+  @acme/bare-scope 3.1.0 (current)
+  uninstalled-plugin@latest (check failed)
+CHECK
+  expected=$'plannotator\t0.29.21\nopencode-session-finder\t1.5.0\nopencode-cache-coach\t0.9.0\n@acme/gui-plugin\t2.0.0\nopencode-terminal-progress\t1.2.0\n@acme/bare-scope\t3.1.0'
+  [[ $(_ui_versions_opencode-plugins) == "$expected" ]] || exit 1
+  [[ $(<"$FAKE_CALL_LOG") == 'plugin check' ]] || exit 2
+  FAKE_SERVICE_RUNNING=no _ui_versions_opencode-plugins > /dev/null || exit 3
+  [[ $(<"$FAKE_CALL_LOG") == 'plugin check --standalone' ]] || exit 4
+  if FAKE_CHECK_FAIL=yes _ui_versions_opencode-plugins > /dev/null 2>&1; then
+    exit 5
+  fi
+) || fail 'opencode plugin check listing'
+print 'PASS: package snapshots, version comparisons, failed listings, skill hashes, git checkouts, yazi packages, mise plugins, tmux plugins, and opencode plugins'

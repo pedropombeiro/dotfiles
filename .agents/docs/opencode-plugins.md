@@ -210,4 +210,5 @@ intentional Work-specific entries. The `cli.base.json##default` and
 `cli.base.json##class.Work` alternates remain self-contained and are not additive.
 
 To pull a new `@latest` release immediately without waiting for the 24-hour check, run
-`opencode plugin update` (or `opencode plugin update <package>`).
+`opencode plugin update` (or `opencode plugin update <package>`). `mise run dotfiles:update`
+also runs `opencode plugin update` and reports upgraded plugins in its change summary.

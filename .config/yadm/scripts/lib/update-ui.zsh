@@ -95,9 +95,9 @@ _update_require_sudo() {
 # Records installed versions for the given managers so `_update_finish` can
 # report what changed. Supported: brew, cask, mise, mise-plugins, npm, mas, apt,
 # opkg, nvim (Lazy plugin commits), mason, zinit (plugin commits), skills
-# (`npx skills` folder hashes), repos (checkouts declared with
-# `_update_watch_repos`), yazi (`package.toml` revisions), and tmux (TPM plugin
-# commits).
+# (`npx skills` folder hashes), opencode-plugins (`opencode plugin check`
+# package versions), repos (checkouts declared with `_update_watch_repos`),
+# yazi (`package.toml` revisions), and tmux (TPM plugin commits).
 _update_track() {
   local manager
 

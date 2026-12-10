@@ -71,7 +71,7 @@ test("the sidebar lists the balances and a click opens the billing page", async 
     initialSnapshot: {
       intervalMs: 300_000,
       providers: {
-        openrouter: { credits: { balanceUSD: 8, expiring: [] }, failed: false, lastGoodAt: now },
+        openrouter: { credits: { balanceUSD: 8, expiring: [], ceilingUSD: 10 }, failed: false, lastGoodAt: now },
         exa: { credits: { balanceUSD: 4.12, expiring: [] }, failed: false, lastGoodAt: now },
       },
     },
@@ -92,9 +92,9 @@ test("the sidebar lists the balances and a click opens the billing page", async 
     await app.renderOnce()
     const frame = app.captureCharFrame()
     expect(frame).toContain("Exa $4.12 left")
-    expect(frame).toContain("OpenRouter $8.00 left")
-    expect(frame.split("OpenRouter $8.00 left").length - 1).toBe(1)
-    expect(frame.split("$8.00 left").length - 1).toBe(2)
+    expect(frame).toContain("OpenRouter $8.00 of $10.00 left")
+    expect(frame.split("OpenRouter $8.00 of $10.00 left").length - 1).toBe(1)
+    expect(frame.split("$8.00 of $10.00 left").length - 1).toBe(2)
     const line = frame.split("\n").findIndex((item) => item.includes("Exa $4.12"))
     const column = frame.split("\n")[line]!.indexOf("Exa")
     await app.mockMouse.click(column + 1, line)
@@ -117,7 +117,7 @@ test("the footer segment follows the model the session spends on", async () => {
     initialSnapshot: {
       intervalMs: 300_000,
       providers: {
-        openrouter: { credits: { balanceUSD: 8, expiring: [] }, failed: false, lastGoodAt: now },
+        openrouter: { credits: { balanceUSD: 8, expiring: [], ceilingUSD: 10 }, failed: false, lastGoodAt: now },
       },
     },
   })
@@ -131,16 +131,16 @@ test("the footer segment follows the model the session spends on", async () => {
     await Bun.sleep(20)
     await app.renderOnce()
     await app.renderOnce()
-    expect(app.captureCharFrame()).not.toContain("$8.00 left")
+    expect(app.captureCharFrame()).not.toContain("$8.00 of $10.00 left")
     setProviderID("openrouter")
     await app.renderOnce()
     await app.renderOnce()
-    expect(app.captureCharFrame()).toContain("$8.00 left")
-    expect(app.captureCharFrame()).not.toContain("OpenRouter $8.00 left")
+    expect(app.captureCharFrame()).toContain("$8.00 of $10.00 left")
+    expect(app.captureCharFrame()).not.toContain("OpenRouter $8.00 of $10.00 left")
     setProviderID("anthropic")
     await app.renderOnce()
     await app.renderOnce()
-    expect(app.captureCharFrame()).not.toContain("$8.00 left")
+    expect(app.captureCharFrame()).not.toContain("$8.00 of $10.00 left")
   } finally {
     cleanup()
     app.renderer.destroy()

@@ -30,7 +30,18 @@ export function createMonitor(options: MonitorOptions): Monitor {
     const copy: Record<string, ProviderState> = {}
     for (const [id, item] of Object.entries(state)) {
       copy[id] = {
-        ...(item.credits ? { credits: { balanceUSD: item.credits.balanceUSD, expiring: [...item.credits.expiring] } } : {}),
+        ...(item.credits
+          ? {
+              credits: {
+                balanceUSD: item.credits.balanceUSD,
+                expiring: [...item.credits.expiring],
+                ...(item.credits.ceilingUSD !== undefined ? { ceilingUSD: item.credits.ceilingUSD } : {}),
+                ...(item.credits.resetsAt !== undefined ? { resetsAt: item.credits.resetsAt } : {}),
+                ...(item.credits.resetInterval !== undefined ? { resetInterval: item.credits.resetInterval } : {}),
+                ...(item.credits.budgets ? { budgets: item.credits.budgets.map((budget) => ({ ...budget })) } : {}),
+              },
+            }
+          : {}),
         ...(item.failed !== undefined ? { failed: item.failed } : {}),
         ...(item.lastGoodAt !== undefined ? { lastGoodAt: item.lastGoodAt } : {}),
       }

@@ -7,9 +7,27 @@ export interface ExpiringCredits {
   expiresAt: number
 }
 
+// One budget that enforcement checks against the balance: a cap, what it
+// still has, and when its window rolls over. `scope` says which kind of cap
+// it is, such as `workspace`, `member`, or `key_limit`.
+export interface CreditBudget {
+  scope: string
+  limitUSD: number
+  remainingUSD: number
+  resetInterval: "daily" | "weekly" | "monthly" | null
+  resetsAt: number | null
+}
+
 export interface Credits {
   balanceUSD: number
   expiring: ExpiringCredits[]
+  // The cap the balance counts against, when the source names one.
+  ceilingUSD?: number
+  // When the binding cap's window rolls over, when the source names it.
+  resetsAt?: number
+  resetInterval?: "daily" | "weekly" | "monthly" | null
+  // Every cap the source enforces, for the extended details.
+  budgets?: CreditBudget[]
 }
 
 export interface ProviderMeta {
@@ -98,6 +116,34 @@ export function creditsText(balance: number): string {
   return balance < 0 ? `-$${Math.abs(balance).toFixed(2)}` : `$${balance.toFixed(2)}`
 }
 
+// `$1.05 of $6.00`: the balance with the ceiling it counts against. Without
+// a usable ceiling it is the plain balance.
+export function creditsWithCeilingText(balance: number, ceiling?: number): string {
+  if (ceiling === undefined || !Number.isFinite(ceiling) || ceiling <= 0) return creditsText(balance)
+  return `${creditsText(balance)} of ${creditsText(ceiling)}`
+}
+
+// `resets 01:00` inside a day, `resets 22 Jan 01:00` beyond it, in the
+// terminal's time zone.
+export function resetText(resetsAt: number, now: number): string {
+  const date = new Date(resetsAt)
+  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+  if (resetsAt - now <= 24 * 60 * 60 * 1000) return `resets ${time}`
+  return `resets ${date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${time}`
+}
+
+// `just now`, `2m ago`, `3h ago`, `5d ago`. Undefined without a timestamp.
+export function fetchedAgoText(lastGoodAt: number | undefined, now: number): string | undefined {
+  if (lastGoodAt === undefined) return undefined
+  const seconds = Math.max(0, Math.floor((now - lastGoodAt) / 1000))
+  if (seconds < 60) return "just now"
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  return `${Math.floor(hours / 24)}d ago`
+}
+
 export type Tone = "normal" | "warn" | "error"
 export type PillTone = "warning" | "danger"
 
@@ -162,12 +208,33 @@ export interface PillRowData {
   billingURL: string
   tone?: PillTone
   unavailable: boolean
+  // False marks a display-only row, such as a budget breakdown: the Desktop
+  // part gives it no icon and no click.
+  opensBilling?: boolean
 }
 
 export interface PillPresentation {
   label: string
   tone?: PillTone
   rows: PillRowData[]
+}
+
+// `key cap`, `daily`, `weekly`, `monthly`, or a short form of the scope, for
+// one budget entry in the extended details.
+function budgetWord(budget: CreditBudget): string {
+  if (budget.scope === "key_limit") return "key cap"
+  if (budget.scope === "api_key") return "api key"
+  if (budget.scope === "member") return "member"
+  if (budget.scope.startsWith("workspace_default")) return "guardrail"
+  if (budget.scope === "workspace") return budget.resetInterval ?? "workspace"
+  return budget.scope
+}
+
+// `Daily`, `Key cap`, `API key`, ... one budget's row label.
+function budgetLabel(budget: CreditBudget): string {
+  const word = budgetWord(budget)
+  if (word === "api key") return "API key"
+  return word.charAt(0).toUpperCase() + word.slice(1)
 }
 
 export function buildPillPresentation(
@@ -179,7 +246,7 @@ export function buildPillPresentation(
   if (!snapshot) return undefined
 
   const rows: PillRowData[] = []
-  const capsuleSegments: { text: string; stale: boolean }[] = []
+  const capsuleSegments: { label: string; balance: string; range: string; stale: boolean }[] = []
 
   for (const id of ids) {
     const meta = providerMeta(id)
@@ -189,9 +256,20 @@ export function buildPillPresentation(
     if (state.credits) {
       const stale = isStale(state.lastGoodAt, now, snapshot.intervalMs)
       const soon = expiringSoon(state.credits, now)
-      const detailParts = [`${creditsText(state.credits.balanceUSD)} left`]
+      const ago = fetchedAgoText(state.lastGoodAt, now)
+      // A reset in the past belongs to a window the polled numbers predate,
+      // so only a future reset time is worth showing.
+      const reset = state.credits.resetsAt !== undefined && state.credits.resetsAt > now
+        ? resetText(state.credits.resetsAt, now)
+        : undefined
+      const range = creditsWithCeilingText(state.credits.balanceUSD, state.credits.ceilingUSD)
+      // The balance already shows in the pill's label, so the row carries
+      // only the facts around it: a near expiry, the reset, and the data's
+      // age. Stale shows on the label too.
+      const detailParts: string[] = []
       if (soon) detailParts.push(expiryText(soon))
-      if (stale) detailParts.push("stale")
+      if (reset) detailParts.push(reset)
+      if (ago) detailParts.push(ago)
       rows.push({
         id,
         label: meta.label,
@@ -200,8 +278,22 @@ export function buildPillPresentation(
         tone: toPillTone(tone(state.credits.balanceUSD, warnBelow)),
         unavailable: false,
       })
+      if (state.credits.budgets && state.credits.budgets.length > 1) {
+        state.credits.budgets.forEach((budget, index) => {
+          rows.push({
+            id: `${id}-budget-${index}`,
+            label: budgetLabel(budget),
+            detail: `${creditsText(budget.remainingUSD)} of ${creditsText(budget.limitUSD)}`,
+            billingURL: meta.billingURL,
+            unavailable: false,
+            opensBilling: false,
+          })
+        })
+      }
       capsuleSegments.push({
-        text: `${meta.label} ${creditsText(state.credits.balanceUSD)}`,
+        label: meta.label,
+        balance: creditsText(state.credits.balanceUSD),
+        range,
         stale,
       })
     } else {
@@ -213,7 +305,9 @@ export function buildPillPresentation(
         unavailable: true,
       })
       capsuleSegments.push({
-        text: `${meta.label} unavailable`,
+        label: meta.label,
+        balance: "unavailable",
+        range: "unavailable",
         stale: false,
       })
     }
@@ -221,11 +315,11 @@ export function buildPillPresentation(
 
   if (rows.length === 0) return undefined
 
-  const single = rows.length === 1 && !rows[0]!.unavailable
+  const single = capsuleSegments.length === 1 && !rows[0]!.unavailable
   const anyStale = capsuleSegments.some((segment) => segment.stale)
   const label = single
-    ? `${capsuleSegments[0]!.text} left${anyStale ? " · stale" : ""}`
-    : `${capsuleSegments.map((segment) => segment.text).join(" · ")}${anyStale ? " · stale" : ""}`
+    ? `${capsuleSegments[0]!.label} ${capsuleSegments[0]!.range} left${anyStale ? " · stale" : ""}`
+    : `${capsuleSegments.map((segment) => `${segment.label} ${segment.balance}`).join(" · ")}${anyStale ? " · stale" : ""}`
 
   return {
     label,
@@ -234,12 +328,25 @@ export function buildPillPresentation(
   }
 }
 
+// One line per provider for the refresh toast: the balance, a near expiry,
+// and the stale mark. The reset and the data's age stay in the pill menu,
+// because a toast right after a refresh can only ever say `just now`.
 export function formatRefreshToast(
   snapshot: CreditsSnapshot | undefined,
   ids: readonly string[],
   now: number,
 ): string {
-  const presentation = buildPillPresentation(snapshot, ids, DEFAULT_WARN_BELOW, now)
-  if (!presentation) return "No provider credit keys configured"
-  return presentation.rows.map((row) => `${row.label} ${row.detail}`).join(" · ")
+  if (!snapshot) return "No provider credit keys configured"
+  const parts: string[] = []
+  for (const id of ids) {
+    const meta = providerMeta(id)
+    const state = snapshot.providers[id]
+    if (!meta || !state?.credits) continue
+    const segments = [`${creditsWithCeilingText(state.credits.balanceUSD, state.credits.ceilingUSD)} left`]
+    const soon = expiringSoon(state.credits, now)
+    if (soon) segments.push(expiryText(soon))
+    if (isStale(state.lastGoodAt, now, snapshot.intervalMs)) segments.push("stale")
+    parts.push(`${meta.label} ${segments.join(" · ")}`)
+  }
+  return parts.length > 0 ? parts.join(" · ") : "No provider credit keys configured"
 }

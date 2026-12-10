@@ -57,6 +57,33 @@ describe("createMonitor", () => {
     }
   })
 
+  test("the snapshot copies the ceiling, reset, and budget fields", async () => {
+    let clock = 1_000
+    const budgets = [{ scope: "workspace", limitUSD: 6, remainingUSD: 1.05, resetInterval: "daily" as const, resetsAt: 5_000 }]
+    const monitor = createMonitor({
+      intervalMs: 60_000,
+      now: () => clock,
+      providers: [
+        makeProvider("openrouter", {
+          fetch: async () => ({ balanceUSD: 1.05, expiring: [], ceilingUSD: 6, resetsAt: 5_000, resetInterval: "daily", budgets }),
+        }),
+      ],
+    })
+    try {
+      const snap = await monitor.refresh()
+      expect(snap.providers.openrouter).toEqual({
+        credits: { balanceUSD: 1.05, expiring: [], ceilingUSD: 6, resetsAt: 5_000, resetInterval: "daily", budgets },
+        failed: false,
+        lastGoodAt: 1_000,
+      })
+      // The copy is its own: later edits to the fetched arrays do not leak in.
+      budgets[0]!.remainingUSD = 0
+      expect(snap.providers.openrouter?.credits?.budgets?.[0]?.remainingUSD).toBe(1.05)
+    } finally {
+      monitor.dispose()
+    }
+  })
+
   test("marks first failure unavailable, then preserves last good balance on later failures", async () => {
     let clock = 1_000
     let calls = 0

@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, expect, test } from "bun:test"
-import { fetchOpenRouterCredit, openRouterKey, parseCredit, parseKeyAllowance } from "./openrouter"
+import { fetchOpenRouterCredit, openRouterKey, parseBudget, parseCredit, parseKey } from "./openrouter"
 
 describe("parseCredit", () => {
   test("the credit is what the prepaid balance has left", () => {
@@ -15,21 +15,117 @@ describe("parseCredit", () => {
   })
 })
 
-describe("parseKeyAllowance", () => {
-  test("the allowance is the API's period-aware remaining", () => {
-    // `usage` is the key's lifetime total, so `limit − usage` goes negative
-    // once the lifetime passes a daily limit; `limit_remaining` stays right.
-    expect(parseKeyAllowance({ data: { limit: 5, usage: 6.16, limit_remaining: 3.79 } })?.balanceUSD).toBeCloseTo(3.79)
+describe("parseBudget", () => {
+  test("reads scope, limit, remaining, interval, and reset instant", () => {
+    expect(parseBudget({
+      scope: "workspace",
+      budget_id: "b1",
+      limit_usd: 6,
+      spend_usd: 4.95,
+      remaining_usd: 1.05,
+      reset_interval: "daily",
+      resets_at: "2026-12-11T00:00:00.000Z",
+      include_byok: false,
+    })).toEqual({
+      scope: "workspace",
+      limitUSD: 6,
+      remainingUSD: 1.05,
+      resetInterval: "daily",
+      resetsAt: Date.parse("2026-12-11T00:00:00.000Z"),
+    })
   })
 
-  test("the allowance is what the key limit has left", () => {
-    expect(parseKeyAllowance({ data: { limit: 5, usage: 2.5 } })?.balanceUSD).toBeCloseTo(2.5)
-    expect(parseKeyAllowance({ data: { limit: 5, usage: null } })?.balanceUSD).toBe(5)
-    expect(parseKeyAllowance({ data: { limit: null, usage: 2.5 } })).toBeUndefined()
-    expect(parseKeyAllowance({ data: { usage: 2.5 } })).toBeUndefined()
-    expect(parseKeyAllowance({ data: { limit: "5" } })).toBeUndefined()
-    expect(parseKeyAllowance({})).toBeUndefined()
-    expect(parseKeyAllowance(undefined)).toBeUndefined()
+  test("a null or unreadable reset is null, and unusable entries are dropped", () => {
+    expect(parseBudget({ scope: "key_limit", limit_usd: 5, remaining_usd: 4.44, reset_interval: "hourly", resets_at: "not a date" })).toEqual({
+      scope: "key_limit",
+      limitUSD: 5,
+      remainingUSD: 4.44,
+      resetInterval: null,
+      resetsAt: null,
+    })
+    expect(parseBudget({ scope: "workspace", limit_usd: "6", remaining_usd: 1 })).toBeUndefined()
+    expect(parseBudget({ limit_usd: 6, remaining_usd: 1 })).toBeUndefined()
+    expect(parseBudget("nope")).toBeUndefined()
+    expect(parseBudget(undefined)).toBeUndefined()
+  })
+})
+
+describe("parseKey", () => {
+  test("the effective budget is the binding constraint and carries ceiling, reset, and budgets", () => {
+    // The shape of a live payload: a workspace daily budget that binds, a
+    // workspace weekly one, and the key's own limit, each with figures.
+    const payload = {
+      data: {
+        limit: 5,
+        limit_remaining: 4.442052752,
+        limit_reset: "daily",
+        budgets: [
+          { scope: "workspace", budget_id: "b1", guardrail_id: null, limit_usd: 6, spend_usd: 4.954235775, remaining_usd: 1.045764225, reset_interval: "daily", resets_at: "2026-12-11T00:00:00.000Z", include_byok: false },
+          { scope: "workspace", budget_id: "b2", guardrail_id: null, limit_usd: 20, spend_usd: 18.665451095, remaining_usd: 1.3345489049999983, reset_interval: "weekly", resets_at: "2026-12-14T00:00:00.000Z", include_byok: false },
+          { scope: "key_limit", budget_id: null, guardrail_id: null, limit_usd: 5, spend_usd: 0.557947248, remaining_usd: 4.442052752, reset_interval: "daily", resets_at: "2026-12-11T00:00:00.000Z", include_byok: false },
+        ],
+        effective_budget: { scope: "workspace", guardrail_id: null, budget_id: "b1", limit_usd: 6, spend_usd: 4.954235775, remaining_usd: 1.045764225, reset_interval: "daily", resets_at: "2026-12-11T00:00:00.000Z", include_byok: false },
+      },
+    }
+    const credits = parseKey(payload)
+    expect(credits?.balanceUSD).toBeCloseTo(1.045764225)
+    expect(credits?.ceilingUSD).toBe(6)
+    expect(credits?.resetsAt).toBe(Date.parse("2026-12-11T00:00:00.000Z"))
+    expect(credits?.resetInterval).toBe("daily")
+    expect(credits?.budgets).toHaveLength(3)
+    expect(credits?.budgets?.[0]).toMatchObject({ scope: "workspace", limitUSD: 6, remainingUSD: 1.045764225, resetInterval: "daily" })
+    expect(credits?.budgets?.[2]).toMatchObject({ scope: "key_limit", limitUSD: 5, remainingUSD: 4.442052752 })
+  })
+
+  test("an effective budget without a reset instant omits the reset fields", () => {
+    const credits = parseKey({ data: { effective_budget: { scope: "workspace", limit_usd: 6, remaining_usd: 1.05, reset_interval: null, resets_at: null } } })
+    expect(credits?.balanceUSD).toBe(1.05)
+    expect(credits?.ceilingUSD).toBe(6)
+    expect(credits?.resetsAt).toBeUndefined()
+    expect(credits?.resetInterval).toBeUndefined()
+  })
+
+  test("without an effective budget the key limit is the ceiling", () => {
+    // `usage` is the key's lifetime total, so `limit − usage` goes negative
+    // once the lifetime passes a daily limit; `limit_remaining` stays right.
+    expect(parseKey({ data: { limit: 5, usage: 6.16, limit_remaining: 3.79 } })).toEqual({
+      balanceUSD: 3.79,
+      expiring: [],
+      ceilingUSD: 5,
+    })
+  })
+
+  test("a remaining without a limit names no ceiling", () => {
+    expect(parseKey({ data: { limit: null, usage: 2.5, limit_remaining: 1.2 } })).toEqual({ balanceUSD: 1.2, expiring: [] })
+  })
+
+  test("no limit_remaining falls back to limit minus usage", () => {
+    expect(parseKey({ data: { limit: 5, usage: 2.5 } })).toEqual({ balanceUSD: 2.5, expiring: [], ceilingUSD: 5 })
+    expect(parseKey({ data: { limit: 5, usage: null } })).toEqual({ balanceUSD: 5, expiring: [], ceilingUSD: 5 })
+    expect(parseKey({ data: { limit: null, usage: 2.5 } })).toBeUndefined()
+    expect(parseKey({ data: { usage: 2.5 } })).toBeUndefined()
+    expect(parseKey({ data: { limit: "5" } })).toBeUndefined()
+  })
+
+  test("invalid budget entries are dropped from the fallback balance too", () => {
+    const credits = parseKey({
+      data: {
+        limit_remaining: 2,
+        budgets: [
+          { scope: "workspace", limit_usd: "6", remaining_usd: 1 },
+          { scope: "key_limit", limit_usd: 5, remaining_usd: 4.44 },
+          "nope",
+        ],
+      },
+    })
+    expect(credits?.balanceUSD).toBe(2)
+    expect(credits?.budgets).toEqual([{ scope: "key_limit", limitUSD: 5, remainingUSD: 4.44, resetInterval: null, resetsAt: null }])
+  })
+
+  test("an unparseable or missing payload yields nothing", () => {
+    expect(parseKey({})).toBeUndefined()
+    expect(parseKey(undefined)).toBeUndefined()
+    expect(parseKey({ data: null })).toBeUndefined()
   })
 })
 

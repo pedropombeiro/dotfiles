@@ -5,7 +5,7 @@
 import { Plugin } from "@opencode/plugin/tui"
 import { createMemo, createSignal, For, Show } from "solid-js"
 import {
-  creditsText,
+  creditsWithCeilingText,
   DEFAULT_FOOTER,
   expiryText,
   expiringSoon,
@@ -96,7 +96,7 @@ export default Plugin.define({
           fallback={<Show when={state()?.failed}><text fg={context.theme.text.muted}>{target().label} unavailable</text></Show>}
         >
           {(item) => <text fg={color()} onMouseUp={() => openBilling(props.id)}>
-            {target().label}{" "}<span style={{ fg: context.theme.text.base }}><b>{creditsText(item().balanceUSD)}</b></span> left
+            {target().label}{" "}<span style={{ fg: context.theme.text.base }}><b>{creditsWithCeilingText(item().balanceUSD, item().ceilingUSD)}</b></span> left
             <Show when={stale()}><span style={{ fg: context.theme.text.muted }}>{" · stale"}</span></Show>
           </text>}
         </Show>
@@ -125,7 +125,7 @@ export default Plugin.define({
         const item = state?.credits
         if (!item) return []
         const staleMark = isStale(state.lastGoodAt, now(), snapshot().intervalMs) ? " · stale" : ""
-        return [{ id, text: `${creditsText(item.balanceUSD)} left${staleMark}`, level: tone(item.balanceUSD, warnBelow) }]
+        return [{ id, text: `${creditsWithCeilingText(item.balanceUSD, item.ceilingUSD)} left${staleMark}`, level: tone(item.balanceUSD, warnBelow) }]
       }))
       const desired = () => Bun.stringWidth(items().map((item) => item.text).join(" · "))
       return <Show when={desired() > 0}>

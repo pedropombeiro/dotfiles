@@ -10,11 +10,28 @@ const expiringSchema = {
   additionalProperties: false,
 } as const
 
+const budgetSchema = {
+  type: "object",
+  properties: {
+    scope: { type: "string" },
+    limitUSD: { type: "number" },
+    remainingUSD: { type: "number" },
+    resetInterval: { type: ["string", "null"], enum: ["daily", "weekly", "monthly", null] },
+    resetsAt: { type: ["number", "null"] },
+  },
+  required: ["scope", "limitUSD", "remainingUSD", "resetInterval", "resetsAt"],
+  additionalProperties: false,
+} as const
+
 const creditsSchema = {
   type: "object",
   properties: {
     balanceUSD: { type: "number" },
     expiring: { type: "array", items: expiringSchema },
+    ceilingUSD: { type: "number" },
+    resetsAt: { type: "number" },
+    resetInterval: { type: ["string", "null"], enum: ["daily", "weekly", "monthly", null] },
+    budgets: { type: "array", items: budgetSchema },
   },
   required: ["balanceUSD", "expiring"],
   additionalProperties: false,

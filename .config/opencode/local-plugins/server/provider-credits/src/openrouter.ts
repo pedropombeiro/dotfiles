@@ -1,9 +1,9 @@
 import { Database } from "bun:sqlite"
 import { readFileSync } from "node:fs"
-import { fetchTimeout, type Credits, type Provider } from "./credits"
+import { fetchTimeout, type CreditBudget, type Credits, type Provider } from "./credits"
 
-// OpenRouter bills a prepaid balance, and its credits endpoint publishes both
-// sides of it.
+// OpenRouter bills a prepaid balance, and its key endpoint publishes every
+// budget a key's requests run under.
 
 export const OPENROUTER_CREDITS_URL = "https://openrouter.ai/credits"
 const CREDITS_API_URL = "https://openrouter.ai/api/v1/credits"
@@ -62,27 +62,76 @@ export function parseCredit(payload: unknown): Credits | undefined {
   return Number.isFinite(remaining) ? { balanceUSD: remaining, expiring: [] } : undefined
 }
 
-// The unused part of a key's spending limit, in dollars. Undefined means the
-// key has no limit, so nothing is left to count. The API's own remaining is
-// period-aware, so it comes first: `usage` is the key's lifetime total, and
-// subtracting it from a daily limit only fits a key whose usage never reset.
-export function parseKeyAllowance(payload: unknown): Credits | undefined {
+function resetInterval(value: unknown): "daily" | "weekly" | "monthly" | null {
+  return value === "daily" || value === "weekly" || value === "monthly" ? value : null
+}
+
+// ISO 8601, such as `2026-12-11T00:00:00.000Z`, as epoch milliseconds. Null
+// when the field is missing or unreadable.
+function resetsAt(value: unknown): number | null {
+  if (typeof value !== "string" || value === "") return null
+  const ms = Date.parse(value)
+  return Number.isFinite(ms) ? ms : null
+}
+
+// One budget from the key payload. Undefined drops entries the API filled
+// with unusable numbers.
+export function parseBudget(value: unknown): CreditBudget | undefined {
+  if (!value || typeof value !== "object") return undefined
+  const record = value as Record<string, unknown>
+  if (typeof record.scope !== "string" || record.scope === "") return undefined
+  if (typeof record.limit_usd !== "number" || !Number.isFinite(record.limit_usd)) return undefined
+  if (typeof record.remaining_usd !== "number" || !Number.isFinite(record.remaining_usd)) return undefined
+  return {
+    scope: record.scope,
+    limitUSD: record.limit_usd,
+    remainingUSD: record.remaining_usd,
+    resetInterval: resetInterval(record.reset_interval),
+    resetsAt: resetsAt(record.resets_at),
+  }
+}
+
+function parseBudgets(value: unknown): CreditBudget[] {
+  if (!Array.isArray(value)) return []
+  return value.map(parseBudget).filter((item): item is CreditBudget => item !== undefined)
+}
+
+// The tightest allowance the key can still spend, with the ceiling it counts
+// against. Undefined means the payload reports no usable numbers. The
+// effective budget comes first: it is the cap that blocks requests first, so
+// its remaining beats the key's own limit. `usage` is the key's lifetime
+// total, so subtracting it from a limit only fits a key whose usage never
+// reset; `limit_remaining` is the API's own period-aware remaining.
+export function parseKey(payload: unknown): Credits | undefined {
   if (!payload || typeof payload !== "object") return undefined
   const data = (payload as Record<string, unknown>).data
   if (!data || typeof data !== "object") return undefined
   const record = data as Record<string, unknown>
+  const budgets = parseBudgets(record.budgets)
+  const shared = budgets.length > 0 ? { budgets } : {}
+  const effective = parseBudget(record.effective_budget)
+  if (effective) {
+    return {
+      balanceUSD: effective.remainingUSD,
+      expiring: [],
+      ceilingUSD: effective.limitUSD,
+      ...(effective.resetsAt !== null ? { resetsAt: effective.resetsAt, resetInterval: effective.resetInterval } : {}),
+      ...shared,
+    }
+  }
   if (typeof record.limit_remaining === "number" && Number.isFinite(record.limit_remaining)) {
-    return { balanceUSD: record.limit_remaining, expiring: [] }
+    const ceiling = typeof record.limit === "number" && Number.isFinite(record.limit) ? { ceilingUSD: record.limit } : {}
+    return { balanceUSD: record.limit_remaining, expiring: [], ...ceiling, ...shared }
   }
   if (typeof record.limit !== "number" || !Number.isFinite(record.limit)) return undefined
   const usage = typeof record.usage === "number" && Number.isFinite(record.usage) ? record.usage : 0
-  return { balanceUSD: record.limit - usage, expiring: [] }
+  return { balanceUSD: record.limit - usage, expiring: [], ceilingUSD: record.limit, ...shared }
 }
 
 // Reads the unused balance. Undefined means the API refused, the answer
 // holds no numbers, or the request failed, so the caller keeps the last good
 // value. The account credits endpoint comes first; keys that may not read it,
-// such as budget keys, fall back to their own limit.
+// such as budget keys, fall back to their own budgets and limit.
 export async function fetchOpenRouterCredit(key: string, signal?: AbortSignal, timeoutMs = TIMEOUT_MS): Promise<Credits | undefined> {
   const headers = { Authorization: `Bearer ${key}` }
   try {
@@ -94,7 +143,7 @@ export async function fetchOpenRouterCredit(key: string, signal?: AbortSignal, t
   try {
     const info = await fetch(KEY_API_URL, { headers, signal: fetchTimeout(signal, timeoutMs) })
     if (!info.ok) return undefined
-    return parseKeyAllowance(await info.json())
+    return parseKey(await info.json())
   } catch {
     return undefined
   }

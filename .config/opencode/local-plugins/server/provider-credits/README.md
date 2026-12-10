@@ -29,10 +29,15 @@ source, an endpoint, and a parser.
 
 The account credits endpoint gives the account-wide prepaid balance. Some
 keys may not read it, such as budget keys with a spending limit. Those keys
-fall back to `https://openrouter.ai/api/v1/key`. The shown balance is then
-the key's own remaining allowance: `limit_remaining`, which respects the
-key's reset period, or `limit − usage` when the payload has no
-`limit_remaining`. A key without a limit shows nothing.
+fall back to `https://openrouter.ai/api/v1/key`. That payload also carries
+every budget the key's requests run under, and the effective budget: the cap
+that blocks requests first. The shown balance is then the effective budget's
+remaining, so it is the amount that can actually be spent. Without budgets
+it is the key's own remaining allowance: `limit_remaining`, which respects
+the key's reset period, or `limit − usage` when the payload has no
+`limit_remaining`. The ceiling shown next to the balance, such as
+`$1.05 of $6.00 left`, is that cap's limit. A key without a limit or budget
+shows nothing.
 
 The Exa endpoint needs a **service key**, not the search API key that
 OpenCode's web search uses. Exa enables the Team Management API per team on
@@ -50,8 +55,10 @@ plugin is quiet on machines that do not use that provider.
 
 The sidebar shows one line per provider:
 
-- `OpenRouter $1.08 left` and `Exa $412.37 left`, with the balance emphasized.
-  The line is amber at or below `warnBelow` dollars and red at zero or less.
+- `OpenRouter $1.05 of $6.00 left` and `Exa $412.37 left`, with the balance
+  emphasized. `of $6.00` names the ceiling of the cap the balance counts
+  against. The line is amber at or below `warnBelow` dollars and red at zero
+  or less.
 - `$20.00 expires 1 Feb` under a balance when the soonest credit expiry is
   within 30 days.
 - `· stale` after a balance when no poll has refreshed it for three poll
@@ -69,13 +76,15 @@ and it carries no provider label, because at most one provider can match.
 ### Desktop
 
 The `ComposerPill` above each session's composer shows configured active
-balances compactly (such as `OpenRouter $1.08 left`, or
-`OpenRouter $1.08 · Exa $412.37` when both have keys) and stays hidden when no
+balances compactly (such as `OpenRouter $1.05 of $6.00 left`, or
+`OpenRouter $1.05 · Exa $412.37` when both have keys) and stays hidden when no
 provider has a key. Its icon reflects the worst balance tone (`warning` at or
 below `warnBelow`, `danger` at zero or less). Clicking the pill opens a menu
-with each provider's balance, expiry, stale status, billing link, and a
-**Refresh balances** action. Running `/credits` forces a refresh and toasts the
-current balances.
+with each provider's next budget reset, how long ago the data was fetched, a
+near expiry, and the billing link; the balance itself shows in the pill's
+label. Each budget the key runs under gets its own display-only row with
+remaining and limit. A **Refresh balances** action sits at the end. Running
+`/credits` forces a refresh and toasts the balances with any near expiry.
 
 ## Loading and options
 

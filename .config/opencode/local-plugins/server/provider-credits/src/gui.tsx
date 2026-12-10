@@ -93,9 +93,15 @@ export default Plugin.define({
             id: row.id,
             label: row.label,
             detail: row.detail,
-            icon: row.unavailable ? "circle-exclamation" : "credit-card",
-            ...(row.tone ? { tone: row.tone } : {}),
-            run: () => ctx.system.openExternal(row.billingURL),
+            // A display-only row, such as the budget breakdown, carries no
+            // icon and no click.
+            ...(row.opensBilling === false
+              ? {}
+              : {
+                  icon: row.unavailable ? "circle-exclamation" : "credit-card",
+                  ...(row.tone ? { tone: row.tone } : {}),
+                  run: () => ctx.system.openExternal(row.billingURL),
+                }),
           })),
           {
             id: "refresh",

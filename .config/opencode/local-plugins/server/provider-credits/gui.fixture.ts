@@ -90,17 +90,38 @@ const now = Date.now()
 currentSnapshot = {
   intervalMs: 300_000,
   providers: {
-    openrouter: { credits: { balanceUSD: 1.08, expiring: [] }, failed: false, lastGoodAt: now },
+    openrouter: {
+      credits: {
+        balanceUSD: 1.08,
+        expiring: [],
+        ceilingUSD: 6,
+        resetsAt: now + 3 * 60 * 60_000,
+        resetInterval: "daily",
+        budgets: [
+          { scope: "workspace", limitUSD: 6, remainingUSD: 1.08, resetInterval: "daily", resetsAt: now + 3 * 60 * 60_000 },
+          { scope: "key_limit", limitUSD: 5, remainingUSD: 4.5, resetInterval: "daily", resetsAt: now + 3 * 60 * 60_000 },
+        ],
+      },
+      failed: false,
+      lastGoodAt: now,
+    },
   },
 }
 for (const listener of listeners) listener({ data: currentSnapshot })
 
 const singleView = pill.show({} as never)
 assert.ok(singleView)
-assert.equal(singleView.label, "OpenRouter $1.08 left")
+assert.equal(singleView.label, "OpenRouter $1.08 of $6.00 left")
 assert.equal(singleView.tone, "warning")
-assert.equal(singleView.rows?.length, 2)
-assert.equal(singleView.rows?.[0]?.detail, "$1.08 left")
+assert.equal(singleView.rows?.length, 4)
+assert.match(singleView.rows?.[0]?.detail ?? "", /^resets \d{2}:\d{2} · just now$/)
+assert.equal(singleView.rows?.[1]?.label, "Daily")
+assert.equal(singleView.rows?.[1]?.detail, "$1.08 of $6.00")
+assert.equal(singleView.rows?.[1]?.icon, undefined)
+assert.equal(singleView.rows?.[1]?.run, undefined)
+assert.equal(singleView.rows?.[2]?.label, "Key cap")
+assert.equal(singleView.rows?.[2]?.detail, "$4.50 of $5.00")
+assert.equal(singleView.rows?.[2]?.run, undefined)
 
 singleView.rows?.[0]?.run?.()
 assert.deepEqual(openedUrls, ["https://openrouter.ai/credits"])
@@ -125,7 +146,7 @@ assert.equal(multiView.label, "OpenRouter $12.50 · Exa $0.00")
 assert.equal(multiView.tone, "danger")
 assert.equal(multiView.rows?.length, 3)
 assert.equal(multiView.rows?.[1]?.tone, "danger")
-assert.match(multiView.rows?.[1]?.detail ?? "", /^\$0\.00 left · \$20\.00 expires /)
+assert.match(multiView.rows?.[1]?.detail ?? "", /^\$20\.00 expires .* · just now$/)
 
 multiView.rows?.[1]?.run?.()
 assert.deepEqual(openedUrls, ["https://openrouter.ai/credits", "https://dashboard.exa.ai/billing"])
@@ -142,7 +163,7 @@ await command().run()
 assert.equal(refreshCalls, 2)
 assert.equal(toasts.length, 1)
 assert.equal(toasts[0]?.title, "Provider credits")
-assert.match(toasts[0]?.description ?? "", /OpenRouter \$12\.50 left · Exa \$0\.00 left/)
+assert.match(toasts[0]?.description ?? "", /OpenRouter \$12\.50 left · Exa \$0\.00 left · \$20\.00 expires /)
 
 if (stop) await stop()
 disposeRoot()

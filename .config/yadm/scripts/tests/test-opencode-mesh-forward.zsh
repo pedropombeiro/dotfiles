@@ -31,7 +31,7 @@ SCRIPT
 
 test_stub socat <<'SCRIPT'
 #!/usr/bin/env zsh
-print "socat $1 || $2" >> "$CHECK_TRACE"
+print "socat $*" >> "$CHECK_TRACE"
 while :; do :; done
 SCRIPT
 
@@ -48,6 +48,12 @@ case $NB_STATUS in
       print '  NetBird IP: 100.127.112.239/16'
     else
       print '  NetBird IP: 100.127.98.188/16'
+    fi ;;
+  flaky)
+    if (( count == 1 || count > 4 )); then
+      print '  NetBird IP: 100.127.98.188/16'
+    else
+      print 'Status: NeedsLogin'
     fi ;;
   ip) print "  NetBird IP: ${NB_IP:-100.127.98.188}/16" ;;
   *) print 'Status: NeedsLogin' ;;
@@ -67,8 +73,8 @@ run_case() {
 }
 
 run_case ip success 0
-grep -q 'socat TCP-LISTEN:49374,bind=100.127.98.188,fork,reuseaddr || TCP:127.0.0.1:49374' \
-  "$CHECK_TRACE" || test_fail 'success: socat not started with the mesh bind'
+grep -q 'socat -d -d TCP-LISTEN:49374,bind=100.127.98.188,fork,reuseaddr TCP:127.0.0.1:49374' \
+  "$CHECK_TRACE" || test_fail 'success: socat not started with the mesh bind and connection logging'
 grep -q 'pkill -f TCP-LISTEN:49374,bind=100.127.98.188,' "$CHECK_TRACE" \
   || test_fail 'success: stale-instance guard not called'
 log_contains success 'forwarding 100.127.98.188:49374 -> 127.0.0.1:49374'
@@ -86,6 +92,25 @@ test_expect_status 'IP change restarts' 1 zsh -df "$wrapper"
 log_contains 'IP change' 'NetBird IP changed (100.127.98.188 -> 100.127.112.239); restarting'
 unset MESH_FORWARD_MAX_WATCH
 
+# A transient status failure with no IP must not restart the forwarder:
+# netbird usually reconnects with the same IP the live bind already serves.
+: > "$CHECK_TRACE"
+: > "$log"
+rm -f "$TEST_SANDBOX/nbcount"
+export NB_STATUS=flaky MESH_FORWARD_MAX_WATCH=2
+test_expect_status 'transient miss tolerated' 0 zsh -df "$wrapper"
+grep -q 'restarting' "$log" && test_fail 'tolerated: restarted on a transient miss'
+unset MESH_FORWARD_MAX_WATCH
+
+# Sustained silence must still restart, so a reassigned IP is picked up.
+: > "$CHECK_TRACE"
+: > "$log"
+rm -f "$TEST_SANDBOX/nbcount"
+export NB_STATUS=flaky MESH_FORWARD_MAX_MISS=3
+test_expect_status 'sustained miss restarts' 1 zsh -df "$wrapper"
+log_contains 'sustained miss' 'no NetBird IP for 3 consecutive polls; restarting'
+unset MESH_FORWARD_MAX_MISS
+
 export NB_STATUS=ip
 export MESH_FORWARD_SOCAT=/nonexistent/socat
 run_case ip missing-socat 1
@@ -93,8 +118,10 @@ log_contains missing-socat 'socat not found'
 unset MESH_FORWARD_SOCAT
 
 mv "$TEST_SANDBOX/bin/netbird" "$TEST_SANDBOX/netbird.hidden"
+export MESH_FORWARD_CANDIDATES=/nonexistent/netbird
 run_case ip missing-netbird 1
 log_contains missing-netbird 'netbird CLI not found'
+unset MESH_FORWARD_CANDIDATES
 mv "$TEST_SANDBOX/netbird.hidden" "$TEST_SANDBOX/bin/netbird"
 
 print -r -- 'PASS: OpenCode mesh forwarder wrapper'

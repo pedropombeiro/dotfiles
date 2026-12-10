@@ -9,19 +9,26 @@ source "${${(%):-%x}:A:h:h}/lib/check-helpers.zsh"
 # IP itself; macOS drops the peer's own traffic to its own mesh IP).
 
 port=${MESH_CHECK_PORT:-49374}
+# mise bootstraps launchd agents under the dev.mise. label prefix.
+agent_label=dev.mise.opencode-mesh-forward
 
 netbird_bin=${MESH_CHECK_NETBIRD:-}
 if [[ -z "$netbird_bin" ]]; then
   netbird_bin=$(command -v netbird 2>/dev/null || true)
 fi
-if [[ -z "$netbird_bin" && -x /Applications/NetBird.app/Contents/MacOS/netbird ]]; then
-  netbird_bin=/Applications/NetBird.app/Contents/MacOS/netbird
-fi
 if [[ -z "$netbird_bin" ]]; then
-  for candidate in /Applications/NetBird*.app/Contents/MacOS/netbird(N) \
-                   /usr/local/bin/netbird /opt/homebrew/bin/netbird; do
-    [[ -x "$candidate" ]] && netbird_bin=$candidate && break
-  done
+  # MESH_CHECK_CANDIDATES replaces the hardcoded fallback list; the tests set
+  # it to a missing path so a host-installed netbird cannot leak in.
+  if [[ -n "${MESH_CHECK_CANDIDATES:-}" ]]; then
+    for candidate in ${(s: :)MESH_CHECK_CANDIDATES}; do
+      [[ -x "$candidate" ]] && netbird_bin=$candidate && break
+    done
+  else
+    for candidate in /Applications/NetBird*.app/Contents/MacOS/netbird(N) \
+                     /usr/local/bin/netbird /opt/homebrew/bin/netbird; do
+      [[ -x "$candidate" ]] && netbird_bin=$candidate && break
+    done
+  fi
 fi
 
 print_op_stay "Checking netbird client for mesh forwarding"
@@ -43,7 +50,7 @@ if [[ "$listeners" == *"TCP ${mesh_ip}:${port}"* ]]; then
   print_ok
 else
   print_failure "Nothing listens on ${mesh_ip}:${port}; check the forwarder log in ~/.local/state/opencode-mesh-forward/forward.log"
-  print_warn "Restart the agent with: launchctl kickstart -k gui/\$(id -u)/opencode-mesh-forward"
+  print_warn "Restart the agent with: launchctl kickstart -k gui/\$(id -u)/$agent_label"
   any_failed=1
 fi
 
@@ -70,10 +77,11 @@ else
 fi
 
 print_op_stay "Checking the forwarder runs under launchd"
-if launchctl print "gui/$(id -u)/opencode-mesh-forward" 2>/dev/null | grep -q '"state" = "running"'; then
+# launchctl prints `state = running`; older versions quoted the key.
+if launchctl print "gui/$(id -u)/$agent_label" 2>/dev/null | grep -Eq '"state" = "running"|state = running'; then
   print_ok
 else
-  print_failure "launchd agent opencode-mesh-forward is not running"
+  print_failure "launchd agent $agent_label is not running"
   print_warn "Apply it with: mise bootstrap --only macos-launchd-agents --yes"
   any_failed=1
 fi

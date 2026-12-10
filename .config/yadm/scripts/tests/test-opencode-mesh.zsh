@@ -48,9 +48,9 @@ test_stub launchctl <<'SCRIPT'
 #!/usr/bin/env zsh
 print "launchctl $*" >> "$CHECK_TRACE"
 if [[ $AGENT_STATE == running ]]; then
-  print '"state" = "running"'
+  print 'state = running'
 else
-  print 'Could not find service "opencode-mesh-forward" in gui domain'
+  print 'Could not find service "dev.mise.opencode-mesh-forward" in gui domain'
 fi
 SCRIPT
 
@@ -124,13 +124,15 @@ assert 'netbird down' 'skipped, netbird not connected'
 no_failure_recorded 'netbird down'
 
 mv "$TEST_SANDBOX/bin/netbird" "$TEST_SANDBOX/netbird.hidden"
+export MESH_CHECK_CANDIDATES=/nonexistent/netbird
 run_case ip both running up 'netbird missing skips' 0
 assert 'netbird missing' 'skipped, netbird not installed'
 no_failure_recorded 'netbird missing'
+unset MESH_CHECK_CANDIDATES
 mv "$TEST_SANDBOX/netbird.hidden" "$TEST_SANDBOX/bin/netbird"
 
 run_case ip both down up 'agent stopped' 1
-assert 'agent stopped' 'launchd agent opencode-mesh-forward is not running'
+assert 'agent stopped' 'launchd agent dev.mise.opencode-mesh-forward is not running'
 assert 'agent stopped' 'macos-launchd-agents'
 failure_recorded 'agent stopped'
 

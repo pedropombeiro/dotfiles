@@ -278,6 +278,44 @@ or `config.update` changes the shell. If you use either action, copy the resulti
 change into the template before running `yadm alt`, which overwrites the rendered
 file. Terminal preferences remain in the separately managed `cli.json`.
 
+## Phone pairing through NetBird
+
+Personal machines in the NetBird mesh can serve sessions to the phone. The
+background service listens on loopback only. The phone reaches it at the mesh IP:
+NetBird's userspace interface terminates the phone's traffic and connects to
+loopback locally. The phone loads the web UI while the socat forwarder log
+records no accepted connection. That measurement shows the traffic reaches
+loopback without the forwarder. The forwarder (`dev.mise.opencode-mesh-forward`)
+is a fallback for NetBird modes that do not proxy to loopback.
+
+Do not test the mesh address from the laptop itself. macOS drops the laptop's own
+traffic to its own mesh IP. The request times out although the phone path works.
+Test only from the phone.
+
+`opencode pair` prints one-time pairing links and a QR code. It builds the links
+from the bind address, so a loopback-only service needs `--url` to advertise the
+mesh address:
+
+1. Connect the phone to NetBird. `netbird status` on this machine lists the
+   phone peer with `Status: Connected`.
+1. Print the QR code for the mesh address:
+
+   ```sh
+   mesh_ip=$(netbird status | sed -n 's/.*NetBird IP: \([0-9.]*\).*/\1/p')
+   port=$(opencode service status | sed 's|.*:||')
+   opencode pair --url "http://${mesh_ip}:${port}"
+   ```
+
+1. Scan the QR code with the phone. Each link works one time and expires after
+   5 minutes.
+
+`opencode pair --remote` pairs through OpenTunnel and exposes the server to the
+internet. This configuration doesn't use it. If the phone cannot load the mesh
+address, first make sure the netbird connection is up on each device. Then run
+the mesh posture script (`~/.config/yadm/scripts/checks.d/085-opencode-mesh.zsh`).
+It covers the forwarder, the loopback bind, and the launchd agent. The forwarder
+log is in `~/.local/state/opencode-mesh-forward/forward.log`.
+
 ## Commit message generator
 
 `~/.local/bin/git-ai-commit-msg` backs Lazygit's `Ctrl+G` command. It calls

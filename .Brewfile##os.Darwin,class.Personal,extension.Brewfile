@@ -321,6 +321,8 @@ cask "neovide-app"
 cask "netbird-app"
 # WiFi site survey software and WiFi scanner
 cask "netspot"
+# AI coding agent desktop client
+cask "opencode-desktop"
 # Visual client for Helix Core
 cask "p4v"
 # Home media player

@@ -194,7 +194,7 @@
     },
     {
       // Exposes the `vent` tool and `resolve-vent` skill for recording and resolving friction.
-      "package": "opencode-vent@0.10.2",
+      "package": "opencode-vent@0.10.3",
       "options": {
 {% if yadm.class == "Work" %}
         "defaultDestination": "gitlab",

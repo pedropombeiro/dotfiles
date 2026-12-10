@@ -1,0 +1,53 @@
+name: Install APT packages
+description: Run apt-get update and install packages, restoring archive.ubuntu.com if runner sources are missing
+
+inputs:
+  packages:
+    description: Space-separated list of APT packages to install
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install APT packages
+      shell: bash
+      env:
+        APT_PACKAGES: ${{ inputs.packages }}
+      run: |
+        set -euo pipefail
+        read -r -a packages <<< "$APT_PACKAGES"
+        if [ "${#packages[@]}" -eq 0 ]; then
+          echo "::error::No APT packages specified"
+          exit 1
+        fi
+
+        has_missing_candidate() {
+          local pkg policy
+          for pkg in "$@"; do
+            policy="$(apt-cache policy "$pkg" 2>/dev/null || true)"
+            if ! grep -Eq '^[[:space:]]*Candidate:[[:space:]]+[^[:space:](]' <<< "$policy"; then
+              return 0
+            fi
+          done
+          return 1
+        }
+
+        if ! sudo apt-get update; then
+          echo "::warning::Initial apt-get update failed; checking package candidates"
+        fi
+
+        if has_missing_candidate "${packages[@]}"; then
+          echo "::warning::Ubuntu apt archive sources missing; adding archive.ubuntu.com fallback"
+          # shellcheck disable=SC1091
+          codename="$(. /etc/os-release && printf '%s' "$VERSION_CODENAME")"
+          sudo tee /etc/apt/sources.list.d/ubuntu-fallback.sources >/dev/null <<EOF
+        Types: deb
+        URIs: http://archive.ubuntu.com/ubuntu/
+        Suites: ${codename} ${codename}-updates ${codename}-security
+        Components: main restricted universe multiverse
+        Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+        EOF
+          sudo apt-get update
+        fi
+
+        sudo apt-get install -y "${packages[@]}"

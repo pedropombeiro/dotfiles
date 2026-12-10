@@ -21,7 +21,10 @@ macOS automation tool. Installed on **all Darwin machines** via Brewfile cask. C
 - `urlrouter.lua##class.Work` - URL-based browser router (replaces Choosy). Hammerspoon is registered as the default
   HTTP/HTTPS handler via `duti`. Routes `zoom.us/j/` and `zoom.us/my/` links to Zoom.app, `*.slack.com` links to
   Slack.app, everything else to Chrome. Slack archive URLs are converted to `slack://channel` deep links (see Slack deep
-  linking below) so the desktop app navigates to the message/thread instead of just focusing. Routes name apps by
+  linking below) so the desktop app navigates to the message/thread instead of just focusing. Route matching runs on a
+  lowercased copy of the URL: `hs.urlevent` guarantees lowercase scheme/host since 1.1.0, but `fullURL` keeps its
+  original case and some senders uppercase the host. Since 1.1.0, Handoff URLs handed off from iPhone/iPad also arrive
+  here and get the same routing. Routes name apps by
   **bundle ID** (Zoom is `us.zoom.xos`); a wrong ID makes `openURLWithBundle` return `false` and the click does nothing.
   On load it notifies about any routed app or Space browser that isn't installed, and when opening a URL fails it
   notifies and falls back to the browser for the current Space. `hs.application.pathForBundleID` returns `""`, not
@@ -240,7 +243,8 @@ Opening a Slack web archive URL (`https://<ws>.slack.com/archives/<CHANNEL>/p<TS
 redirect page builds a proper `slack://` deep link server-side (it knows the team ID). `urlrouter.lua##slackDeepLink`
 reproduces this:
 
-- Parses subdomain, channel ID, and packed timestamp from the archive URL.
+- Takes the workspace subdomain from the lowercase urlevent `host` (guaranteed lowercase since Hammerspoon 1.1.0);
+  reads the channel ID and packed timestamp from the original URL because channel IDs are case-sensitive.
 - Converts the packed `p<TS>` to a message ts by inserting a `.` before the last 6 digits (`p1773236141113359` →
   `1773236141.113359`).
 - Maps the workspace subdomain to a team ID via the `slackTeams` table and appends `&team=<TEAM_ID>` (**required**;

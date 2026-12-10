@@ -37,6 +37,7 @@ Open Yazi with `fm`, which changes the shell directory on exit, or with
 | Select all, or invert the selection         | `C-a` or `C-r`                  |                                     |
 | Bulk rename the selection                   | `r`                             | One file per line in `$EDITOR`      |
 | Bulk create files                           | `A`                             | End a name with `/` for a directory |
+| Trash or permanently delete the selection   | `d` or `D`                      | `g t` browses the trash             |
 | Symlink yanked files, relative              | `_`                             | `-` zooms instead                   |
 | Archive the selection                       | `c a a`, `c a p` for a password | `c a l` sets the level              |
 | Change permissions                          | `c m`                           |                                     |

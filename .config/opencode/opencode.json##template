@@ -17,12 +17,12 @@
 {% endif %}
     "@mohak34/opencode-notifier@1.3.3",   // System notifications and sounds for permissions, completion, and errors
     "@nm156/opencode-wakatime@1.4.0",     // Tracks AI coding activity in WakaTime
-    "opencode-atuin-history@1.1.0",       // Records the agent's shell commands in Atuin history
-    "opencode-homeassistant@1.2.0",       // Sends agent status to Home Assistant and answers permissions from it
-    "opencode-session-finder@1.4.1",      // Searches past sessions from the palette, and adds search_sessions and open_session
+    "opencode-atuin-history@latest",      // Records the agent's shell commands in Atuin history
+    "opencode-homeassistant@latest",      // Sends agent status to Home Assistant and answers permissions from it
+    "opencode-session-finder@latest",     // Searches past sessions from the palette, and adds search_sessions and open_session
     { "package": "./local-plugins/server/forge-session-title" },
     {
-      "package": "opencode-forgekeeper@6.12.0",
+      "package": "opencode-forgekeeper@latest",
       "options": {
         "delivery": { "reviews": "resume", "lifecycle": "resume" },
         "lifecycleExecution": { "parentMerged": { "mode": "prepare", "actions": ["retarget"] } },
@@ -189,12 +189,12 @@
     },
     {
       // GPT-5.6 and later cache for 30 minutes. Other models keep the 5-minute default.
-      "package": "opencode-cache-coach@0.9.0",
+      "package": "opencode-cache-coach@latest",
       "options": { "ttl": { "gitlab/duo-chat-gpt-6*": "30m" } }
     },
     {
       // Exposes the `vent` tool and `resolve-vent` skill for recording and resolving friction.
-      "package": "opencode-vent@0.10.2",
+      "package": "opencode-vent@latest",
       "options": {
 {% if yadm.class == "Work" %}
         "defaultDestination": "gitlab",

@@ -21,16 +21,16 @@
     "./local-plugins/tui/queue-command",       // Adds /queue to queue a message for later
     "./local-plugins/tui/temp-file-tail",      // Leader+o toggles a session-aware tmux temp-file tail
     "./local-plugins/tui/full-pane-title",     // Publishes full session titles for iTerm2 subtitles
-    "opencode-terminal-progress@1.2.1",        // Shows agent progress in terminal tabs
-    "opencode-tmux-indicator@1.1.0",           // Flags the tmux window while the agent waits for input
-    "opencode-model-prices@0.1.1",             // Toasts model token pricing or GitLab Duo credits on switch
+    "opencode-terminal-progress@latest",       // Shows agent progress in terminal tabs
+    "opencode-tmux-indicator@latest",          // Flags the tmux window while the agent waits for input
+    "opencode-model-prices@latest",            // Toasts model token pricing or GitLab Duo credits on switch
     "./local-plugins/tui/session-metrics",     // Shows compaction, cache, and timing metrics
     {
       "package": "./local-plugins/tui/provider-credits", // OpenRouter and Exa balances, placement in options
       "options": { "footer": ["openrouter"] }
     },
     {
-      "package": "opencode-cache-coach@0.9.0",
+      "package": "opencode-cache-coach@latest",
       "options": {
         "compactionModel": "gitlab/duo-chat-gpt-6-2-sol",
         "ttl": { "gitlab/duo-chat-gpt-6*": "30m" } // GPT-5.6 and later cache for 30 minutes

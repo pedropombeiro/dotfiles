@@ -192,18 +192,20 @@ service that other sessions use.
 
 ## Plugin Version Pinning
 
-npm plugins in `opencode.json` and `cli.base.json` are pinned to exact versions, not `@latest`.
+- Third-party npm plugins in `opencode.json` and `cli.base.json` stay pinned to exact versions.
+  Renovate keeps those pins current through the `opencode npm plugins pinned in opencode.json
+  (server) and cli.base.json (terminal)` custom manager in `~/.renovaterc.json` (grouped as
+  `opencode plugins`), preserving the 3-day `security:minimumReleaseAgeNpm` delay and keeping
+  `@plannotator/opencode` in lockstep with the Plannotator CLI.
+- Packages published from [`pedropombeiro/opencode-plugins`](https://github.com/pedropombeiro/opencode-plugins)
+  use `@latest`. OpenCode checks `name@latest` entries on startup and every 24 hours, installs
+  newer versions, reloads them automatically, and keeps the previous version running if a new
+  version fails to load. Use `@latest`, not a bare package name: a bare name stays on its
+  installed version until you run `opencode plugin update`.
 
-OpenCode installs each entry into `~/.cache/opencode/npm/` and keeps exact versions
-pinned. Unpinned entries are only checked for updates; the installed copy does not change
-until you run `opencode plugin update`. Pinning makes upgrades explicit and reviewable.
-
-Renovate keeps the pins current via the `opencode npm plugins pinned in opencode.json
-(server) and cli.base.json (terminal)` custom manager in `~/.renovaterc.json` (grouped as
-`opencode plugins`).
-
-Update shared server plugin pins once in `opencode.json##template`. Preserve any
-intentional Work-specific pins. The `cli.base.json##default` and
+Update shared server plugin entries once in `opencode.json##template`. Preserve any
+intentional Work-specific entries. The `cli.base.json##default` and
 `cli.base.json##class.Work` alternates remain self-contained and are not additive.
 
-To update an unpinned entry, run `opencode plugin update <package>`.
+To pull a new `@latest` release immediately without waiting for the 24-hour check, run
+`opencode plugin update` (or `opencode plugin update <package>`).

@@ -179,6 +179,27 @@ local fast_steps = new Mapping<String, Step> {
         check = "mise x npm:markdownlint-cli2 -- markdownlint-cli2 {{files}}"
         fix = "mise x npm:markdownlint-cli2 -- markdownlint-cli2 --fix {{files}}"
     }
+    ["markdown-dashes"] {
+        glob = List("*.md")
+        exclude = List(
+            ".agents/skills.work/clickhouse-best-practices/*",
+            ".agents/skills.work/esquery/*",
+            ".agents/skills/hk-configure/*",
+            ".agents/skills/hk-debug/*",
+            ".agents/skills/asd-ste100/*",
+            ".agents/skills/opencode-refine/*",
+            // Tracked copies of mattpocock/skills, see .agents/.skill-lock.json
+            ".agents/skills/grill-me/*",
+            ".agents/skills/grilling/*",
+            // Tracked copy of marcfargas/skills, see .agents/.skill-lock.json
+            ".agents/skills/vhs/*"
+        )
+        check = readOnly("""
+          script=".config/yadm/scripts/validators/check-markdown-dashes.py"
+          [ -f "$script" ] || exit 0
+          python3 "$script" {{files}}
+          """)
+    }
 
     // ── Ruby ─────────────────────────────────────────────────────────────
     ["standardrb"] {

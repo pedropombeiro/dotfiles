@@ -62,6 +62,25 @@ build, upload, and commit, into one command chained with `&&`, rather than
 running them as consecutive commands. Prefer the file tools for reads and edits,
 since they don't prompt.
 
+## Shell tool runs zsh
+
+The OpenCode shell tool runs commands in `zsh`, not `bash`. Two differences break
+common Bash patterns silently or abort chained commands:
+
+- **No word splitting on unquoted variables.** `zsh` disables `SH_WORD_SPLIT` by
+  default, so `set -- $r` puts the full value of `$r` into `$1` and leaves `$2`
+  empty. Downstream commands then receive a malformed argument (such as a space
+  inside an API path) and return misleading errors such as HTTP 404. Split words
+  explicitly with `${=r}`, use parameter expansion (`repo="${r% *}"; num="${r#* }"`),
+  or store items in a `zsh` array.
+- **Read-only `status` parameter.** `zsh` reserves `status` as a read-only alias
+  for `$?`. Running `status=$?` aborts the command with
+  `read-only variable: status`, which stops the remaining steps in a chained
+  command. Save exit codes in `rc=$?`, or use `$?` directly.
+
+Run Bash-specific scripts explicitly with `bash script.sh` instead of relying on
+the shell tool's default shell.
+
 ## PinchTab browser
 
 PinchTab requires Google Chrome. The NAS has no local browser, so don't offer local

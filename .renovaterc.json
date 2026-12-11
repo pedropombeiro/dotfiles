@@ -92,6 +92,12 @@
       "enabled": false
     },
     {
+      "description": "Hold the Neovim 0.12.7 QTS pin while 0.13.x bundles libuv 1.53.0, whose posix_spawn path breaks process spawning on glibc 2.21 (https://github.com/libuv/libuv/pull/5319 fixes it on libuv main). Lift the hold when Neovim ships the fixed libuv.",
+      "matchManagers": ["mise", "custom.regex"],
+      "matchPackageNames": ["/^([a-z]+:)?neovim/neovim-releases$/"],
+      "enabled": false
+    },
+    {
       "description": "Group opencode npm plugin updates (after the mise opencode rule so it wins for opencode.json and cli.base.json)",
       "matchManagers": ["custom.regex"],
       "matchFileNames": [".config/opencode/opencode.json##**", ".config/opencode/cli.base.json##**"],

@@ -30,7 +30,12 @@ rust = { version = "1.100.1", profile = "minimal", targets = "x86_64-unknown-lin
 # Pre-built releases compatible with QTS's old glibc.
 # No exe option: the github backend never supported it, and mise 2026.12.0
 # rejects unknown backend options.
-"github:neovim/neovim-releases" = "latest"
+# Pin 0.12.x: 0.13.0 bundles libuv 1.53.0, whose posix_spawn path passes
+# POSIX_SPAWN_SETSID to glibc. QTS glibc 2.21 rejects the flag with EINVAL,
+# so every spawn fails with E903 and libuv never falls back to fork.
+# libuv fixed it on main (https://github.com/libuv/libuv/pull/5319,
+# "don't use posix_spawn before glibc 2.24"). Unpin when Neovim ships it.
+"github:neovim/neovim-releases" = "0.12.7"
 # Pin OpenCode 2.4.1: 2.4.2+ breaks switching from Plan to Build mode.
 # Blocker: https://github.com/anomalyco/opencode/issues/67512
 # Unpin once a fixed release ships.

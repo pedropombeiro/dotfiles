@@ -55,4 +55,4 @@ mise exec bun -- bun test
 ```
 
 For how local plugins load and the rules for editing them, see
-[Explicitly loaded plugin directories](../../../../../.agents/docs/opencode.md#explicitly-loaded-plugin-directories).
+[Explicitly loaded plugin directories](../../../../../.agents/docs/opencode/plugins.md#explicitly-loaded-plugin-directories).

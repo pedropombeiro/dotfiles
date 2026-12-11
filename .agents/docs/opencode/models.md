@@ -1,7 +1,7 @@
 # OpenCode Models
 
 Model selection, availability checks, and model cost accounting. For
-core policies, see [OpenCode Policies](opencode.md).
+core policies, see [OpenCode Policies](README.md).
 
 Model selections are defined once in `~/.config/mise/conf.d/` and referenced by
 `opencode.json##template`, `confidential-guard`, and `git-ai-commit-msg`:
@@ -14,7 +14,7 @@ Model selections are defined once in `~/.config/mise/conf.d/` and referenced by
 - `OPENCODE_DUO_PLAN_MODEL`, `OPENCODE_DUO_BUILD_MODEL`, and
   `OPENCODE_DUO_FAST_MODEL` in `~/.config/mise/conf.d/env.work.toml` name the
   canonical GitLab Duo models used when
-  [`confidential-guard`](../../.config/opencode/local-plugins/server/confidential-guard/README.md)
+  [`confidential-guard`](../../../.config/opencode/local-plugins/server/confidential-guard/README.md)
   or `git-ai-commit-msg` switches a confidential/security session to Duo.
 - `OPENCODE_OFFLINE_MODEL` in `~/.config/mise/conf.d/opencode.toml` configures
   the offline fallback for `git-ai-commit-msg` on personal machines;
@@ -46,7 +46,7 @@ pay-as-you-go through OpenRouter. Retired with the subscription: the
 the cron check), and the Go entry in cache-coach's `compactionModel`. The
 `session-metrics` plugin keeps the Go allowance panel code, which stays dormant
 because no session selects an `opencode-go` model. See
-[its README](../../.config/opencode/local-plugins/tui/session-metrics/README.md)
+[its README](../../../.config/opencode/local-plugins/tui/session-metrics/README.md)
 for what it still does.
 
 - The credential comes from the OpenCode account store; connect with `/connect`
@@ -93,4 +93,8 @@ For GitLab `duo-chat-*` models, also check `MODEL_MAPPINGS` in the
 bundled version when no override applies.
 Catalog entries and pricing overrides do not register SDK mappings. Missing
 mappings cause `Unknown model ID` errors. Workflow models use a separate
-discovery path and require separate verification.
+discovery path and require separate checks.
+
+When using GitLab Duo models, batch independent checks into one turn. Use parallel
+tool calls when possible, and separate checks only when a later check needs an
+earlier result.

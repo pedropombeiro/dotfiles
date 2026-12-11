@@ -1,7 +1,7 @@
 # OpenCode Plugins
 
 Authoring, loading, and version-pinning OpenCode plugins. For core policies,
-see [OpenCode Policies](opencode.md).
+see [OpenCode Policies](README.md).
 
 ## Plan and prose review
 
@@ -29,17 +29,22 @@ The standalone CLI is mise-managed from GitHub releases.
 Use `plannotator annotate` (or `/plannotator-annotate`) for substantial prose
 drafts requiring approval, including MR descriptions, proposals, documentation,
 and proposed agent instructions. Keep short approvals and informational answers
-in chat. Plan approval permits the agreed implementation and creating new
-commits. Neither plan nor draft approval authorizes amending, fixing up, or
-squashing commits, pushes, or external posting. Closing a review without
-approval does not authorize implementation.
+in chat. Send every produced implementation plan through Plannotator, including
+reference plans gated on a future release: classify a plan by when it applies,
+never by whether it needs review. Open a non-plan-agent plan with the
+`plannotator` tool (`annotate` action, `gate: true`), or submit it with
+`submit_plan` from the `plan` agent. Directly approved work needs no gate, but
+a follow-up plan for remaining work does. Plan approval permits the agreed
+implementation and creating new commits. Neither plan nor draft approval
+authorizes amending, fixing up, or squashing commits, pushes, or external
+posting. Closing a review without approval does not authorize implementation.
 
 OpenCode 2 splits plugins by where they run:
 
 - Server plugins go in `plugins` in `opencode.json`. They run in the background service,
   which may not share the terminal's environment.
 - Terminal (CLI) plugins go in `plugins` in `cli.base.json` (see
-  [Terminal config](opencode.md#terminal-config)). Anything that talks to the terminal or tmux
+  [Terminal config](README.md#terminal-config)). Anything that talks to the terminal or tmux
   (`opencode-terminal-progress`, `opencode-tmux-indicator`) belongs here.
 - Local plugins are files in `~/.config/opencode/plugins/` that default-export
   `{ id, setup(ctx) }`. The shell tool is named `shell`, and file tools take `path`.
@@ -69,32 +74,32 @@ plugin tests have to run on a macOS or Linux workstation.
 
 Each local plugin documents its behavior, options, and tests in its own README:
 
-- [`session-metrics`](../../.config/opencode/local-plugins/tui/session-metrics/README.md):
+- [`session-metrics`](../../../.config/opencode/local-plugins/tui/session-metrics/README.md):
   shows compactions, reported cache reuse, and recorded session/descendant timing in
   the sidebar, with a timing-only footer fallback and a details panel.
-- [`provider-credits`](../../.config/opencode/local-plugins/server/provider-credits/README.md):
+- [`provider-credits`](../../../.config/opencode/local-plugins/server/provider-credits/README.md):
   polls OpenRouter and Exa prepaid balances in the background service and shows
   them in the CLI sidebar, optional prompt footer, and OpenCode Desktop composer
   pill. Clicking a balance opens the provider's billing page.
-- [`permission-mode`](../../.config/opencode/local-plugins/tui/permission-mode/README.md):
+- [`permission-mode`](../../../.config/opencode/local-plugins/tui/permission-mode/README.md):
   toggles the global permission preference with Shift+Tab.
-- [`last-session-tab`](../../.config/opencode/local-plugins/tui/last-session-tab/README.md):
+- [`last-session-tab`](../../../.config/opencode/local-plugins/tui/last-session-tab/README.md):
   switches to the previously active session tab with `` <leader>` `` (configurable via
   `options.bind`).
-- [`queue-command`](../../.config/opencode/local-plugins/tui/queue-command/README.md):
+- [`queue-command`](../../../.config/opencode/local-plugins/tui/queue-command/README.md):
   adds `/queue <message>`, which queues a message for the current session instead of
   sending it right away.
-- [`temp-file-tail`](../../.config/opencode/local-plugins/tui/temp-file-tail/README.md):
+- [`temp-file-tail`](../../../.config/opencode/local-plugins/tui/temp-file-tail/README.md):
   toggles a bottom tmux pane with `<leader>o` while keeping focus in OpenCode.
   It prefers files under `$TMPDIR` written by the active session or its
   descendants, with a global fallback restricted to `$TMPDIR/opencode`.
-- [`otel-status`](../../.config/opencode/local-plugins/server/otel-status/README.md):
+- [`otel-status`](../../../.config/opencode/local-plugins/server/otel-status/README.md):
   shows in the CLI footer whether the collector accepts OTLP requests.
-- [`forge-session-title`](../../.config/opencode/local-plugins/server/forge-session-title/README.md):
+- [`forge-session-title`](../../../.config/opencode/local-plugins/server/forge-session-title/README.md):
   names sessions after the GitHub PR or GitLab MR (`@<author> - Review <topic>`)
   or issue, work item, or epic they work on, supporting full URLs and shorthand
   references (`!123`, `#123`).
-- [`confidential-guard`](../../.config/opencode/local-plugins/server/confidential-guard/README.md):
+- [`confidential-guard`](../../../.config/opencode/local-plugins/server/confidential-guard/README.md):
   loaded on Work machines to detect confidential GitLab items, security repos,
   and RED production tools, withholding confidential output from upstream models
   and automatically switching and locking the session (and its subagents and

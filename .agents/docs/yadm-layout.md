@@ -65,14 +65,34 @@ OpenCode's server config is an explicit managed-file exception: edit
 `opencode.json##template` and render it with `yadm alt`. Its config-writing actions
 are not the source of truth. Copy any shell-setting or `mcp add --global` changes
 into the template before rendering again. See
-[Managed server configuration](opencode.md#managed-server-configuration).
+[Managed server configuration](opencode/README.md#managed-server-configuration).
 
 Some tools save by writing a temporary file and renaming it over the original,
 which replaces the symlink instead of writing through it. Neither approach
 works for those files. Keep the tool's file untracked and put the tracked
 settings in a file that the tool reads in addition, as
-[OpenCode's terminal config](opencode.md#terminal-config) does with
+[OpenCode's terminal config](opencode/README.md#terminal-config) does with
 `cli.base.json`.
+
+### Editing and staging alternate files
+
+Alternates are not additive: yadm links only the best match, so each variant
+must be self-contained. Ordinary tracked files without alternates need no suffix.
+
+YADM creates a symlink for each alternate (for example, `foo.sh` ->
+`foo.sh##os.Darwin`). **Never commit these symlinks**; commit only the files
+with `##` suffixes. `yadm alt` only processes tracked files, so after creating
+an alternate, run `yadm add <file>` and then `yadm alt` to activate its symlink.
+
+1. Use `yadm mv` or `yadm add` on the `##`-suffixed source files, not on the
+   links or rendered files that yadm generates from them.
+1. Check with `yadm status` that no generated link or rendered file is staged.
+1. If one is staged, unstage it with `yadm reset HEAD <path>`.
+
+yadm doesn't remove a link after the last alternate for that name is renamed or
+deleted. The `post_alt` hook runs `prune-dangling-alt-links.zsh`, which deletes
+broken symlinks whose target name contains `##`, only in directories that hold
+tracked files. Run it with `--dry-run` to preview.
 
 ## Script libraries
 
@@ -135,13 +155,43 @@ syntax errors, and registration failures abort before live steps start. An
 individually missing module or alternate link is not detected while others
 remain. Registration-only fixture tests cover the expected machine selections.
 
-Step functions run in the main shell with `ERR_RETURN`. Use `return`, not
-`exit`, and keep shell-option changes local. Shared state persists between
-steps, including Homebrew's running-app snapshot for download approval.
-Failures stop the affected step, not the workflow. `_update_warn` and
-`_update_note` preserve warnings and notes for the summary, and
-`UPDATE_FAILURE_FILE` carries explicit diagnostics from child scripts.
-The final status is nonzero if any step fails.
+Step functions run in the main shell with `ERR_RETURN` and no stdin. The runner
+uses `scripts/lib/update-ui.zsh` to show one spinner line per step, prints
+captured output only when a step fails, ends with the package versions that
+changed, and writes full output to
+`~/.local/state/dotfiles-update/<timestamp>.log`.
+
+- Use `return`, never `exit`, keep shell-option changes local, and add `|| true`
+  for commands whose non-zero status is expected.
+- Code from other projects sourced into the shell, such as zinit, breaks under
+  `ERR_RETURN`. Run it with `setopt local_options no_err_return` and check its
+  results explicitly.
+- `ERR_RETURN` also applies inside glob `e` qualifiers: the first failing test
+  ends the step and reports success. Filter in a loop instead, with the test in
+  an `||` list. `zselect -t` exits 1 on timeout, so write
+  `zselect -t <n> || true` when using it as a sleep.
+- Pass non-interactive flags such as `--yes` or `-y`; steps have no stdin.
+- Shared state persists between steps, including Homebrew's running-app snapshot
+  for download approval. Failures stop the affected step, not the workflow.
+  `_update_warn` (shown under the step and in the final summary) and
+  `_update_note` (appended to the step's result line) surface details; plain
+  output goes to the log only. `UPDATE_FAILURE_FILE` carries explicit
+  diagnostics from child scripts. The final status is nonzero if any step fails.
+- To add a package manager to the change summary, define an
+  `_ui_versions_<name>` function that prints `name<TAB>version` lines and
+  declare it with `_update_watch`. An optional `_ui_detail_<name>` function
+  receives the name and the old and new versions, and appends its output to that
+  package's row under "Upgraded" (the `nvim` source uses it to add the number of
+  commits a plugin moved).
+
+On macOS, the interactive `approve downloads` step follows the Homebrew step.
+It checks only casks installed or upgraded in that run, using Homebrew's artifact
+targets rather than mise shims. CLI tools run with `--version` and a 120-second
+timeout. Apps that need Gatekeeper approval open in the background and quit
+gracefully after starting. Apps running before the Homebrew step, or already
+running when checked, stay open; an existing app process can defer approval
+until its next restart. Failures produce warnings without failing the update.
+The mise tools step does not approve casks or remove quarantine attributes.
 
 Preserve ordering when adding modules. The yadm checkout upgrade (005) runs
 first so dependent maintenance relinks under the upgraded yadm. Package updates
@@ -317,16 +367,9 @@ Renovate proposes updates. For example, the QTS `grc-rs:sync` mise task
 downloads a pinned grc release, and Renovate reads the pin from its
 `# renovate: datasource=... depName=...` comment.
 
-Skills installed by `npx skills` are the exception. They stay tracked so
-upstream changes show up in `yadm diff`.
-
-Install them with the global flag: `npx skills add <repo> -g`. Without `-g`,
-the CLI treats the current directory as a project root, and when the command
-runs from `$HOME`, that root is the yadm checkout. The CLI then writes
-`~/skills-lock.json` and leaves `~/.agents/.skill-lock.json` untouched, while
-its output still claims a global install. Check after installing: the entry
-(source, commit, `skillFolderHash`) must land in `~/.agents/.skill-lock.json`,
-which the `skills` manager reads.
+Skills installed by `npx skills` are the exception: they stay tracked alongside
+`~/.agents/.skill-lock.json` so upstream changes show up in `yadm diff`. Always
+install them with `-g`; see [skill loading](opencode/README.md#skill-loading).
 
 ## Public repository
 

@@ -32,8 +32,8 @@ or when inspecting CI job traces or artifacts in a Forgekeeper linked session.
   which `bootstrap.d/973-setup-clickhouse-credentials.sh` caches from 1Password.
   The skill's `clickhouse_run_select_query` is the `run_query` command in
   current `mcp-clickhouse` releases.
-- For unknown MCP tools, follow the
-  [MCP tool discovery rules](tool-usage.md#mcp-tool-discovery).
+- For unknown MCP tools, run `search({ namespace })` or `search("<keyword>")`
+  inside `execute` as described in `~/.config/opencode/AGENTS.md`.
 - Load [GDK dotfiles guidance](gdk-dotfiles.md) when working with personal files
   synced into `$GDK_ROOT/gitlab`.
 - For GDK jobs on Compute Engine, load the [Compute Engine runbook](gdkbox-gcp.md)
@@ -41,7 +41,7 @@ or when inspecting CI job traces or artifacts in a Forgekeeper linked session.
 
 Work-only skills live in `~/.agents/skills.work`, loaded through `skills`
 in the Work branch of `opencode.json##template`. Keep their links out of the automatically
-discovered shared skill directories. See [skill loading](opencode.md#skill-loading).
+discovered shared skill directories. See [skill loading](opencode/README.md#skill-loading).
 
 ## Refresh a Grafana Playground preview
 
@@ -82,3 +82,21 @@ This example counts records and fails if the stream is empty. Check the tool
 output for download or decompression errors before interpreting the count.
 If the command requires approval, give the owning session the job URL, artifact
 path, and filter to run.
+
+## Formatter rewrites on edit
+
+OpenCode's edit and write tools run the configured formatter on save. In the GitLab
+repository, RuboCop autocorrect rewrites lines that `.rubocop_todo` exempts, so a
+one-line factory edit can reformat unrelated code.
+`Developer/gitlab.com/opencode.jsonc##class.Work` and
+`$GDK_ROOT/gitlab/opencode.jsonc` disable the `rubocop` and `standardrb` formatters
+on save. In isolated checkouts without those configs, check `git diff --stat` after
+editing Ruby files; if unrelated lines changed, restore the file and apply the edit
+from the shell with an exact-match Ruby `sub!` that aborts when nothing matches.
+
+## Context-aware Bundler helper
+
+The autoloaded `be` zsh function (`~/.shellrc/zshrc.d/functions/be`) runs
+`bundle exec` in ordinary repositories. In a GitLab checkout nested below a Caproni
+environment, it runs `.gitlab/caproni/exec.sh bundle exec` instead so development
+commands use the cluster toolbox context through the Caproni execution wrapper.

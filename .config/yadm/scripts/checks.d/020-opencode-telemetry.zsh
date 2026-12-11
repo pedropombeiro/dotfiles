@@ -6,7 +6,7 @@
 # service's launch context while every terminal still reaches the collector.
 # A service that started before tmux was re-signed, or under a tmux server
 # that predates the signature, keeps failing until it restarts. See
-# ~/.agents/docs/opencode-telemetry.md.
+# ~/.agents/docs/opencode/telemetry.md.
 #
 # When the service can't reach the collector, this script sends the same empty
 # OTLP export from this shell (Apple's curl on macOS) to tell a launch-context
@@ -239,7 +239,7 @@ function check_opencode_telemetry() {
       return 1
       ;;
     401|403)
-      print_warn "The collector rejected this shell's credential too (HTTP ${code}); see ~/.agents/docs/opencode-telemetry.md#configure-telemetry-authentication"
+      print_warn "The collector rejected this shell's credential too (HTTP ${code}); see ~/.agents/docs/opencode/telemetry.md#configure-telemetry-authentication"
       return 1
       ;;
     *)

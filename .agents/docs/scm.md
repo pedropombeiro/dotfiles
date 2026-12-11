@@ -25,31 +25,10 @@ editor, prefix with `GIT_EDITOR=true` to prevent the editor from blocking
 
 ### Alternate files
 
-[YADM Layout](yadm-layout.md) owns the alternate conditions (`##class.*`,
-`##os.*`, `##distro.qts`, `##template`) and how to share content between
-variants. Alternates are not additive: yadm links only the best match, so each
-variant must be self-contained.
-
-YADM creates a symlink for each alternate (for example, `foo.sh` ->
-`foo.sh##os.Darwin`). **Never commit these symlinks**; commit only the files
-with `##` suffixes.
-
-`yadm alt` only processes tracked files. After creating an alternate, run
-`yadm add <file>` and then `yadm alt` to activate its symlink.
-
-When renaming or adding alternates:
-
-1. Use `yadm mv` or `yadm add` on the `##`-suffixed source files, not on the links or
-   rendered files that yadm generates from them
-2. Verify with `yadm status` that no generated link or rendered file is staged
-3. If one is staged, use `yadm reset HEAD <path>` to unstage it
-
-Ordinary tracked files without alternates need no suffix.
-
-yadm doesn't remove a link after the last alternate for that name is renamed or
-deleted. The `post_alt` hook runs `prune-dangling-alt-links.zsh`, which deletes
-broken symlinks whose target name contains `##`, only in directories that hold
-tracked files. Run it with `--dry-run` to preview.
+See [YADM Layout](yadm-layout.md#varying-a-file-between-machines) for alternate
+conditions (`##class.*`, `##os.*`, `##distro.qts`, `##template`) and the rules
+for editing, staging, and pruning `##` source files without committing generated
+symlinks.
 
 ### Check and stage new files by path
 

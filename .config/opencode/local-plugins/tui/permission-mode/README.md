@@ -9,7 +9,7 @@ Press Shift+Tab, run `/permission-mode`, or choose **Toggle permission mode** in
 command palette. A toast shows the new mode.
 
 Both `cli.base.json` alternates disable `agent.cycle` to free Shift+Tab. For details,
-see [Terminal config](../../../../../.agents/docs/opencode.md#terminal-config).
+see [Terminal config](../../../../../.agents/docs/opencode/README.md#terminal-config).
 
 ## Behavior
 
@@ -34,4 +34,4 @@ mise exec bun@1.3.10 -- bun test
 ```
 
 For how local plugins load and the rules for editing them, see
-[Explicitly loaded plugin directories](../../../../../.agents/docs/opencode.md#explicitly-loaded-plugin-directories).
+[Explicitly loaded plugin directories](../../../../../.agents/docs/opencode/plugins.md#explicitly-loaded-plugin-directories).

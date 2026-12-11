@@ -177,7 +177,7 @@ file. Uninstall the stray and install under the config key.
 mise derives its config, data, cache, and state directories from the XDG variables. When a
 command overrides them, for example to isolate a test, also set `MISE_CONFIG_DIR`,
 `MISE_DATA_DIR`, `MISE_CACHE_DIR`, and `MISE_STATE_DIR` to their real paths. See
-[Testing with an isolated server](opencode-plugins.md#testing-with-an-isolated-server).
+[Testing with an isolated server](opencode/plugins.md#testing-with-an-isolated-server).
 
 ## Tool postinstall hooks
 

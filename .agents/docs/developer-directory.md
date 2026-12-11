@@ -67,15 +67,13 @@ described below are a macOS arrangement and are not present there.
 
 ## Global agent skills
 
-Some skills link into clones here. Updating the clone updates those skills.
-Shared skills live in `~/.agents/skills`; work-only skills live in
-`~/.agents/skills.work` and load only through the Work configuration.
+Some untracked skill symlinks point into clones under `~/Developer`, so pulling
+the clone updates those skills:
 
 - `gitlab.com/gitlab-org/ai/skills`: shared `write-large-file`, plus work-only
   `glab-glql`, `gitlab-babysit-mr`, and `gitlab-pipeline-watch`.
 - `gitlab.com/gitlab-org/orbit/knowledge-graph`: work-only `orbit`.
 - `github.com/pinchtab/pinchtab`: shared `pinchtab`.
 
-Upstream repository links are generally untracked. Locally maintained skills,
-including the generic `handoff`, and installer-managed snapshots are tracked by
-YADM. See [skill loading](opencode.md#skill-loading) for setup and updates.
+See [skill loading](opencode/README.md#skill-loading) for skill directory scopes,
+tracked snapshots, and update commands.

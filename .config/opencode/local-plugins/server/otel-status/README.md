@@ -38,7 +38,7 @@ alternates.
 | `timeoutSeconds` | `5` | Request timeout, capped at the interval. |
 
 For the host name, NAS access from tmux, and credentials, see
-[Telemetry](../../../../../.agents/docs/opencode.md#telemetry).
+[Telemetry](../../../../../.agents/docs/opencode/telemetry.md).
 
 ## Tests
 
@@ -49,4 +49,4 @@ mise exec bun@1.3.10 -- bun test
 ```
 
 For how local plugins load and the rules for editing them, see
-[Explicitly loaded plugin directories](../../../../../.agents/docs/opencode.md#explicitly-loaded-plugin-directories).
+[Explicitly loaded plugin directories](../../../../../.agents/docs/opencode/plugins.md#explicitly-loaded-plugin-directories).

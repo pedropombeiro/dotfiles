@@ -105,7 +105,7 @@ the public source. Both `relink-dotfiles.zsh` and the Work GDK update module inv
 `gitlab-worktree-setup` invokes it for new worktrees. Edit public skills in their
 source checkout. `dotfiles:update` refreshes that checkout with `--skip-dirty`.
 Machine-wide Work skills belong in
-`~/.agents/skills.work`; see [skill loading](opencode.md#skill-loading).
+`~/.agents/skills.work`; see [skill loading](opencode/README.md#skill-loading).
 
 ## Troubleshooting
 

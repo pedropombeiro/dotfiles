@@ -27,9 +27,9 @@ the task needs them.
 - Before drafting technical prose or a multi-line commit message body, read `~/.agents/docs/writing-style.md` first.
 - Before drafting any English technical prose (commit messages, MR descriptions, review comments, issue replies, documentation, chat answers), apply ASD-STE100 Simplified Technical English per `~/.agents/docs/simplified-technical-english.md`. Use the `asd-ste100` skill when rewriting or linting prose.
 {% if yadm.os == "Darwin" %}
-- Edit rules deny every path under `~/.config/opencode/`, in every workspace. For approved changes that touch it, follow [Protected OpenCode config](~/.agents/docs/opencode.md#protected-opencode-config): build one patch for the whole change set, show it with the shell command `plannotator review --patch-file` (the harness `plannotator` tool cannot open patch files), and give the user the commands to apply it. Never write those files through shell commands.
+- Edit rules deny every path under `~/.config/opencode/`, in every workspace. For approved changes that touch it, follow [Protected OpenCode config](~/.agents/docs/opencode/README.md#protected-opencode-config): build one patch for the whole change set, show it with the shell command `plannotator review --patch-file` (the harness `plannotator` tool cannot open patch files), and give the user the commands to apply it. Never write those files through shell commands.
 {% else %}
-- Edit rules deny every path under `~/.config/opencode/`, in every workspace. For approved changes that touch it, follow [Protected OpenCode config](~/.agents/docs/opencode.md#protected-opencode-config): build one patch for the whole change set, paste it in chat without `index` lines, ask for approval with the `question` tool, and give the user the commands to apply it after approval. Never write those files through shell commands.
+- Edit rules deny every path under `~/.config/opencode/`, in every workspace. For approved changes that touch it, follow [Protected OpenCode config](~/.agents/docs/opencode/README.md#protected-opencode-config): build one patch for the whole change set, paste it in chat without `index` lines, ask for approval with the `question` tool, and give the user the commands to apply it after approval. Never write those files through shell commands.
 {% endif %}
 
 ## Grilling Skill Override
@@ -68,7 +68,7 @@ the task needs them.
 ## Shell Tool
 
 - The shell tool runs `zsh`. Unquoted variables do not split into words, so do not use Bash patterns such as `set -- $var`. Use `${=var}`, parameter expansion (`${var% *}`, `${var#* }`), or arrays.
-- `status` is a read-only special parameter in `zsh`. Save exit codes in `rc=$?`, or run Bash scripts with `bash`. See [Tool Usage](~/.agents/docs/tool-usage.md#shell-tool-runs-zsh).
+- `status` is a read-only special parameter in `zsh`. Save exit codes in `rc=$?`, or run Bash scripts with `bash`.
 
 ## File Conventions
 
@@ -91,4 +91,4 @@ the task needs them.
 - [Writing Style](~/.agents/docs/writing-style.md) - Pedro's tone, formatting, and MR conventions
 - [Simplified Technical English](~/.agents/docs/simplified-technical-english.md) - ASD-STE100 rules, vocabulary, and linters
 - [Developer Directory](~/.agents/docs/developer-directory.md) - Repo clone path convention (`~/Developer/<forge>/<owner>/<repo>`)
-- [Tool Usage](~/.agents/docs/tool-usage.md) - MCP tool discovery, shell-tool zsh rules, and workarounds for tool-layer failures
+- [Tool Usage](~/.agents/docs/tool-usage.md) - Search scoping to tracked files and recovery from file-tool failures

@@ -1,7 +1,7 @@
 # OpenCode Telemetry
 
 Telemetry export from OpenCode sessions, the local Collector relay on macOS, and
-credential setup. For core policies, see [OpenCode Policies](opencode.md).
+credential setup. For core policies, see [OpenCode Policies](README.md).
 
 On macOS, `@devtheops/opencode-plugin-otel` exports OTLP/HTTP to a local Collector at
 `http://127.0.0.1:4318`. The Collector persists requests before acknowledging them,
@@ -27,8 +27,8 @@ OTLP requests to Alloy.
   session in the dashboard's log and trace panels.
 - The macOS Collector runs independently under launchd, so OpenCode needs only
   loopback access. For direct LAN access from tmux, see
-  [Local network access on macOS](tmux.md#local-network-access-on-macos).
-- The [`otel-status`](../../.config/opencode/local-plugins/server/otel-status/README.md)
+  [Local network access on macOS](../tmux.md#local-network-access-on-macos).
+- The [`otel-status`](../../../.config/opencode/local-plugins/server/otel-status/README.md)
   plugin shows in the CLI footer whether the collector accepts OTLP requests. Its
   `endpoint` and `protocol` options must match the exporter's in both `opencode.json`
   template branches. On macOS, green means the local relay accepts requests, not

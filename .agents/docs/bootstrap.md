@@ -47,7 +47,9 @@ source "${YADM_SCRIPTS}/lib/colors.sh"
 `yadm bootstrap` provisions a machine. Run it on first install and on demand,
 for example after a failure or after adding a script. Updates don't run it:
 on macOS, `update.zsh` runs `mise bootstrap` for packages, repositories, and user
-LaunchAgents. See [Mise](mise.md#configuration) for its scope.
+LaunchAgents. See [Mise](mise.md#configuration) for its scope, and
+[Update workflows](yadm-layout.md#update-workflows) for `scripts/update.zsh` and
+`scripts/updates.d/`.
 
 Put anything that must stay converged on every update in the mise
 `[bootstrap.*]` configuration instead of a `bootstrap.d` script. Keep
@@ -61,55 +63,13 @@ can't declare:
 - Lines in root-owned files such as `/etc/hosts`. mise's `[dotfiles] line`
   edits don't use sudo.
 - System `defaults` domains, `nvram`, `pmset`, `systemsetup`, and `duti`.
+- User-domain `defaults write` calls in `defaults.sh`. Under mise they would be
+  re-applied on every update and undo changes made in System Settings.
 
-## Update script steps
-
-On macOS, the interactive `approve downloads` step follows the Homebrew step.
-It checks only casks installed or upgraded in that run, using Homebrew's artifact
-targets rather than mise shims. CLI tools run with `--version` and a 120-second
-timeout. Apps that need Gatekeeper approval open in the background and quit
-gracefully after starting. Apps running before the Homebrew step, or already
-running when checked, stay open. An existing app process can defer approval
-until its next restart. Failures produce warnings without failing the update.
-The mise tools step does not approve casks or remove quarantine attributes.
-
-Bootstrap step `945` uses the same app checks for `/Applications/*.app`,
-including unapproved quarantine flags such as `0181` and `0381`. It also leaves
-existing apps open and quits only apps launched for approval.
-
-`scripts/update.zsh` loads machine-selected modules from `scripts/updates.d/`.
-Modules register ordered steps before the runner starts any work. The runner
-uses `scripts/lib/update-ui.zsh` to show one spinner line per step and prints
-captured output only when a step fails, and ends with the package versions that
-changed. Full output goes to `~/.local/state/dotfiles-update/<timestamp>.log`.
-
-- Put each step in a function and register it with `_step "<label>" <function>`
-  at the start of a line. The step total counts those lines, so put conditions
-  inside the function, not around the `_step` call.
-- Step functions run with `ERR_RETURN` in the main shell: the first failing
-  command fails the step. Use `return`, never `exit`, and add `|| true` for
-  commands whose non-zero status is expected. Code from other projects that's
-  sourced into the shell, such as zinit, breaks under `ERR_RETURN`. Run it with
-  `setopt local_options no_err_return` and check its results explicitly.
-- `ERR_RETURN` also applies inside glob `e` qualifiers: the first failing test
-  ends the step and reports success. Filter in a loop instead, with the test
-  in an `||` list. `zselect -t` exits 1 on timeout, so write
-  `zselect -t <n> || true` when using it as a sleep.
-- Steps have no stdin. Pass non-interactive flags such as `--yes` or `-y`. The
-  entry point primes `sudo` before the first step.
-- Report details with `_update_warn` (shown under the step and in the final
-  summary) or `_update_note` (appended to the step's result line). Plain output
-  goes to the log only.
-- Add a package manager to the change summary with an `_ui_versions_<name>`
-  function that prints `name<TAB>version` lines, then list it in the entry
-  point's `_update_track` call. An optional `_ui_detail_<name>` function
-  receives the name and the old and new versions, and appends its output to
-  that package's row under "Upgraded". The `nvim` source uses it to add the
-  number of commits a plugin moved.
-
-User-domain `defaults write` calls fit `[bootstrap.macos.defaults]`, but they
-stay in `defaults.sh`. Under mise they would be re-applied on every update and
-undo changes made in System Settings.
+Bootstrap step `945` runs the same Gatekeeper app checks as the macOS
+`approve downloads` update step for `/Applications/*.app`, including unapproved
+quarantine flags such as `0181` and `0381`. It leaves existing apps open and
+quits only apps launched for approval.
 
 ## Guidelines
 

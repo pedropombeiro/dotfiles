@@ -1,29 +1,53 @@
 # OpenCode Policies
 
-For everyday controls and common tasks, see the [OpenCode cheat sheet](../../.github/cheatsheets/opencode.md).
-For plugins, telemetry, and models, see [Plugins](opencode-plugins.md),
-[Telemetry](opencode-telemetry.md), and [Models](opencode-models.md).
+For everyday controls and common tasks, see the [OpenCode cheat sheet](../../../.github/cheatsheets/opencode.md).
+For plugins (including [Plan and prose review](plugins.md#plan-and-prose-review)),
+telemetry, and models, see [Plugins](plugins.md),
+[Telemetry](telemetry.md), and [Models](models.md).
 
 ## Skill loading
 
-- Shared skills live in `~/.agents/skills`. OpenCode's global `skills` directory
-  links there. OpenCode also discovers `~/.claude/skills` automatically.
-- Work-only skills live in `~/.agents/skills.work`. Only the Work branch of
-  `opencode.json##template` adds that directory through `skills`.
-- `AGENTS.md##template` gates the Work routing summary and pointer to `~/.agents/docs/work.md`
-  on `yadm.class == "Work"`, and gates Plannotator instructions on `yadm.os == "Darwin"`.
-  OpenCode 2 accepts the `instructions` config field but does not load its entries.
-- Keep work-only skills out of all shared discovery directories. The
-  `sync-work-skills.zsh` helper relocates legacy installations, creates available
-  work-repository links on Work machines, and runs from the relink workflow.
-- `~/.config/yadm/scripts/lib/work-skills.zsh` is the single list of work-only skill
-  names, shared by `sync-work-skills.zsh` and the `run-checks` lock-file check.
-- Use `~/.config/yadm/scripts/sync-work-skills.zsh --update` for upstream skill
-  updates. It skips work-only updates on personal machines and relocates snapshots
-  recreated by the installer. The ClickHouse snapshot and its lock entry remain
-  managed by `npx skills`.
-- `handoff` is a locally maintained, platform-neutral skill tracked by YADM.
-  Do not replace it with a link to the work repository.
+Skills live in three scopes:
+
+- **Shared skills (`~/.agents/skills`):** OpenCode's global `skills` directory
+  links here, and OpenCode also discovers `~/.claude/skills` automatically.
+  This directory holds four sources:
+  - Locally maintained skills tracked by YADM, such as `handoff` (platform-neutral;
+    do not replace it with a link to the work repository).
+  - Untracked symlinks to cloned upstream repositories under `~/Developer`; see
+    [Global agent skills](../developer-directory.md#global-agent-skills).
+  - Snapshots installed by `npx skills`, tracked by YADM alongside
+    `~/.agents/.skill-lock.json` so upstream changes show up in `yadm diff`.
+    Always install them with the global flag (`npx skills add <repo> -g`): without
+    `-g`, the CLI treats `$HOME` as a project root, writes `~/skills-lock.json`,
+    and leaves `~/.agents/.skill-lock.json` untouched while still reporting a
+    global install. Check that the new entry (`source`, `commit`, `skillFolderHash`)
+    lands in `~/.agents/.skill-lock.json`, which the `skills` update manager reads.
+  - Packslip skills bundled with mise tools, synced manually after review via
+    `mise skills sync`; see
+    [Completions and skills policy](../mise.md#completions-and-skills-policy).
+- **Machine-wide Work skills (`~/.agents/skills.work`):** Only the Work branch of
+  `opencode.json##template` loads this directory through `skills`. Keep work-only
+  skills out of all shared discovery directories.
+  - `~/.config/yadm/scripts/lib/work-skills.zsh` is the single list of work-only
+    skill names, shared by `sync-work-skills.zsh` and the `run-checks` lock-file
+    check.
+  - `sync-work-skills.zsh` relocates legacy installations, creates available
+    work-repository links on Work machines, and runs from the relink workflow.
+  - Use `~/.config/yadm/scripts/sync-work-skills.zsh --update` for upstream skill
+    updates. It skips work-only updates on personal machines and relocates
+    snapshots recreated by the installer. The ClickHouse snapshot and its lock
+    entry remain managed by `npx skills`.
+- **GDK worktree skills:** Private GitLab-project skills live in
+  `~/.config/dotfiles/gitlab/`, and public ones live in
+  `~/Developer/gitlab.com/pedropombeiro/gitlab-agent-skills` (linked by
+  `link-gitlab-agent-skills.py`). See
+  [Agent instruction scope](../gdk-dotfiles.md#agent-instruction-scope).
+
+`AGENTS.md##template` gates the Work routing summary and pointer to
+`~/.agents/docs/work.md` on `yadm.class == "Work"`, and gates Plannotator
+instructions on `yadm.os == "Darwin"`. OpenCode 2 accepts the `instructions`
+config field but does not load its entries.
 
 The background service reloads config from watched config directories
 automatically; run `opencode reload` to force it, and `opencode service restart`
@@ -34,24 +58,30 @@ joins the tool catalog, and a disabled one leaves it.
 the merged result. Project-local skills remain scoped to their repository.
 Permission `allow` entries do not form an allowlist.
 
-## Plan review
+## Web search
 
-Send every implementation plan an agent produces through Plannotator for
-approval, and wait for the decision before treating the plan as agreed. The
-global `AGENTS.md` Plannotator bullet covers all produced plans, including
-reference plans gated on a future release that nothing can implement today:
-classify a plan by when it applies, never by whether it needs review. Open it
-with the `plannotator` tool (`annotate` action, `gate: true`), or submit it
-with `submit_plan` when the plan agent produced it.
+OpenCode's built-in `websearch` tool uses the provider set by `websearch.provider`.
+With `"random"`, selection can pick the hosted search provider in the OpenCode
+Console. That backend returns HTTP 402 when the workspace balance is too low or a
+spending limit blocks the search. `opencode.json##template` pins
+`"provider": "exa"`, which uses the `/connect` Exa credential. When a search
+returns HTTP 402, check the Billing page at `console.opencode.ai` before you blame
+provider API keys.
 
-Plannotator is macOS-only, and `AGENTS.md##template` hides its instructions on
-other hosts, while this section stays visible everywhere. On non-macOS hosts,
-paste the plan in chat and ask for approval with the `question` tool, the same
-fallback [Protected OpenCode config](#protected-opencode-config) uses for
-patch reviews.
+On non-Work machines (`Personal` and `NAS`), `opencode.json##template` also
+configures Exa's keyless hosted MCP server under the `websearch` namespace (not
+`exa`). Run `search({ namespace: "websearch" })` inside `execute` to inspect
+`web_search_exa`, `web_fetch_exa`, and `web_search_advanced_exa`. Work machines
+omit this MCP server, so use the built-in `websearch` tool there.
 
-Directly approved work needs no gate, but the follow-up plan for the remaining
-work does.
+## PinchTab browser
+
+PinchTab requires Google Chrome. The NAS has no local browser, so don't offer local
+browser automation or an interactive sign-in there. Confirm that a browser is
+available in the execution environment before proposing browser-based work. On the
+NAS, prefer a supported API or ask the user to complete the UI step on their device.
+Installing or configuring a browser requires separate approval. Don't substitute
+another browser for Chrome.
 
 ## Permission audits
 
@@ -112,9 +142,12 @@ When the user approves a change that touches this directory, deliver it as a pat
    `a/.config/opencode/AGENTS.md##template`. Include files outside the protected directory
    too, so the user reviews and applies the change set at once.
 1. Edit only the copies under `b/`. Create new files only under `b/`.
-1. From the scratch directory, run `git diff --no-index --no-prefix a b > change.patch`.
-   Exit status 1 means the trees differ. Don't use plain `diff -u`: Plannotator shows a
-   patch without `diff --git` headers as empty, and still reports "no changes requested".
+1. From the scratch directory, run
+   `git diff --no-index --no-prefix --no-renames a b > change.patch`.
+   Exit status 1 means the trees differ. `--no-renames` avoids `rename from a/...`
+   headers that `git apply` rejects when a patch moves files. Don't use plain
+   `diff -u`: Plannotator shows a patch without `diff --git` headers as empty,
+   and still reports "no changes requested".
 1. Run `~/.config/yadm/scripts/validators/check-yadm-patch.sh <path>/change.patch`
    using the patch's absolute path. The helper rejects option flags and checks the
    patch against `$HOME` without applying it (the config denies `yadm apply` for
@@ -276,7 +309,7 @@ and `cli.base.json##class.Work` instead. `~/.config/yadm/scripts/sync-opencode-c
   writing strict JSON to `cli.json`.
 
 Both `cli.base.json` alternates disable `agent.cycle`, so Shift+Tab is free for the
-[`permission-mode`](../../.config/opencode/local-plugins/tui/permission-mode/README.md)
+[`permission-mode`](../../../.config/opencode/local-plugins/tui/permission-mode/README.md)
 plugin. Tab still cycles agents in reverse, and the agent picker remains available.
 
 ## Managed server configuration
@@ -369,7 +402,7 @@ are not part of the request. No archiving or session deletion is needed.
   --git-dir ... --work-tree "$HOME"`. Only the commit itself calls `yadm`. Avoid `yadm` in any
   interactive hot path.
 - **Model**: uses `OPENCODE_FAST_MODEL` from mise
-  (see [Models](opencode-models.md)), with `OPENCODE_DUO_FAST_MODEL` in
+  (see [Models](models.md)), with `OPENCODE_DUO_FAST_MODEL` in
   confidential/security repos, branches, or unverified GitLab branch issues, and
   `OPENCODE_OFFLINE_MODEL` when offline on machines that allow it.
   `OPENCODE_COMMIT_MODEL` overrides default and offline selection, and is

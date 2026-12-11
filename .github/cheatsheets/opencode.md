@@ -25,7 +25,7 @@ The tmux prefix is `Ctrl+B`, separate from OpenCode's leader.
 | Page through the transcript | `Page Up` / `Page Down` | Work also maps `Home` / `End` to paging |
 | Jump to the first / last message | `Ctrl+G` / `Ctrl+Alt+G` | Same on every machine |
 
-The [tracked terminal config](../../.agents/docs/opencode.md#terminal-config) overrides UI settings
+The [tracked terminal config](../../.agents/docs/opencode/README.md#terminal-config) overrides UI settings
 for these custom bindings. See the [upstream keybind reference](https://opencode.ai/docs/cli/keybinds)
 for other defaults.
 
@@ -97,6 +97,6 @@ Paths below are relative to `~/.config/opencode/` unless stated otherwise.
 | Read logs | Follow `~/.local/share/opencode/log/opencode.log`. Filter `role=server` or `role=cli`. Redact sensitive content before sharing. |
 | Permission toggle refuses to change | Check for `--auto` or `session.permissions` in `OPENCODE_CLI_CONFIG_CONTENT`. |
 
-See [OpenCode policies](../../.agents/docs/opencode.md) for configuration ownership, model defaults,
+See [OpenCode policies](../../.agents/docs/opencode/README.md) for configuration ownership, model defaults,
 and telemetry, or [upstream troubleshooting](https://opencode.ai/docs/troubleshooting)
 for diagnostics. Don't delete the database or service files to troubleshoot.

@@ -131,12 +131,8 @@ Create files in `~/.shellrc/zshrc.d/functions/`:
 - No file extension needed
 - Functions are autoloaded on first use
 
-### Context-Aware Bundler Helper
-
-The `be` function runs `bundle exec` in ordinary repositories. In a GitLab
-checkout nested below a Caproni environment, it runs
-`.gitlab/caproni/exec.sh bundle exec` instead so development commands use the
-cluster toolbox context through the Caproni execution wrapper.
+For GitLab-specific shell helpers such as the Caproni-aware `be` function, see
+[Work instructions](work.md#context-aware-bundler-helper).
 
 ## Plugin Load Order (zinit turbo)
 

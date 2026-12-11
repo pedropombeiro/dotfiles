@@ -160,7 +160,7 @@
 {% endif %}
     {
       // macOS uses a disk-backed local relay. NAS exports directly to Alloy.
-      // See ~/.agents/docs/opencode.md#telemetry.
+      // See ~/.agents/docs/opencode/telemetry.md.
       "package": "@devtheops/opencode-plugin-otel@2.1.0",
       "options": {
         "enabled": true,

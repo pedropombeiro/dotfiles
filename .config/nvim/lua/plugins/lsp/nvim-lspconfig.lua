@@ -77,8 +77,17 @@ local function on_attach(client, bufnr)
   wk.add({
     buffer = bufnr,
     -- Diagnostics (always available)
-    { "[d", function() vim.diagnostic.jump({ count = -1 }) end, desc = "Previous LSP diagnostic" },
-    { "]d", function() vim.diagnostic.jump({ count = 1 }) end, desc = "Next LSP diagnostic" },
+    { "[d", function()
+        -- 0.13 opens the float via diagnostic jump.on_jump; 0.12 needs float = true.
+        local opts = { count = -1 }
+        if vim.fn.has("nvim-0.13") == 0 then opts.float = true end
+        vim.diagnostic.jump(opts)
+      end, desc = "Previous LSP diagnostic" },
+    { "]d", function()
+        local opts = { count = 1 }
+        if vim.fn.has("nvim-0.13") == 0 then opts.float = true end
+        vim.diagnostic.jump(opts)
+      end, desc = "Next LSP diagnostic" },
     -- Rename
     { "<f2>", function() vim.lsp.buf.rename() end, desc = "Rename symbol" },
     { "grn", function() vim.lsp.buf.rename() end, desc = "Rename symbol" },

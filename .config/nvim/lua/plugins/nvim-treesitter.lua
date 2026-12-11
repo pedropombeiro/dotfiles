@@ -104,6 +104,11 @@ return {
         goto_previous_start = { ["[m"] = "@function.outer", ["[c"] = "@class.outer", ["[a"] = "@parameter.inner" },
         goto_previous_end = { ["[M"] = "@function.outer", ["[A"] = "@parameter.inner" },
       }
+      -- 0.13 frees ]C/[C for builtin multicursor; 0.12 keeps the class-end moves.
+      if vim.fn.has("nvim-0.13") == 0 then
+        moves.goto_next_end["]C"] = "@class.outer"
+        moves.goto_previous_end["[C"] = "@class.outer"
+      end
       ---@type LazyKeysSpec[]
       local ret = {
         -- select
@@ -285,14 +290,24 @@ return {
           if vim.tbl_get(opts, "indent", "enable") ~= false and M.have(ev.match, "indents") then
             -- These filetypes have better indenting from their runtime ftplugin.
             if not vim.tbl_contains({ "eruby", "html", "python", "css", "rust" }, ev.match) then
-              vim.bo[ev.buf].indentexpr = TS.indentexpr
+              if vim.fn.has("nvim-0.13") == 1 then
+                vim.bo[ev.buf].indentexpr = TS.indentexpr
+              else
+                -- 0.12 rejects function-valued options; use the v:lua string form.
+                vim.api.nvim_set_option_value("indentexpr", "v:lua.require'nvim-treesitter'.indentexpr()", { scope = "local" })
+              end
             end
           end
 
           -- folds
           if vim.tbl_get(opts, "folds", "enable") ~= false and M.have(ev.match, "folds") then
-            vim.wo.foldmethod = "expr"
-            vim.wo.foldexpr = vim.treesitter.foldexpr
+            if vim.fn.has("nvim-0.13") == 1 then
+              vim.wo.foldmethod = "expr"
+              vim.wo.foldexpr = vim.treesitter.foldexpr
+            else
+              vim.api.nvim_set_option_value("foldmethod", "expr", { scope = "local" })
+              vim.api.nvim_set_option_value("foldexpr", "v:lua.vim.treesitter.foldexpr()", { scope = "local" })
+            end
           end
         end,
       })

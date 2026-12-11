@@ -173,6 +173,11 @@ return {
     },
   },
   {
+    "tpope/vim-repeat", -- repeat.vim: enable repeating supported plugin maps with '.'
+    keys = ".",
+    cond = function() return vim.fn.has("nvim-0.13") == 0 end, -- 0.13 repeats via CmdAtom instead
+  },
+  {
     "nvim-mini/mini.surround",
     version = false,
     event = { "BufReadPre", "BufNewFile" },

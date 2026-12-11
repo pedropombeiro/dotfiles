@@ -33,6 +33,13 @@ end
 
 -- Install plugins
 -- https://github.com/folke/lazy.nvim
+-- On 0.12, netrw must stay off so yazi owns directories and gx; 0.13 ships
+-- the builtin dir handler (:help dir-disable) and needs netrwPlugin enabled.
+local disabled_plugins = { "gzip", "tarPlugin", "tutor" }
+if vim.fn.has("nvim-0.13") == 0 then
+  -- 0.12 shipped zipPlugin; it is not needed.
+  table.insert(disabled_plugins, "zipPlugin")
+end
 require("lazy").setup({
   spec = {
     { import = "plugins" },
@@ -64,13 +71,7 @@ require("lazy").setup({
     reset_packpath = true,
     rtp = {
       -- disable some rtp plugins
-      disabled_plugins = {
-        "gzip",
-        -- "matchit",
-        -- "matchparen",
-        "tarPlugin",
-        "tutor",
-      },
+      disabled_plugins = disabled_plugins,
     },
   },
   ui = {

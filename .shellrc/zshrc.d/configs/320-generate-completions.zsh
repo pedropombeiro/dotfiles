@@ -31,6 +31,7 @@ _generate_completion opencode 'opencode --completions zsh'
 _generate_completion sesh 'sesh completion zsh'
 _generate_completion op 'op completion zsh'
 _generate_completion cheat 'cheat --completion zsh' binary
+_generate_completion netbird 'netbird completion zsh' binary
 # Turn Carapace's snippet into an autoloaded `_carapace` function. Keep its
 # command list as a comment instead of registering every command, so
 # 595-carapace.zsh can use it only where no other completion exists. Drop the

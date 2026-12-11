@@ -18,7 +18,7 @@ CARGO_HOME = "/opt/share/cargo"
 
 [tools]
 # Python uses the GNU precompiled build selected above.
-python = "3.15.2"
+python = "3.15.3"
 # Use the unofficial glibc-217 Node build.
 node = "26.14.0"
 # Include the musl target for tools built from source on QTS.

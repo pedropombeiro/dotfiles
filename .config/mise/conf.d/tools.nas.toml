@@ -13,7 +13,7 @@
 "aqua:x-motemen/ghq" = "latest"
 
 [tools."github:grafana/mcp-grafana"]
-version = "2.5.0"
+version = "2.6.0"
 lazy = true
 lazy_bins = ["mcp-grafana"]
 

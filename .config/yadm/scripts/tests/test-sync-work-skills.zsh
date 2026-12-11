@@ -51,7 +51,7 @@ case "$FIXTURE_MODE" in
   failure) exit 7 ;;
   update|partial-failure)
     # Match the updater replacing the canonical symlink with a new snapshot.
-    unlink "$shared"
+    command rm -f -- "$shared"
     mkdir "$shared"
     print updated > "$shared/SKILL.md"
     jq '.skills.esquery.skillFolderHash = "updated"' "$HOME/.agents/.skill-lock.json" > "$HOME/new-lock"
@@ -93,7 +93,7 @@ test_expect_status 'link Work skills and migrate guided review' 0 zsh -df "$scri
 [[ -L "$guided_target" && $(readlink "$guided_target") == "$guided_source" ]] || fail 'guided review still uses upstream'
 test_expect_status 'keep local guided review on repeated sync' 0 zsh -df "$scripts/sync-work-skills.zsh"
 [[ $(<"$guided_target/SKILL.md") == local-guided-review ]] || fail 'local guided review changed'
-unlink "$guided_target"
+command rm -f -- "$guided_target"
 test_expect_status 'link guided review on a fresh Work setup' 0 zsh -df "$scripts/sync-work-skills.zsh"
 [[ -L "$guided_target" && $(readlink "$guided_target") == "$guided_source" ]] || fail 'fresh Work setup did not link local guided review'
 for name in "${trial_work[@]}"; do

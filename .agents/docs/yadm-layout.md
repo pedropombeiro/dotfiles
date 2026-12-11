@@ -224,13 +224,21 @@ files in filename order, continues after failures, and exits nonzero if any suit
 fails or no suites are found. CI has a 10-minute job timeout. Run an individual
 suite directly with `zsh -df path/to/test-name.zsh`.
 
+A suite that lacks a platform dependency skips itself: it prints lines starting
+with `SKIP:`, exits 0, and the runner counts it as skipped while still failing
+on real failures. The NAS does not run ruby, so `test-git-helpers` skips there,
+and `test-raycast-import` skips because `shasum` is unavailable. The runner
+captures each suite's output and prints it when the suite exits.
+
 Keep shell-semantic tests in Zsh. For isolated command fixtures, source
 `scripts/tests/lib/test-helpers.zsh`, resolve production paths, then call
 `test_sandbox dependency...` and install `trap test_cleanup EXIT` at suite scope.
 The helper creates a temporary home, working directory, XDG directories, and tool
 path. It clears inherited Git and mise overrides and resolves dependencies
 without mise shims, which otherwise consult host configuration after `HOME`
-changes. `test_stub` installs executable fixture commands. `test_expect_status`
+changes. `test_require_non_shim` skips the suite when a dependency is
+unavailable off the shim path. `test_stub` installs executable fixture
+commands. `test_expect_status`
 captures command output and reports status mismatches, and `test_assert_equal`
 shows unified diffs. Keep expected machine selections independent of production
 discovery and update them when adding or renaming modules.

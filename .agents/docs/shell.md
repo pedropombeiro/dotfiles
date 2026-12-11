@@ -308,6 +308,32 @@ Keep `SHARE_HISTORY` for cross-pane history. It already appends commands, so
 `INC_APPEND_HISTORY` is disabled. Verify the policy independently of shell
 startup with `zsh -df ~/.config/yadm/scripts/tests/test-shell-history.zsh`.
 
+## Testing interactive zsh and completions
+
+Check completion changes in two layers:
+
+1. Check registration and candidates headlessly. Inspect `$_comps[<cmd>]` in a fresh
+   interactive shell. Run the tool's completion command, such as `<cmd> __complete`,
+   to check its candidates.
+1. Use `zsh/zpty` for end-to-end tests of `zle`, prompts, and Tab completion.
+   `zsh/zpty` works in OpenCode agent shells, as in
+   `~/.config/yadm/scripts/tests/test-iterm2-subtitle.zsh` and
+   `~/.config/yadm/scripts/tests/test-opencode-goto-waiting.zsh`.
+
+The `zpty -r` builtin takes `zpty -r [ -t ] name [ param [ pattern ] ]`:
+
+- Omit `param` to write the captured output to standard output (`zpty -rt zt`).
+- Pass a variable name as `param` to store the output without printing it
+  (`zpty -r -t zt chunk`).
+- Loop non-blocking reads (`while zpty -r -t zt chunk; do out+=$chunk; done`) to
+  drain buffered output.
+
+Do not pass a glob pattern without a variable name, such as `zpty -rt zt "*"`. Zsh
+parses `"*"` as `param` and prints `not an identifier: *` to standard error. It writes
+0 bytes to standard output, aborts the remaining commands, and still exits with status 0.
+Do not pass `"*"` as `pattern` either (`zpty -rt zt buf "*"`). `zpty -r` reads byte by
+byte and stops after the first byte matches.
+
 ## Key Integrations
 
 | Tool          | Purpose                        |

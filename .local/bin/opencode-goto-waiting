@@ -3,6 +3,49 @@
 
 set -o pipefail
 
+# Request a path from an indicator HTTP socket and print the response body.
+# Prefers curl on libcurl builds with UnixSockets support; otherwise falls
+# back to a python3 client, because a libcurl without UnixSockets silently
+# connects to TCP localhost instead of the socket (seen on QTS).
+socket_request() {
+  # $1 socket path, $2 request path, $3 method (default GET),
+  # $4 timeout in seconds (default 1).
+  local socket=$1 path=$2 method=${3:-GET} timeout=${4:-1}
+  if [[ $(curl --version 2>/dev/null) == *UnixSockets* ]]; then
+    curl --silent --show-error --fail --max-time "$timeout" \
+      --unix-socket "$socket" -X "$method" "http://localhost$path"
+    return
+  fi
+  python3 - "$socket" "$path" "$method" "$timeout" <<'PY'
+import http.client
+import socket
+import sys
+
+
+class UnixConnection(http.client.HTTPConnection):
+    def __init__(self, unix_path, timeout):
+        super().__init__("localhost", timeout=timeout)
+        self.unix_path = unix_path
+
+    def connect(self):
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.settimeout(self.timeout)
+        sock.connect(self.unix_path)
+        self.sock = sock
+
+
+connection = UnixConnection(sys.argv[1], float(sys.argv[4]))
+try:
+    connection.request(sys.argv[3], sys.argv[2])
+    response = connection.getresponse()
+    body = response.read()
+except (OSError, http.client.HTTPException):
+    sys.exit(7)
+sys.stdout.write(body.decode())
+sys.exit(0 if response.status == 200 else 22)
+PY
+}
+
 TMUX_BIN=${TMUX_BIN:-/opt/homebrew/bin/tmux}
 CURSOR_OPTION=@opencode-goto-cursor
 # Per-session option remembering which terminal tab last displayed a session, so a
@@ -173,8 +216,7 @@ discover_server_candidates() {
     while read -r option _; do
       [[ $option == @opencode-tui-target-* ]] || continue
       socket=$("$TMUX_BIN" show-option -pqv -t "$pane_id" "$option" 2>/dev/null)
-      if info=$(curl --silent --show-error --fail --max-time 1 --unix-socket "$socket" \
-        http://localhost/info 2>/dev/null) &&
+      if info=$(socket_request "$socket" /info 2>/dev/null) &&
         tui_dir=$(jq -er 'if type == "object" and ((.directory == null) or (.directory | type == "string")) then (.directory // "") else error("Invalid info") end' <<<"$info" 2>/dev/null); then
         [[ -n $tui_dir ]] || continue
         tui_dir=$(normalize_dir "$tui_dir")
@@ -244,9 +286,8 @@ while IFS='|' read -r window_id session_name window_index; do
       [[ $option == @opencode-waiting-target-* ]] || continue
       had_targets=true
       socket=$("$TMUX_BIN" show-option -pqv -t "$pane_id" "$option" 2>/dev/null)
-      if sessions=$(curl --silent --show-error --fail --max-time 1 --unix-socket "$socket" \
-        http://localhost/waiting 2>/dev/null) &&
-        session_ids=$(jq -er 'if type == "array" and all(.[]; type == "string" and test("^ses[a-zA-Z0-9_-]+$")) then sort | .[] else error("Invalid sessions") end' <<<"$sessions"); then
+      if sessions=$(socket_request "$socket" /waiting 2>/dev/null) &&
+        session_ids=$(jq -er 'if type == "array" and all(.[]; type == "string" and test("^ses[a-zA-Z0-9_-]+$")) then sort | .[] else error("Invalid sessions") end' <<<"$sessions" 2>/dev/null); then
         while IFS= read -r session_id; do
           candidates+=("$window_id|$session_name|$window_index|$pane_id|$socket|$session_id")
           window_waiting=true
@@ -350,8 +391,7 @@ if [[ $DRY_RUN == true ]]; then
 fi
 
 if [[ -n $target_socket ]]; then
-  result=$(curl --silent --show-error --fail --max-time 4 --unix-socket "$target_socket" \
-    -X POST "http://localhost/$socket_action/$target_session_id") || exit 5
+  result=$(socket_request "$target_socket" "/$socket_action/$target_session_id" POST 4) || exit 5
   [[ $result == true ]] || exit 5
 fi
 

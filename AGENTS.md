@@ -9,6 +9,7 @@ This file contains core instructions applicable to most tasks. For specialized t
 - [Bootstrap](~/.agents/docs/bootstrap.md) - YADM bootstrap scripts for system setup
 - [Health checks](~/.agents/docs/yadm-layout.md#add-a-health-check) - Check ownership, modules, machine selection, and tests
 - [Tmux](~/.agents/docs/tmux.md) - Configuration structure, plugins, and shell integration
+- [Yazi](~/.agents/docs/yazi.md) - Package URL resolution (`ya pkg`), source audits, and update checks
 - [OpenCode](~/.agents/docs/opencode.md) - Policy overrides and runtime behaviors
 - [Architecture Decisions](~/.agents/docs/adr/) - ADRs for key tool choices
 

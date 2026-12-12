@@ -20,7 +20,7 @@ sync_work_skills() {
         if [[ ! -e "${target}" && ! -L "${target}" ]]; then
           ln -s "${source:A}" "${target}"
         fi
-        unlink "${source}"
+        command rm -f -- "${source}"
       elif [[ ! -e "${target}" && ! -L "${target}" ]]; then
         mv "${source}" "${target}"
       elif [[ -d "${target}" && ! -L "${target}" ]] &&

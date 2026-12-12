@@ -5,6 +5,7 @@ setopt err_exit pipe_fail
 scripts=${0:A:h:h}
 import_script=${scripts:h}/bootstrap.d/942-import-raycast-settings.sh##os.Darwin
 source "$scripts/tests/lib/test-helpers.zsh"
+test_require_non_shim shasum
 test_sandbox bash python3 mkdir shasum cut touch cat rm
 trap test_cleanup EXIT
 unset RAYCAST_FORCE_IMPORT

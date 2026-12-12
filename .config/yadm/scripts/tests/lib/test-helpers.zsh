@@ -6,6 +6,18 @@ test_fail() {
   exit 1
 }
 
+# Skip the suite when a non-shim tool is unavailable. A platform gap is not
+# a regression: the suite emits a SKIP: line that run-tests.zsh counts.
+test_require_non_shim() {
+  local tool
+  local -a search_path=("${(@)path:#*/mise/shims}")
+  for tool in "$@"; do
+    # local keeps a failing whence from tripping err_exit in caller suites.
+    local resolved=$(PATH="${(j/:/)search_path}" whence -p "$tool")
+    [[ -n $resolved ]] || { print -ru2 -- "SKIP: missing non-shim test dependency: $tool"; exit 0 }
+  done
+}
+
 test_sandbox() {
   local tool name
   # Resolve tools without mise shims, which read host configuration after HOME
@@ -44,7 +56,8 @@ test_cleanup() {
 # Usage: test_stub command <<'SCRIPT' ... SCRIPT
 test_stub() {
   # Never write through a dependency symlink into the real tool.
-  [[ ! -L $TEST_SANDBOX/bin/$1 ]] || unlink "$TEST_SANDBOX/bin/$1"
+  # rm removes the link itself, matching unlink, without needing coreutils.
+  [[ ! -L $TEST_SANDBOX/bin/$1 ]] || command rm -f -- "$TEST_SANDBOX/bin/$1"
   cat > "$TEST_SANDBOX/bin/$1"
   chmod +x "$TEST_SANDBOX/bin/$1"
 }

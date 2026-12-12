@@ -17,7 +17,7 @@ mkdir -p "$temporary/home/Developer/gitlab.com/team/not-a-repo"
 mkdir -p "$temporary/home/Developer/github.com/pedropombeiro/new-project/nested/embedded/.git"
 ln -s "$temporary/home/Developer" "$temporary/home/Developer/loop"
 # Resolve mise-managed tools before HOME changes to the fixture directory.
-for jq_path in ${(f)$(whence -pa jq)} /opt/homebrew/bin/jq /usr/local/bin/jq /usr/bin/jq; do
+for jq_path in "${(f)$(whence -pa jq)}" /opt/homebrew/bin/jq /usr/local/bin/jq /usr/bin/jq; do
   [[ $jq_path == */mise/shims/* ]] && continue
   [[ -x $jq_path ]] || continue
   ln -s "$jq_path" "$temporary/bin/jq"

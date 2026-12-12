@@ -4,6 +4,16 @@
 emulate -LR zsh
 setopt err_return pipefail
 
+# Skip on machines without ruby, or whose ruby lacks the json stdlib.
+if ! command -v ruby >/dev/null 2>&1; then
+  print -ru2 -- 'SKIP: ruby is not installed'
+  exit 0
+fi
+if ! ruby -e 'require "json"' 2>/dev/null; then
+  print -ru2 -- 'SKIP: ruby json stdlib unavailable'
+  exit 0
+fi
+
 root=${0:A:h:h:h:h:h}
 helper="$root/.shellrc/zshrc.d/functions/scripts/git-helpers.rb"
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/git-helpers-test.XXXXXXXX")

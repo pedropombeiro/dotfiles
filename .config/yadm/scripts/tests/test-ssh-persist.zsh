@@ -32,9 +32,10 @@ assert_not_contains() {
 }
 
 # The stub writes TEST_SSH_LOG_<n> to the -E file and exits TEST_SSH_STATUS_<n>
-# on attempt n.
+# on attempt n. env keeps the shebang working where /bin/zsh is absent; a
+# failed exec returns 255 there, which ssh_persist would retry forever.
 test_stub ssh <<'SCRIPT'
-#!/bin/zsh
+#!/usr/bin/env zsh
 [[ $1 == -E ]] || { print -u2 "missing -E"; exit 99; }
 log=$2
 count_file="$TEST_SANDBOX/ssh-count"

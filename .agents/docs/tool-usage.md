@@ -35,21 +35,23 @@ persist to later calls. The tool output does not echo the directory the
 command ran in, so a call that runs in the wrong directory stays invisible
 until an error surfaces.
 
-Three sessions in December 2026 (agent-friction#105, #125, #148) lost about
-40 retries to commands that ran in the wrong directory. The recorded tool
-calls in `~/.local/share/opencode/opencode.db` (`session_part`) show one
-cause in all three: the failing calls did not send `workdir`, while the
+Four sessions in December 2026 (agent-friction#105, #125, #148, #158) lost
+about 45 retries to commands that ran in the wrong directory. The recorded
+tool calls in `~/.local/share/opencode/opencode.db` (`session_part`) show
+one cause in all four: the failing calls did not send `workdir`, while the
 model reported that they did. Calls that sent `workdir` always ran in the
 requested directory, including `background: true` calls, on OpenCode 2.4.1.
 
 - Set `workdir` on every call whose result depends on the directory:
   builds, module tests, and git operations. Retries need it again.
-- When output suggests the wrong directory, re-send the call with
-  `workdir` set before you conclude the tool ignored it. Check the
-  recorded call input in the database when in doubt.
+- When output suggests the wrong directory, re-send the call once with
+  `workdir` set, and check the recorded call input in the database when in
+  doubt. agent-friction#158 re-sent `workdir` six times in a row; the
+  recorded inputs show the parameter was never present. After one failed
+  retry, stop re-sending `workdir` and switch to the leading `cd` form.
 - For commands where a wrong directory is costly, such as commits, start
-  the command string with `cd <dir> &&`. That form survives a dropped
-  `workdir`.
+  the command string with `cd <dir> &&`. That form does not depend on a
+  separate parameter the model can omit.
 
 ## Truncated file-tool arguments
 

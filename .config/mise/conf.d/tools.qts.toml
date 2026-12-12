@@ -19,9 +19,9 @@ CARGO_HOME = "/opt/share/cargo"
 [tool_alias]
 # Core bun has no build that runs on QTS: the musl libc setting above makes mise
 # download the musl build, and QTS has no musl loader, so the install verify step
-# fails and the install directory stays empty. The npm backend installs a
-# glibc-linked binary that runs on glibc 2.21. Route bun to it, so project
-# mise.toml files can keep the plain `bun` pin.
+# fails and the install directory stays empty. Route bun to the npm backend, so
+# project mise.toml files can keep the plain `bun` pin. The pin must set
+# allow_builds: see the tools section below.
 bun = "npm:bun"
 
 [tools]
@@ -29,8 +29,11 @@ bun = "npm:bun"
 python = "3.15.3"
 # Use the unofficial glibc-217 Node build.
 node = "26.14.0"
-# Served by the npm backend through the alias above.
-bun = "1.4.5"
+# Served by the npm backend through the alias above. The npm backend skips
+# lifecycle scripts by default, which leaves only bun's "postinstall not run"
+# launcher stub. allow_builds lets bun's postinstall download the real
+# glibc-linked binary, which runs on glibc 2.21.
+bun = { version = "1.4.5", allow_builds = ["bun"] }
 # Include the musl target for tools built from source on QTS.
 rust = { version = "1.100.1", profile = "minimal", targets = "x86_64-unknown-linux-musl" }
 # greenlet's wheels need glibc 2.24+, so it builds from source here. Entware GCC's

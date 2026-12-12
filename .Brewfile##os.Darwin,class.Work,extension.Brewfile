@@ -69,6 +69,8 @@ brew "docker-buildx"
 brew "docker-credential-helper"
 # Text processing system for reStructuredText
 brew "docutils"
+# Command-line DNS Client for Humans
+brew "doggo"
 # GNU version of the tar archiving utility
 brew "gnu-tar"
 # Debian package management system

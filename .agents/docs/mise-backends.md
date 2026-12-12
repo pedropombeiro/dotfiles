@@ -97,3 +97,36 @@ Prefer version-scoped exceptions and record their rationale in a config comment.
 `RE2 not usable, falling back to RegExp` from Renovate requires action: aube
 denies the optional native dependency's build by default. Add
 `allow_builds = ["re2"]` to that tool.
+
+## bun
+
+On QTS, the core `bun` backend cannot install. `tools.qts.toml` sets
+`libc = "musl"`, so mise downloads the musl build. QTS has no musl loader, so
+the install verify step fails with `No such file or directory`. The install
+directory stays empty or missing. Run `MISE_VERBOSE=1 mise install
+bun@<version>` to see the install error. The npm backend installs a
+glibc-linked binary that runs on glibc 2.21.
+
+The QTS config routes `bun` to the npm backend, so project `mise.toml` files
+keep the plain `bun` pin:
+
+```toml
+[tool_alias]
+bun = "npm:bun"
+
+[tools]
+bun = "1.4.5"
+```
+
+The alias lives in global config. From mise 2026.9.9, a global backend alias
+wins over a project-local alias. Keep the version pin in project or fragment
+configs. The alias only selects the backend.
+
+### Shims and pipes
+
+`mise use -g bun@<version>` creates `~/.local/share/mise/shims/bun`, which
+takes precedence over an npm-global bun that works. A failed core install
+leaves that shim returning a mise error for every bun call. A pipe hides the
+failure: `bun install 2>&1 | tail` reports the tail exit status, so a missing
+`node_modules` looks like success. Run shim calls unpiped, or check
+`${pipestatus[1]}` in zsh.

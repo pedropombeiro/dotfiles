@@ -16,11 +16,21 @@ precompiled_os = "unknown-linux-gnu"
 # Entware exports this only in login shells; mise must use one Rust proxy path everywhere.
 CARGO_HOME = "/opt/share/cargo"
 
+[tool_alias]
+# Core bun has no build that runs on QTS: the musl libc setting above makes mise
+# download the musl build, and QTS has no musl loader, so the install verify step
+# fails and the install directory stays empty. The npm backend installs a
+# glibc-linked binary that runs on glibc 2.21. Route bun to it, so project
+# mise.toml files can keep the plain `bun` pin.
+bun = "npm:bun"
+
 [tools]
 # Python uses the GNU precompiled build selected above.
 python = "3.15.3"
 # Use the unofficial glibc-217 Node build.
 node = "26.14.0"
+# Served by the npm backend through the alias above.
+bun = "1.4.5"
 # Include the musl target for tools built from source on QTS.
 rust = { version = "1.100.1", profile = "minimal", targets = "x86_64-unknown-linux-musl" }
 # greenlet's wheels need glibc 2.24+, so it builds from source here. Entware GCC's

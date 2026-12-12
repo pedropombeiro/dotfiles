@@ -428,6 +428,7 @@
     { "action": "provider.use", "resource": "gitlab", "effect": "allow" },
     { "action": "provider.use", "resource": "claude-agent", "effect": "allow" },
     { "action": "provider.use", "resource": "google-vertex", "effect": "allow" },
+    { "action": "provider.use", "resource": "splash", "effect": "allow" },
 {% else %}
     { "action": "provider.use", "resource": "openrouter", "effect": "allow" },
 {% endif %}
@@ -677,6 +678,37 @@
         "gemini-4-carbon": { "settings": { "location": "eu" } },
         "gemini-4-hydrogen": { "settings": { "location": "eu" } },
         "gemini-4-neon": { "settings": { "location": "eu" } }
+      }
+    },
+    "splash": {
+      "name": "Splash",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8000/v1"
+      },
+      "compatibility": {
+        "reasoningField": "reasoning_content"
+      },
+      "models": {
+        "qwen4-35b-a3b": {
+          "modelID": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M",
+          "name": "Qwen4 35B-A3B (Local)",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "pdf"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "toggle": true,
+              "effort": ["low", "high", "xhigh"]
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 32768
+          },
+          "cost": [{ "input": 0, "output": 0, "cache": { "read": 0, "write": 0 } }]
+        }
       }
     }
 {% endif %}

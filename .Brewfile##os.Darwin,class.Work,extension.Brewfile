@@ -3,6 +3,7 @@ tap "derailed/k9s", trusted: true
 tap "dteoh/sqa", trusted: true
 tap "evilmartians/lefthook", "https://github.com/evilmartians/homebrew-lefthook.git", trusted: true
 tap "fforster/gitlab-mcp", "https://gitlab.com/fforster/homebrew-gitlab-mcp.git", trusted: true
+tap "incoai/tap"
 tap "jarred-sumner/git-peek", trusted: true
 tap "jdx/tap", "https://github.com/jdx/homebrew-tap.git", trusted: true
 tap "jstkdng/programs", trusted: true
@@ -302,6 +303,8 @@ brew "yt-dlp"
 brew "zoxide"
 # A Model Context Protocol (MCP) server for GitLab, enabling Claude to interact directly with your GitLab instance.
 brew "fforster/gitlab-mcp/gitlab-mcp"
+# Local inference engine for Apple silicon, built around the model
+brew "incoai/tap/splash", trusted: true
 # git repo to local editor instantly
 brew "jarred-sumner/git-peek/git-peek"
 # Drop in replacement for ueberzug written in C++
@@ -421,6 +424,8 @@ cask "rectangle-pro"
 cask "shottr"
 # Team communication and collaboration software
 cask "slack"
+# Local inference engine for Apple silicon, built around the model
+cask "incoai/tap/splash-app", trusted: true
 # Music streaming service
 cask "spotify"
 # System tray app for automatic time tracking

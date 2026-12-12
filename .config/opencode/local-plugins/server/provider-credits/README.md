@@ -75,16 +75,19 @@ and it carries no provider label, because at most one provider can match.
 
 ### Desktop
 
-The `ComposerPill` above each session's composer shows configured active
-balances compactly (such as `OpenRouter $1.05 of $6.00 left`, or
-`OpenRouter $1.05 · Exa $412.37` when both have keys) and stays hidden when no
-provider has a key. Its icon reflects the worst balance tone (`warning` at or
-below `warnBelow`, `danger` at zero or less). Clicking the pill opens a menu
-with each provider's next budget reset, how long ago the data was fetched, a
-near expiry, and the billing link; the balance itself shows in the pill's
-label. Each budget the key runs under gets its own display-only row with
-remaining and limit. A **Refresh balances** action sits at the end. Running
-`/credits` forces a refresh and toasts the balances with any near expiry.
+The `ComposerPill` above each session's composer shows the balances that apply
+to the routed session. A model-scoped provider, such as OpenRouter, appears
+only while the session's model runs on it; a flat-billing provider, such as
+Exa, always appears. The pill shows `Exa $412.37 left` on a local model and
+`OpenRouter $1.05 · Exa $412.37` on an OpenRouter model,
+and stays hidden when no provider applies or has a key. Its icon reflects the
+worst balance tone (`warning` at or below `warnBelow`, `danger` at zero or
+less). Clicking the pill opens a menu with each shown provider's next budget
+reset, how long ago the data was fetched, a near expiry, and the billing link;
+the balance itself shows in the pill's label. Each budget the key runs under
+gets its own display-only row with remaining and limit. A **Refresh balances**
+action sits at the end. Running `/credits` forces a refresh and toasts the
+balances of every configured provider with any near expiry.
 
 ## Loading and options
 
@@ -105,7 +108,7 @@ OpenCode supplies the runtime dependencies, so the directory needs no
 | --- | --- | --- |
 | `intervalMinutes` | `5` | Poll interval in minutes, with a floor of one minute. Balances can lag usage by up to five minutes. Three missed intervals mark a balance stale. |
 | `warnBelow` | `5` | Balance in dollars at or below which a line or pill turns amber. Zero or less is always red. |
-| `sidebar` | `["*"]` (every provider) | Provider ids shown in the CLI sidebar and Desktop composer pill, in display order. `*` stands for every provider. `[]` shows none. |
+| `sidebar` | `["*"]` (every provider) | Provider ids shown in the CLI sidebar and Desktop composer pill, in display order. `*` stands for every provider. `[]` shows none. The Desktop pill further filters them to the balances that apply to the session's model. |
 | `footer` | `[]` (none) | Provider ids that may contribute a CLI prompt-footer segment. Only the provider of the session's selected model shows, without a label. `*` stands for every provider; `[]` shows none. |
 
 ## Rebuilding the Desktop bundle

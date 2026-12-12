@@ -15,6 +15,7 @@ import {
   formatRefreshToast,
   PROVIDER_IDS,
   providerList,
+  visibleForSession,
   warnBelowFromOptions,
   type CreditsSnapshot,
 } from "./credits"
@@ -84,8 +85,13 @@ export default Plugin.define({
 
     ctx.add(ComposerPill, {
       id: "credits",
-      show(): ComposerPillView | undefined {
-        const presentation = buildPillPresentation(snapshot(), visibleIds(), warnBelow, now())
+      show(input): ComposerPillView | undefined {
+        // The pill tracks what the session can spend on now: a model-scoped
+        // provider, such as OpenRouter, shows only while the session's model
+        // runs on it; flat billing, such as Exa, always shows. The host reruns
+        // show when what it reads changes.
+        const active = input.screen.composer.model()?.providerID
+        const presentation = buildPillPresentation(snapshot(), visibleForSession(visibleIds(), active), warnBelow, now())
         if (!presentation) return undefined
 
         const rows: ComposerPillRow[] = [

@@ -83,8 +83,14 @@ const stop = solid.createRoot((cleanup) => {
 const pill = registrations.get(gui.ComposerPill) as gui.ComposerPill
 const command = registrations.get(gui.Command) as () => gui.Command
 
+// The pill's model gate reads the routed session's composer, so the fixture
+// stubs a screen whose model the test switches.
+let composerModel: { providerID: string; modelID: string } | undefined = { providerID: "openrouter", modelID: "z-ai/glm-5.3-flash" }
+const screen = { composer: { model: () => composerModel } }
+const showPill = () => pill.show({ session: {} as never, screen } as never)
+
 await flush()
-assert.equal(pill.show({} as never), undefined, "Pill must stay hidden when no provider has a key")
+assert.equal(showPill(), undefined, "Pill must stay hidden when no provider has a key")
 
 const now = Date.now()
 currentSnapshot = {
@@ -109,7 +115,7 @@ currentSnapshot = {
 }
 for (const listener of listeners) listener({ data: currentSnapshot })
 
-const singleView = pill.show({} as never)
+const singleView = showPill()
 assert.ok(singleView)
 assert.equal(singleView.label, "OpenRouter $1.08 of $6.00 left")
 assert.equal(singleView.tone, "warning")
@@ -126,6 +132,12 @@ assert.equal(singleView.rows?.[2]?.run, undefined)
 singleView.rows?.[0]?.run?.()
 assert.deepEqual(openedUrls, ["https://openrouter.ai/credits"])
 
+// A session on another provider hides the model-scoped balance; the snapshot
+// has no Exa data, so the pill hides entirely.
+composerModel = { providerID: "splash", modelID: "qwen4-35b-a3b" }
+assert.equal(showPill(), undefined, "Pill must hide the model-scoped provider when the session runs on another model")
+composerModel = { providerID: "openrouter", modelID: "z-ai/glm-5.3-flash" }
+
 // Push a live update with Exa at $0 (danger) + expiring credit.
 currentSnapshot = {
   intervalMs: 300_000,
@@ -140,7 +152,25 @@ currentSnapshot = {
 }
 for (const listener of listeners) listener({ data: currentSnapshot })
 
-const multiView = pill.show({} as never)
+// On another provider, only flat billing shows: Exa at $0 with its near
+// expiry, plus the refresh row.
+composerModel = { providerID: "splash", modelID: "qwen4-35b-a3b" }
+const localView = showPill()
+assert.ok(localView)
+assert.equal(localView.label, "Exa $0.00 left")
+assert.equal(localView.tone, "danger")
+assert.equal(localView.rows?.length, 2)
+assert.equal(localView.rows?.[0]?.label, "Exa")
+assert.equal(localView.rows?.[0]?.tone, "danger")
+assert.match(localView.rows?.[0]?.detail ?? "", /^\$20\.00 expires .* · just now$/)
+
+// An unknown model, while the catalog loads, behaves the same.
+composerModel = undefined
+assert.equal(showPill()?.label, "Exa $0.00 left")
+
+// Back on OpenRouter, the metered provider shows again.
+composerModel = { providerID: "openrouter", modelID: "z-ai/glm-5.3-flash" }
+const multiView = showPill()
 assert.ok(multiView)
 assert.equal(multiView.label, "OpenRouter $12.50 · Exa $0.00")
 assert.equal(multiView.tone, "danger")

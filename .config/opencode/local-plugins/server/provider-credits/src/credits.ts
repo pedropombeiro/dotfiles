@@ -34,6 +34,10 @@ export interface ProviderMeta {
   id: string
   label: string
   billingURL: string
+  // True when the provider serves the session's model, so its balance only
+  // applies while the session's model runs on it. Providers without it, such
+  // as a search service, apply to every session.
+  modelScoped?: boolean
 }
 
 // A provider knows where its key and balance come from. getKey returns
@@ -55,7 +59,7 @@ export interface CreditsSnapshot {
 }
 
 export const PROVIDER_META: readonly ProviderMeta[] = [
-  { id: "openrouter", label: "OpenRouter", billingURL: "https://openrouter.ai/credits" },
+  { id: "openrouter", label: "OpenRouter", billingURL: "https://openrouter.ai/credits", modelScoped: true },
   { id: "exa", label: "Exa", billingURL: "https://dashboard.exa.ai/billing" },
 ]
 
@@ -63,6 +67,18 @@ export const PROVIDER_IDS: readonly string[] = PROVIDER_META.map((item) => item.
 
 export function providerMeta(id: string): ProviderMeta | undefined {
   return PROVIDER_META.find((item) => item.id === id)
+}
+
+// The provider ids that apply to the session's model: flat billing, such as
+// Exa, always applies; a model-scoped provider, such as OpenRouter, applies
+// only while the session's model runs on it. An unknown id passes through, so
+// the caller's own validation decides.
+export function visibleForSession(ids: readonly string[], activeProviderID: string | undefined): string[] {
+  return ids.filter((id) => {
+    const meta = providerMeta(id)
+    if (!meta?.modelScoped) return true
+    return meta.id === activeProviderID
+  })
 }
 
 // The balances can lag recent usage, so polling more often than every five

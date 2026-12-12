@@ -12,6 +12,7 @@ import {
   providerList,
   resetText,
   tone,
+  visibleForSession,
   warnBelowFromOptions,
   worstPillTone,
 } from "./credits"
@@ -107,6 +108,26 @@ describe("providerList", () => {
   test("filters unknown ids, orders canonically, and dedupes", () => {
     expect(providerList(["exa", "exa", "madeup", "openrouter"], all)).toEqual(["openrouter", "exa"])
     expect(providerList([], all)).toEqual([])
+  })
+})
+
+describe("visibleForSession", () => {
+  const all = ["openrouter", "exa"]
+
+  test("keeps flat billing regardless of the session's model", () => {
+    expect(visibleForSession(all, "openrouter")).toEqual(["openrouter", "exa"])
+    expect(visibleForSession(all, "splash")).toEqual(["exa"])
+    expect(visibleForSession(all, undefined)).toEqual(["exa"])
+  })
+
+  test("keeps a model-scoped provider only while the session's model runs on it", () => {
+    expect(visibleForSession(["openrouter"], "openrouter")).toEqual(["openrouter"])
+    expect(visibleForSession(["openrouter"], "anthropic")).toEqual([])
+    expect(visibleForSession(["openrouter"], undefined)).toEqual([])
+  })
+
+  test("passes unknown ids through for the caller's own validation", () => {
+    expect(visibleForSession(["madeup"], "openrouter")).toEqual(["madeup"])
   })
 })
 

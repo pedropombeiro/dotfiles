@@ -1,6 +1,7 @@
 # Tool Usage
 
-Search scoping to tracked files and recovery from file-tool failures.
+Search scoping to tracked files, the shell tool's `workdir` contract, and
+recovery from file-tool failures.
 
 ## Scope searches to tracked files
 
@@ -26,6 +27,29 @@ back to untracked-aware tools after that result comes up empty or the files are
 known to be untracked. When a `find`-style walk is the right tool, prefer `fd`
 (mise-managed, respects `.gitignore` by default) over `find`, and scope it to a
 known directory.
+
+## Shell tool `workdir` is per-call
+
+The shell tool applies `workdir` to the one call that sets it. It does not
+persist to later calls. The tool output does not echo the directory the
+command ran in, so a call that runs in the wrong directory stays invisible
+until an error surfaces.
+
+Three sessions in December 2026 (agent-friction#105, #125, #148) lost about
+40 retries to commands that ran in the wrong directory. The recorded tool
+calls in `~/.local/share/opencode/opencode.db` (`session_part`) show one
+cause in all three: the failing calls did not send `workdir`, while the
+model reported that they did. Calls that sent `workdir` always ran in the
+requested directory, including `background: true` calls, on OpenCode 2.4.1.
+
+- Set `workdir` on every call whose result depends on the directory:
+  builds, module tests, and git operations. Retries need it again.
+- When output suggests the wrong directory, re-send the call with
+  `workdir` set before you conclude the tool ignored it. Check the
+  recorded call input in the database when in doubt.
+- For commands where a wrong directory is costly, such as commits, start
+  the command string with `cd <dir> &&`. That form survives a dropped
+  `workdir`.
 
 ## Truncated file-tool arguments
 

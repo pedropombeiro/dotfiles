@@ -104,8 +104,7 @@ On QTS, the core `bun` backend cannot install. `tools.qts.toml` sets
 `libc = "musl"`, so mise downloads the musl build. QTS has no musl loader, so
 the install verify step fails with `No such file or directory`. The install
 directory stays empty or missing. Run `MISE_VERBOSE=1 mise install
-bun@<version>` to see the install error. The npm backend installs a
-glibc-linked binary that runs on glibc 2.21.
+bun@<version>` to see the install error.
 
 The QTS config routes `bun` to the npm backend, so project `mise.toml` files
 keep the plain `bun` pin:
@@ -115,12 +114,19 @@ keep the plain `bun` pin:
 bun = "npm:bun"
 
 [tools]
-bun = "1.4.5"
+bun = { version = "1.4.5", allow_builds = ["bun"] }
 ```
 
 The alias lives in global config. From mise 2026.9.9, a global backend alias
 wins over a project-local alias. Keep the version pin in project or fragment
 configs. The alias only selects the backend.
+
+The npm backend runs the embedded aube installer, which skips lifecycle
+scripts by default. Without `allow_builds = ["bun"]`, the install contains
+only bun's stub launcher, and every bun call exits with `Bun's postinstall
+script was not run`. A PATH fallback to an npm-global bun can mask this
+failure outside project directories. With the option, bun's postinstall
+downloads the real glibc-linked binary, which runs on glibc 2.21.
 
 ### Shims and pipes
 

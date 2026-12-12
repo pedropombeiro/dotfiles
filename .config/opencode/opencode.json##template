@@ -23,6 +23,7 @@
     "opencode-homeassistant@latest",      // Sends agent status to Home Assistant and answers permissions from it
     "opencode-session-finder@latest",     // Searches past sessions from the palette, and adds search_sessions and open_session
     { "package": "./local-plugins/server/forge-session-title" },
+    { "package": "./local-plugins/server/shell-cwd-stamp" },
     {
       "package": "opencode-forgekeeper@latest",
       "options": {

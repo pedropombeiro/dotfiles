@@ -408,6 +408,17 @@ are not part of the request. No archiving or session deletion is needed.
   `OPENCODE_COMMIT_MODEL` overrides default and offline selection, and is
   validated to use `gitlab/*` in confidential checkouts.
 
+## Upstream bug reports
+
+Before drafting a bug report or feature request for another project, attribute
+the failing tool or component to its provider. Check the plugin and MCP server
+entries in `opencode.json`, and the package that exports the tool. Shipping
+with OpenCode does not make a tool OpenCode core: a plugin or an MCP server
+can provide it. File the report in the repository that owns the code, and cite
+the ownership evidence in the report. The `resolve-vent` skill applies the
+same check under **Upstream reports**; the `report` skill has no such check,
+so apply this rule before publishing through it.
+
 ## Storage Layout
 
 When inspecting prior OpenCode sessions or tool results, verify the local storage

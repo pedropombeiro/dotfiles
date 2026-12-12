@@ -68,9 +68,7 @@ is outside the discovery paths, so a plugin there loads only through a path entr
 OpenCode resolves these relative paths against `~/.config/opencode/`. Local `.tsx`
 plugins can import `solid-js`, `@opentui/solid`, and `@opencode/plugin/tui` without a
 `package.json`; OpenCode provides them at runtime. Run a local plugin's tests with
-`mise exec bun -- bun test` from its directory. Bun doesn't run on the NAS: its
-releases need glibc 2.31 or musl, while QTS has glibc 2.21 and no musl loader, so
-plugin tests have to run on a macOS or Linux workstation.
+`mise exec bun -- bun test` from its directory.
 
 Each local plugin documents its behavior, options, and tests in its own README:
 

@@ -149,6 +149,12 @@ QTS has glibc 2.21 limitations. Pins live in
   `python3` or `python3-pip`.
 - Node uses `mirror_url = "https://unofficial-builds.nodejs.org/download/release/"`
   and `flavor = "glibc-217"` under `[settings.node]`.
+- Bun has no core-backend build that runs on QTS. The musl `libc` setting makes
+  mise download the musl build. QTS has no musl loader, so the install verify
+  step fails and the install directory stays empty. The npm backend installs a
+  glibc-linked binary that runs on glibc 2.21. The `[tool_alias]` in
+  `tools.qts.toml` routes `bun` to `npm:bun`. See
+  [backend troubleshooting](mise-backends.md#bun).
 
 QTS's own `gpg`, `wget`, and `sed` are old, and mise has no backend for them.
 The bootstrap installs Entware replacements; see

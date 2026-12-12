@@ -81,6 +81,26 @@ The compaction summary re-sends the whole context, so it runs on the fast
 model, which is the cheapest model on the meter. The `tool_output` caps keep a
 single tool result from pushing the conversation past the ceiling.
 
+## Local Splash
+
+The work MacBook Pro (`gitlab-macbookpro`) runs a local Qwen4 model through
+Splash on loopback (`http://127.0.0.1:8000`). The `nginx` reverse proxy on port
+`18989` (`~/.config/yadm/config_templates/nginx/servers/localhost.conf`)
+forwards `/splash/` to that loopback server so `Personal` and `NAS` OpenCode
+instances on the LAN can reach it without opening another firewall port.
+
+- `opencode.json##template` enables the `splash` provider on all machine
+  classes. `Work` connects directly to `http://127.0.0.1:8000/v1`, while
+  `Personal` and `NAS` connect to `http://gitlab-macbookpro:18989/splash/v1`.
+- Run Splash with an API key and `--served-model-name qwen4-35b-a3b`. That
+  alias lets you switch quantizations without editing `opencode.json##template`.
+- Store the API key in OpenCode's account store on each machine with `/connect`
+  (or `opencode auth login splash --method key`), or pass `SPLASH_API_KEY` to
+  the OpenCode service.
+- Non-`Work` machines cap `limit.input` at 250k tokens so their 15% compaction
+  buffer compacts around 212.5k tokens instead of growing the host Mac's KV
+  cache.
+
 ## Model availability
 
 `opencode models` includes config-defined entries, including models added only

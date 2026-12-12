@@ -424,11 +424,11 @@
   },
   "policies": [
     { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "splash", "effect": "allow" },
 {% if yadm.class == "Work" %}
     { "action": "provider.use", "resource": "gitlab", "effect": "allow" },
     { "action": "provider.use", "resource": "claude-agent", "effect": "allow" },
     { "action": "provider.use", "resource": "google-vertex", "effect": "allow" },
-    { "action": "provider.use", "resource": "splash", "effect": "allow" },
 {% else %}
     { "action": "provider.use", "resource": "openrouter", "effect": "allow" },
 {% endif %}
@@ -680,18 +680,24 @@
         "gemini-4-neon": { "settings": { "location": "eu" } }
       }
     },
+{% endif %}
     "splash": {
       "name": "Splash",
+      "env": ["SPLASH_API_KEY"],
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
+{% if yadm.class == "Work" %}
         "baseURL": "http://127.0.0.1:8000/v1"
+{% else %}
+        "baseURL": "http://gitlab-macbookpro:18989/splash/v1"
+{% endif %}
       },
       "compatibility": {
         "reasoningField": "reasoning_content"
       },
       "models": {
         "qwen4-35b-a3b": {
-          "modelID": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL",
+          "modelID": "qwen4-35b-a3b",
           "name": "Qwen4 35B-A3B (Local)",
           "capabilities": {
             "tools": true,
@@ -705,13 +711,15 @@
           },
           "limit": {
             "context": 1048576,
+{% if yadm.class != "Work" %}
+            "input": 250000,
+{% endif %}
             "output": 32768
           },
           "cost": [{ "input": 0, "output": 0, "cache": { "read": 0, "write": 0 } }]
         }
       }
     }
-{% endif %}
   },
   "share": "disabled",
   "update": "disable",

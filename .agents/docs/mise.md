@@ -171,6 +171,13 @@ mise list             # List installed tools
 mise outdated         # Check for outdated tools
 ```
 
+`mise upgrade` applies a built-in 24h release-age gate: it skips a release younger than 24 hours
+with a warning. The gate is a built-in default, not a user config setting. Override it per
+invocation with `--minimum-release-age <date|duration>`; `0s` lifts the gate for that run and
+backend checksum verification still applies. Digest-driven watchlist bumps use the override,
+because a digest finding is a human-approved recommendation. For ad-hoc upgrades, let the gate
+stand.
+
 Prefer mise-managed tools over system packages. Use `latest` where appropriate
 and document QTS compatibility constraints. Prefer `github:` or `aqua:` over
 compiler-backed backends when suitable cross-platform release artifacts exist.

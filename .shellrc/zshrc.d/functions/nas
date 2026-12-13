@@ -18,6 +18,15 @@ if ! command -v mosh >/dev/null 2>&1; then
   fi
 fi
 
+# Mosh 1.4.0 drops cursor-shape sequences at both ends, so the cursor keeps
+# the shape the tab had when mosh attached. A bar left by an ssh vim or nvim
+# session then sticks for the whole session. Reset the shape on the laptop
+# tty before mosh takes over the screen: iTerm2 implements DECSCUSR 0 as
+# "reset to user default" (mobile-shell/mosh#352; the support PR #1355 is
+# unmerged). A reset inside the session would be dropped like every other
+# shape sequence.
+printf '\033[0 q'
+
 # QTS only ships en_US.utf8. The laptop sends LC_CTYPE=pt_PT.UTF-8, which
 # does not exist there, so mosh-server falls back to the C locale; its
 # wcwidth() then returns -1 for Nerd Font private-use code points and mosh

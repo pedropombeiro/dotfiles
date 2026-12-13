@@ -7,8 +7,9 @@ Model selections are defined once in `~/.config/mise/conf.d/` and referenced by
 `opencode.json##template`, `confidential-guard`, and `git-ai-commit-msg`:
 
 - `OPENCODE_PLAN_MODEL`, `OPENCODE_BUILD_MODEL`, and `OPENCODE_FAST_MODEL`
-  control the top-level default/Plan, Build, and Explore/Title/commit models
-  (`general` inherits the parent session's model). Shared defaults live in
+  control the top-level default/Plan, Build, and Explore/commit models
+  (`general` inherits the parent session's model). Compaction summaries and
+  session titles follow the session model. Shared defaults live in
   `~/.config/mise/conf.d/opencode.toml`; Work overrides them to Vertex Gemini 4
   in `~/.config/mise/conf.d/env.work.toml`.
 - `OPENCODE_DUO_PLAN_MODEL`, `OPENCODE_DUO_BUILD_MODEL`, and
@@ -23,8 +24,8 @@ Model selections are defined once in `~/.config/mise/conf.d/` and referenced by
 - The personal machines run `openrouter/z-ai/glm-5.3` for plan and build and
   `openrouter/z-ai/glm-5.3-flash` for the fast slots. Output tokens dominate a
   coding session's cost, and the flash model's output price is close to a tenth
-  of the full model's, so routing the high-frequency small requests (titles,
-  compaction, commit messages) to the flash model keeps the meter low.
+  of the full model's, so routing the high-frequency small requests (commit
+  messages) to the flash model keeps the meter low.
 
 YADM links `~/Developer/gitlab.com/opencode.jsonc` (plus the GDK and Caproni
 roots) for formatter overrides without forcing GitLab Duo globally. To select a
@@ -77,9 +78,10 @@ response quality. The GitLab Duo models keep the catalog limits, so on the NAS
 their window is the catalog's, and the same 15% buffer leaves them a much
 higher ceiling than the capped models have.
 
-The compaction summary re-sends the whole context, so it runs on the fast
-model, which is the cheapest model on the meter. The `tool_output` caps keep a
-single tool result from pushing the conversation past the ceiling.
+The compaction summary and session titles follow the session's own model, so
+local Splash sessions summarize at no cost instead of billing OpenRouter. The
+`tool_output` caps keep a single tool result from pushing the conversation
+past the ceiling.
 
 ## Local Splash
 

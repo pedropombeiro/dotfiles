@@ -257,13 +257,9 @@
   "agents": {
     "plan": { "model": "{env:OPENCODE_PLAN_MODEL}", "color": "#fb4934" },
     "build": { "model": "{env:OPENCODE_BUILD_MODEL}", "color": "#b8bb26" },
-    "explore": { "model": "{env:OPENCODE_FAST_MODEL}" },
-{% if yadm.class != "Work" %}
-    // The summary re-sends the whole context, so it runs on the fast model,
-    // which is the cheapest model on the meter.
-    "compaction": { "model": "{env:OPENCODE_FAST_MODEL}" },
-{% endif %}
-    "title": { "model": "{env:OPENCODE_FAST_MODEL}" }
+    "explore": { "model": "{env:OPENCODE_FAST_MODEL}" }
+    // No compaction or title model pin: both follow the session model, so
+    // local ($0) sessions compact and title without OpenRouter spend.
   },
 {% if yadm.class == "Work" %}
   // Compact around 240k-252k tokens on 1M-context models to keep context

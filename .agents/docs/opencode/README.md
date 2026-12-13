@@ -281,6 +281,10 @@ an ordered `permissions` array (last match wins), `providers`, `mcp.servers`, an
 `provider.use` deny rule followed by explicit allows. When migrating another config,
 compare `opencode debug config` output for the old and new files, loaded as project
 configs from scratch directories.
+Running `opencode debug config` inside a scratch directory makes `opencode reload`
+fail with `DirectoryNotFoundError` after the directory is deleted. Use
+`opencode --standalone debug config` in scratch directories. The `--standalone`
+flag runs a private server instead of the background service.
 The NAS (`distro.qts`) gets OpenCode 2 from the `opencode-legacy-glibc` build and uses
 the non-Work server configuration and `##default` terminal config. Do not add
 OpenCode 1 fallbacks (`plugin`, `tui.json`, `server()` plugin entrypoints, `--pure`).

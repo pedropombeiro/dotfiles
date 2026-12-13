@@ -21,11 +21,12 @@ Model selections are defined once in `~/.config/mise/conf.d/` and referenced by
   the offline fallback for `git-ai-commit-msg`. It points at the local Splash
   model through the LiteLLM gateway, so the fallback needs the gateway and the
   work MacBook Pro up. `env.work.toml` clears it on Work machines.
-- The personal machines run `openrouter/z-ai/glm-5.3` for plan and build and
-  `openrouter/z-ai/glm-5.3-flash` for the fast slots. Output tokens dominate a
-  coding session's cost, and the flash model's output price is close to a tenth
-  of the full model's, so routing the high-frequency small requests (commit
-  messages) to the flash model keeps the meter low.
+- The personal machines run `splash/local-priority` for the plan, build, and
+  fast slots, and `cache-coach`'s `compactionModel` uses the same model.
+  Sessions run the local Qwen4 model at no cost while the laptop is up, and
+  fall back to `openrouter/z-ai/glm-5.3-flash` when it is not. The flash
+  model's output price is close to a tenth of the full model's, which keeps
+  the fallback path cheap.
 
 YADM links `~/Developer/gitlab.com/opencode.jsonc` (plus the GDK and Caproni
 roots) for formatter overrides without forcing GitLab Duo globally. To select a

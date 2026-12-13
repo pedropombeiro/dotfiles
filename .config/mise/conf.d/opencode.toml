@@ -1,9 +1,9 @@
 [env]
-OPENCODE_PLAN_MODEL = "openrouter/z-ai/glm-5.3-flash"
-OPENCODE_BUILD_MODEL = "openrouter/z-ai/glm-5.3-flash"
-# The explore agent needs a model that speaks the OpenAI-compatible
-# API OpenRouter serves.
-OPENCODE_FAST_MODEL = "openrouter/z-ai/glm-5.3-flash"
+OPENCODE_PLAN_MODEL = "splash/local-priority"
+OPENCODE_BUILD_MODEL = "splash/local-priority"
+# The explore agent needs an OpenAI-compatible model. The LiteLLM
+# gateway serves one on the mesh.
+OPENCODE_FAST_MODEL = "splash/local-priority"
 # Offline fallback for git-ai-commit-msg. It goes through the LiteLLM
 # gateway to the work MacBook Pro, so the gateway and that machine must
 # both be up.

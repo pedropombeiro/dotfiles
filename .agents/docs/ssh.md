@@ -15,28 +15,21 @@ Agreement covers the machine and the task it was given for. "Go ahead" on a
 local change doesn't cover the remote half of a rollout, and a task that ends
 on one machine doesn't extend to the next.
 
-## NAS Session Persistence
+## NAS interactive sessions
 
-`ssh_persist` reconnects an SSH session after a transport failure. The NAS iTerm2
-profile runs `zsh -ic 'ssh_persist nas'` so that the function is available in its
-new shell.
+Interactive NAS sessions use the `nas` shell function: mosh over the NetBird
+mesh (UDP 60000-60002). Mosh resumes the session across sleep, IP changes, and
+short outages, so the laptop skips the ssh handshake and the 1Password prompt.
+The NetBird repo documents the setup and the mosh limitations in
+`compose/netbird/README.md` ("Mosh over the mesh").
 
-The function retries only when `ssh` exits with status `255`, which OpenSSH uses
-for any client failure. It returns all other statuses so that an explicit
-remote logout closes the iTerm2 tab. Reconnection uses an exponential delay from
-one second to a maximum of 15 seconds. Interrupt the wrapper with `Ctrl-C` to
-stop reconnecting.
-
-Authentication failures also exit with status `255`, so the function retries
-them too. It runs `ssh -E` with a temporary log file and shows the log after each
-attempt. When the log contains `Permission denied` or a refused agent signature,
-the retry message names an authentication failure and the 1Password lock state.
-Otherwise, it reports a lost connection. A loop of authentication retries is not
-a network hang. Read the replayed `ssh` error before you debug the network.
+The first connect bootstraps through ssh and may prompt 1Password. Resumes are
+silent. One-shot commands, file copies, and port forwarding stay on plain ssh;
+see the sections below.
 
 The NAS starts or reconnects to tmux through
-`~/.shellrc/zshrc.d/configs/tmux.platform.zsh##distro.qts`. A successful SSH
-reconnection therefore returns to the existing tmux session.
+`~/.shellrc/zshrc.d/configs/tmux.platform.zsh##distro.qts`, so a new session
+returns to the existing tmux session.
 
 ## Remote commands and file copies
 
@@ -71,7 +64,8 @@ other hosts.
 macOS sleep can leave an SSH TCP connection half-open. The NAS can receive and
 act on keystrokes while replies do not reach the terminal, which looks like a
 frozen session. SSH cannot resume such a TCP connection. The keepalive detects
-the failed transport and `ssh_persist` establishes a new one.
+the failed transport and ssh exits. Mosh resumes a session over a new transport,
+which is why interactive sessions use `nas`.
 
 ## Locked 1Password SSH agent
 
@@ -113,10 +107,3 @@ When an `ssh` command fails instantly with `Undefined error: 0` on the Mac, add
 `-o ConnectTimeout=5` before suspecting DNS, the `ssh` config, or the remote
 host. The `nas-secrets` script does this in its `ssh` calls. Disabling the
 Proton VPN network extension may remove the quirk at the source.
-
-## Alternatives
-
-Entware provides `mosh-server` for the NAS. Mosh can resume across network
-changes, but it can alter terminal escape-sequence behavior. Keep plain SSH for
-the NAS because the tmux setup relies on OSC 52 clipboard, OSC 133 prompt
-markers, and iTerm2 sequences.

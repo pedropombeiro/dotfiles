@@ -18,4 +18,8 @@ if ! command -v mosh >/dev/null 2>&1; then
   fi
 fi
 
-mosh -p 60000:60002 admin@"$host"
+# QTS only ships en_US.utf8. The laptop sends LC_CTYPE=pt_PT.UTF-8, which
+# does not exist there, so mosh-server falls back to the C locale; its
+# wcwidth() then returns -1 for Nerd Font private-use code points and mosh
+# drops those glyphs (mobile-shell/mosh#351). Send a locale the NAS has.
+LC_CTYPE=en_US.UTF-8 mosh -p 60000:60002 admin@"$host"

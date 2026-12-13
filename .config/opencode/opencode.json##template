@@ -303,6 +303,37 @@
         "url": "https://api.netbird.io/api/mcp",
         "disabled": true
       },
+      // HA's built-in MCP server. Remote servers use OAuth by default, and
+      // HA publishes protected-resource metadata, so do not set "oauth":
+      // false. Sign in with /mcps on first use. Keep the HA-side Read-only
+      // option on until the pilot passes. See the MCP servers guide in the
+      // Container repo (.agents/docs/mcp-servers.md).
+      "home-assistant": {
+        "type": "remote",
+        "url": "https://ha.pombei.ro/api/mcp"
+      },
+      // enuno/unifi-mcp-server passed the 2026-12-13 source review. Keep it
+      // disabled until the API key and CA files exist under
+      // ~/.config/opencode/secrets/, then follow the enablement steps in
+      // the MCP servers guide. UNIFI_READ_ONLY keeps write tools out of
+      // the tool list for the pilot.
+      "unifi": {
+        "type": "local",
+        "protocol": "legacy",
+        "disabled": true,
+        "command": [
+          "mise", "x", "uv", "--", "uv", "run",
+          "--with", "unifi-mcp-server", "--python", "3.13", "unifi-mcp-server"
+        ],
+        "environment": {
+          "UNIFI_API_KEY": "{file:~/.config/opencode/secrets/unifi-api-key}",
+          "UNIFI_API_TYPE": "local",
+          "UNIFI_LOCAL_HOST": "192.168.96.1",
+          "UNIFI_LOCAL_CA_FILE": "{{ env.HOME }}/.config/opencode/secrets/unifi-ca.pem",
+          "UNIFI_LOCAL_TLS_SERVER_NAME": "unifi.local",
+          "UNIFI_READ_ONLY": "true"
+        }
+      },
 {% else %}
       "memos": {
         "type": "remote",

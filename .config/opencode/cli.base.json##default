@@ -20,7 +20,7 @@
     "./local-plugins/tui/session-metrics",     // Shows compaction, cache, and timing metrics
     {
       "package": "opencode-cache-coach@latest",
-      "options": { "compactionModel": "openrouter/z-ai/glm-5.3-flash" }
+      "options": { "compactionModel": "splash/local-priority" }
     }
   ]
 }

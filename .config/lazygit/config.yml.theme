@@ -218,7 +218,8 @@ git:
 # Periodic update checks
 update:
   # One of: 'prompt' (default) | 'background' | 'never'
-  method: prompt
+  # mise owns lazygit updates, so lazygit must not check for them.
+  method: never
   # Period in days between update checks
   days: 14
 # Background refreshes

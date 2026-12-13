@@ -25,6 +25,12 @@
     { "package": "./local-plugins/server/forge-session-title" },
     { "package": "./local-plugins/server/tool-params-stamp" },
     {
+      // Mirrors the TUI permission preference into the service: auto-accepts
+      // permission requests while cli.json sets session.permissions to
+      // autoaccept. See the plugin README.
+      "package": "./local-plugins/server/permission-autoaccept"
+    },
+    {
       "package": "opencode-forgekeeper@latest",
       "options": {
         "delivery": { "reviews": "resume", "lifecycle": "resume" },

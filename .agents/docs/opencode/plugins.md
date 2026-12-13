@@ -102,6 +102,11 @@ Each local plugin documents its behavior, options, and tests in its own README:
   and RED production tools, withholding confidential output from upstream models
   and automatically switching and locking the session (and its subagents and
   Forgekeeper linked sessions) to GitLab Duo.
+- [`permission-autoaccept`](../../../.config/opencode/local-plugins/server/permission-autoaccept/README.md):
+  mirrors the TUI permission preference into the background service, auto-accepting
+  permission requests that reach `ask` while `cli.json` sets `session.permissions`
+  to `autoaccept`, so sessions without a TUI client progress like TUI sessions in
+  autoaccept mode.
 
 ## Vent routing
 

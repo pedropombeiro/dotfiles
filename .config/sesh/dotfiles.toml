@@ -35,7 +35,7 @@ preview_command = "bat --color=always --paging=never ~/.config/tmux/tmux.conf"
 [[session]]
 name = "OpenCode config"
 path = "~/.config/opencode"
-startup_command = "nvim"
+startup_command = "nvim opencode.json##template"
 preview_command = "eza --tree --level=2 --all --git --icons --color=always --ignore-glob=node_modules {}"
 
 [[session]]

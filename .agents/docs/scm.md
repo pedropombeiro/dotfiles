@@ -16,6 +16,12 @@ Git commands on the `~` directory are managed through `yadm` instead of `git`.
 | `yadm status` / `yadm diff` | Check changes                           |
 | `yadm enter <cmd>`          | Run commands needing git context        |
 
+Branch and checkout operations need `yadm enter git`. `yadm checkout -b` and
+`yadm branch` exit 0 but create no branch and do not move HEAD, so the next
+`yadm commit` lands on the current branch. Create and switch with
+`yadm enter git checkout -b <name>`, or create without switching with
+`yadm enter git branch <name>`.
+
 Do NOT use `--no-pager` with `git` or `yadm`. The pager does not activate in
 non-interactive shells, so the flag is unnecessary and breaks yadm commands.
 

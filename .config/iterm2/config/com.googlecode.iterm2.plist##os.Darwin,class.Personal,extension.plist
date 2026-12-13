@@ -1369,6 +1369,8 @@ The script should do this: \(ai.prompt)</string>
 			<integer>132</integer>
 			<key>Command</key>
 			<string>/opt/homebrew/bin/tmux new -A -s default</string>
+			<key>Cursor Blink Fade In Duration</key>
+			<real>0.20000000000000001</real>
 			<key>Cursor Boost</key>
 			<real>0.0</real>
 			<key>Cursor Color</key>
@@ -1397,6 +1399,10 @@ The script should do this: \(ai.prompt)</string>
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Blink</key>
+			<true/>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -3382,6 +3388,12 @@ The script should do this: \(ai.prompt)</string>
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Shadow</key>
+			<true/>
+			<key>Cursor Smooth Blink</key>
+			<true/>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -3395,6 +3407,8 @@ The script should do this: \(ai.prompt)</string>
 				<key>Red Component</key>
 				<real>0.11759927868843079</real>
 			</dict>
+			<key>Cursor Type</key>
+			<integer>2</integer>
 			<key>Custom Command</key>
 			<string>Yes</string>
 			<key>Custom Directory</key>
@@ -6577,6 +6591,10 @@ The script should do this: \(ai.prompt)</string>
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Blink</key>
+			<true/>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>

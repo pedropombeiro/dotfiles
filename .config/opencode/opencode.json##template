@@ -356,6 +356,25 @@
           "Authorization": "Bearer {file:~/.config/opencode/secrets/qnap-mcp-token}"
         }
       },
+      // healthchecks-mcp (ni-c), source review passed 2026-12-13. Kept
+      // disabled by default; enable it at runtime through the /mcps UI.
+      // HEALTHCHECKS_READ_ONLY=true keeps write tools out of the tool
+      // list until the write-access decision. The project API key lives
+      // in the secrets dir; {file:...} resolves at runtime, so the key
+      // never lands in the rendered config. Node >= 24 comes from mise.
+      // See the MCP servers guide in the Container repo
+      // (.agents/docs/mcp-servers.md).
+      "healthchecks": {
+        "type": "local",
+        "disabled": true,
+        "command": [
+          "mise", "x", "node@26", "--", "npx", "-y", "healthchecks-mcp"
+        ],
+        "environment": {
+          "HEALTHCHECKS_API_KEY": "{file:~/.config/opencode/secrets/healthchecks-api-key}",
+          "HEALTHCHECKS_READ_ONLY": "true"
+        }
+      },
 {% else %}
       "memos": {
         "type": "remote",

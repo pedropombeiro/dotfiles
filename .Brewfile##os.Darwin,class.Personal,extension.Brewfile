@@ -130,6 +130,8 @@ brew "miller"
 brew "mise"
 # Collection of tools that nobody wrote when UNIX was young
 brew "moreutils"
+# Remote terminal application
+brew "mosh"
 # Ambitious Vim-fork focused on extensibility and agility
 brew "neovim"
 # Control nvim processes using `nvr` command-line tool

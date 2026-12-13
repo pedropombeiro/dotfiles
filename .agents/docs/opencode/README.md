@@ -281,6 +281,10 @@ an ordered `permissions` array (last match wins), `providers`, `mcp.servers`, an
 `provider.use` deny rule followed by explicit allows. When migrating another config,
 compare `opencode debug config` output for the old and new files, loaded as project
 configs from scratch directories.
+Running `opencode debug config` inside a scratch directory makes `opencode reload`
+fail with `DirectoryNotFoundError` after the directory is deleted. Use
+`opencode --standalone debug config` in scratch directories. The `--standalone`
+flag runs a private server instead of the background service.
 The NAS (`distro.qts`) gets OpenCode 2 from the `opencode-legacy-glibc` build and uses
 the non-Work server configuration and `##default` terminal config. Do not add
 OpenCode 1 fallbacks (`plugin`, `tui.json`, `server()` plugin entrypoints, `--pure`).
@@ -431,6 +435,19 @@ layout before assuming project-scoped paths from documentation.
 - Tool output is stored in `~/.local/share/opencode/tool-output/`
 - Prefer targeted inspection of these known paths over broad recursive searches
   in large directory trees
+
+## Session working directory
+
+A session's working directory can be a path outside the repository, such as a temporary
+worktree. When an external process deletes that directory, the shell tool refuses every
+call. It returns `Working directory does not exist`, even when the call sets a valid
+`workdir` parameter. The error does not name a recovery path. A system notice that
+`AGENTS.md no longer applies` can be an early sign.
+
+Recover the session with
+`tools.opencode.session.move({ directory: "<existing directory>" })` inside `execute`.
+Move the session to an existing directory, such as the parent git checkout. Before you
+delete a worktree, move sessions that use it back to the checkout.
 
 ## Command Chaining Approval
 

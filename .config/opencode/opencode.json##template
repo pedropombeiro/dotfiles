@@ -318,11 +318,11 @@
         "type": "remote",
         "url": "https://ha.pombei.ro/api/mcp"
       },
-      // enuno/unifi-mcp-server passed the 2026-12-13 source review. Keep it
-      // disabled until the API key and CA files exist under
-      // ~/.config/opencode/secrets/, then follow the enablement steps in
-      // the MCP servers guide. UNIFI_READ_ONLY keeps write tools out of
-      // the tool list for the pilot.
+      // enuno/unifi-mcp-server passed the 2026-12-13 source review. High-risk
+      // server: disabled by default per the MCP design rules; enable it at
+      // runtime through the /mcps UI. The API key and CA file live under
+      // ~/.config/opencode/secrets/. UNIFI_READ_ONLY keeps write tools out
+      // of the tool list.
       "unifi": {
         "type": "local",
         "protocol": "legacy",
@@ -338,6 +338,22 @@
           "UNIFI_LOCAL_CA_FILE": "{{ env.HOME }}/.config/opencode/secrets/unifi-ca.pem",
           "UNIFI_LOCAL_TLS_SERVER_NAME": "unifi.local",
           "UNIFI_READ_ONLY": "true"
+        }
+      },
+      // QNAP MCP Assistant, installed 2026-12-13. Kept disabled by default;
+      // enable it at runtime through the /mcps UI. The Token credential rides in a
+      // Bearer header; the raw token lives in the secrets dir. OpenCode runs
+      // on the NAS, so the URL stays on loopback; keep the app's HTTP service
+      // on Localhost only. Read-only mode on the credential blocks write
+      // tools. See the MCP servers guide in the Container repo
+      // (.agents/docs/mcp-servers.md).
+      "qnap": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8442/mcp",
+        "disabled": true,
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {file:~/.config/opencode/secrets/qnap-mcp-token}"
         }
       },
 {% else %}
@@ -743,7 +759,7 @@
           "limit": {
             "context": 1048576,
 {% if yadm.class != "Work" %}
-            "input": 250000,
+            "input": 300000,
 {% endif %}
             "output": 32768
           },

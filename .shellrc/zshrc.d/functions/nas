@@ -1,0 +1,21 @@
+# Connect to the NAS over mosh, so the session survives sleep and IP changes.
+# The first connect still bootstraps through ssh, so 1Password may prompt.
+# Re-running is safe; each call opens a fresh session.
+
+local host=${1:-100.127.156.174}
+
+# Default is the NAS NetBird peer IP: stable for the life of the registration
+# and reachable from anywhere NetBird runs. Pass a LAN address to bypass the
+# mesh: nas 192.168.x.x
+
+if ! command -v mosh >/dev/null 2>&1; then
+  if (( $+commands[brew] )); then
+    print -u2 'mosh not found; installing it once with Homebrew.'
+    (brew install mosh && rehash) || return 1
+  else
+    print -u2 'mosh not found; install it first (macOS: brew install mosh).'
+    return 1
+  fi
+fi
+
+mosh -p 60000:60002 admin@"$host"

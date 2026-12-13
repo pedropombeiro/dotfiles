@@ -18,9 +18,9 @@ Model selections are defined once in `~/.config/mise/conf.d/` and referenced by
   [`confidential-guard`](../../../.config/opencode/local-plugins/server/confidential-guard/README.md)
   or `git-ai-commit-msg` switches a confidential/security session to Duo.
 - `OPENCODE_OFFLINE_MODEL` in `~/.config/mise/conf.d/opencode.toml` configures
-  the offline fallback for `git-ai-commit-msg` on personal machines;
-  `~/.config/mise/conf.d/env.work.toml` clears it on Work machines where
-  `provider.use` policy denies `ollama`.
+  the offline fallback for `git-ai-commit-msg`. It points at the local Splash
+  model, so the fallback needs the work MacBook Pro up. `env.work.toml` clears
+  it on Work machines.
 - The personal machines run `openrouter/z-ai/glm-5.3` for plan and build and
   `openrouter/z-ai/glm-5.3-flash` for the fast slots. Output tokens dominate a
   coding session's cost, and the flash model's output price is close to a tenth

@@ -54,6 +54,9 @@ automatically; run `opencode reload` to force it, and `opencode service restart`
 after changing environment variables or unwatched local plugin dependencies.
 MCP server changes apply mid-session in both directions: an enabled server
 joins the tool catalog, and a disabled one leaves it.
+Do not rely on the watcher alone. After re-rendering the config, run
+`opencode reload`. Verify with `opencode mcp list` that a disabled server
+has left the catalog before trusting it as gone.
 `opencode debug config` lists each config source with its normalized content, not
 the merged result. Project-local skills remain scoped to their repository.
 Permission `allow` entries do not form an allowlist.

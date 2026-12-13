@@ -436,6 +436,19 @@ layout before assuming project-scoped paths from documentation.
 - Prefer targeted inspection of these known paths over broad recursive searches
   in large directory trees
 
+## Session working directory
+
+A session's working directory can be a path outside the repository, such as a temporary
+worktree. When an external process deletes that directory, the shell tool refuses every
+call. It returns `Working directory does not exist`, even when the call sets a valid
+`workdir` parameter. The error does not name a recovery path. A system notice that
+`AGENTS.md no longer applies` can be an early sign.
+
+Recover the session with
+`tools.opencode.session.move({ directory: "<existing directory>" })` inside `execute`.
+Move the session to an existing directory, such as the parent git checkout. Before you
+delete a worktree, move sessions that use it back to the checkout.
+
 ## Command Chaining Approval
 
 When a chained command is submitted using `&&`, `;`, `||`, or `|`:

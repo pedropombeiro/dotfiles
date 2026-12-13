@@ -728,6 +728,9 @@
       }
     },
 {% endif %}
+    // Non-Work machines reach Splash through the LiteLLM gateway on the
+    // mesh. Work connects to the local Splash server directly. See
+    // pedropombeiro/nas#2565.
     "splash": {
       "name": "Splash",
       "env": ["SPLASH_API_KEY"],
@@ -736,15 +739,19 @@
 {% if yadm.class == "Work" %}
         "baseURL": "http://127.0.0.1:8000/v1"
 {% else %}
-        "baseURL": "http://100.127.156.174:18989/splash/v1"
+        "baseURL": "http://100.127.156.174:4000/v1"
 {% endif %}
       },
       "compatibility": {
         "reasoningField": "reasoning_content"
       },
       "models": {
-        "qwen4-35b-a3b": {
+        "local-only": {
+{% if yadm.class == "Work" %}
           "modelID": "qwen4-35b-a3b",
+{% else %}
+          "modelID": "local-only",
+{% endif %}
           "name": "Qwen4 35B-A3B (Local)",
           "capabilities": {
             "tools": true,
@@ -765,6 +772,29 @@
           },
           "cost": [{ "input": 0, "output": 0, "cache": { "read": 0, "write": 0 } }]
         }
+{% if yadm.class != "Work" %}
+        ,
+        "local-priority": {
+          "modelID": "local-priority",
+          "name": "Qwen4 35B-A3B (Local, cloud fallback)",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "pdf"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "toggle": true,
+              "effort": ["low", "high", "xhigh"]
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "input": 300000,
+            "output": 32768
+          },
+          "cost": [{ "input": 0, "output": 0, "cache": { "read": 0, "write": 0 } }]
+        }
+{% endif %}
       }
     }
   },

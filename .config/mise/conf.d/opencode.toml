@@ -4,9 +4,10 @@ OPENCODE_BUILD_MODEL = "openrouter/z-ai/glm-5.3-flash"
 # The explore agent needs a model that speaks the OpenAI-compatible
 # API OpenRouter serves.
 OPENCODE_FAST_MODEL = "openrouter/z-ai/glm-5.3-flash"
-# Offline fallback for git-ai-commit-msg, served by the work MacBook Pro.
-# It only works while that machine is up.
-OPENCODE_OFFLINE_MODEL = "splash/qwen4-35b-a3b"
+# Offline fallback for git-ai-commit-msg. It goes through the LiteLLM
+# gateway to the work MacBook Pro, so the gateway and that machine must
+# both be up.
+OPENCODE_OFFLINE_MODEL = "splash/local-only"
 
 # Per-machine credential stays outside yadm. Unprovisioned machines can still
 # export on the LAN. See ~/.agents/docs/opencode/telemetry.md#configure-telemetry-authentication.

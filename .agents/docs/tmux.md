@@ -98,6 +98,12 @@ outer tmux pane. The outer tmux (3.8a) drops the raw OSC 7501. The status never 
 regardless of the ssh or mosh transport. tmux 3.9 tracks OSC 7501 in pane output and
 fixes the nested case. Until then, use a direct connection to view the status.
 
+mosh is a second wall. The NAS profile runs `zsh -ic 'nas'` and reaches the NAS tmux through
+mosh, with no local tmux layer. mosh relays a screen model, not a raw byte stream. It drops
+the unwrapped OSC 7501 that tmux forwards; verified 2026-12-14. Tab status cannot cross mosh.
+Over mosh, use the tmux-indicator status bar text, which is screen content. A direct ssh tab
+carries the status but loses mosh's sleep and IP resilience.
+
 ### Testing escape sequences
 
 The `Default` and `Default · base` iTerm2 profiles run `/opt/homebrew/bin/tmux new -A -s default`

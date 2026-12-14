@@ -90,6 +90,14 @@ personal identity applies, or verify `ppombeiro@gitlab.com` on GitHub first.
 - Pipe worktree creation output through `tail` (`git worktree add … 2>&1 | tail`) to keep checkout progress out of the
   conversation. Enable `pipefail` so a failed checkout is not hidden by the pipe.
 
+## Trust mise configs in fresh worktrees
+
+A fresh worktree starts with untrusted mise configs. Any hk step that calls mise then
+fails with "Config files ... are not trusted". Dotfiles commit stages call mise, so the
+first commit fails before any step output. Run `mise exec -- true` once inside the
+worktree. Per `mise trust --help`, mise commands that run project code trust the active
+config automatically when they cannot prompt.
+
 ## Detached rebases
 
 `~/.config/git/config` sets `rebase.updateRefs = true` for stacked branches. Git

@@ -256,6 +256,17 @@ project before retrying. Don't rewrite the branch to trigger MR creation.
 After `gpsup` creates the MR, open it and **fill in the MR description** using the
 project's default template (`.gitlab/merge_request_templates/`).
 
+`gpsup -o ci.skip` skips branch pipelines, not merge request pipelines. To skip
+the initial MR pipeline, create a draft and include `[skip ci]` in its title
+before the first push. For example:
+
+```sh
+zsh -ic 'gpsup -o merge_request.draft -o merge_request.title="[skip ci] Add the change"'
+```
+
+Remove the marker when ready, then start a pipeline. Editing the title alone
+does not start one. See [GitLab pipeline skip options](https://docs.gitlab.com/ci/pipelines/#for-merge-requests).
+
 ### Merge request type labels
 
 Use `type::maintenance` for internal tooling changes, including fixes to that

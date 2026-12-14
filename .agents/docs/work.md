@@ -66,6 +66,36 @@ with the numeric job ID. Adjust the search pattern to match the evidence you nee
 Check for GitLab API errors before treating no matches as a result. If the command
 requires approval, give the owning session the job URL and the filter to run.
 
+## Inspect stored dependencies for a historical pipeline
+
+CI Lint evaluates configuration for a ref. It can reject a historical
+merged-results SHA or ref, and a new lint result is not a snapshot of the
+original pipeline. For explicit dependency edges, query the recorded pipeline
+ID with GraphQL. Use the numeric pipeline ID, not its project IID:
+
+```sh
+glab api --hostname gitlab.com graphql \
+  -f project='GROUP/PROJECT' -f pipeline='gid://gitlab/Ci::Pipeline/PIPELINE_ID' \
+  -f query='query($project: ID!, $pipeline: CiPipelineID!, $after: String) {
+    project(fullPath: $project) {
+      pipeline(id: $pipeline) {
+        sha
+        jobs(first: 25, after: $after) {
+          pageInfo { hasNextPage endCursor }
+          nodes {
+            name duration stage { name }
+            needs(first: 25) { pageInfo { hasNextPage endCursor } nodes { name } }
+          }
+        }
+      }
+    }
+  }'
+```
+
+Pass `-f after=END_CURSOR` for subsequent job pages. If a job has more needs,
+page its `needs` connection separately. The result shows stored explicit
+`needs` edges, not implicit stage ordering, child pipeline jobs, or merged YAML.
+
 ## Inspect a compressed CI job artifact
 
 In a Forgekeeper linked session, fetch a single `.ndjson.gz` artifact with

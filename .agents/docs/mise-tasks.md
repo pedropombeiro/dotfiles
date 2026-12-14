@@ -10,6 +10,24 @@
 - **File tasks**: `~/.config/mise/tasks/` (complex scripts)
 - **File tasks (work)**: `~/.config/mise/tasks-work/` (registered by `conf.d/tools.work.toml`)
 
+## Task loading and machine classes
+
+`miserc.toml` enables `env_conf_d`, so mise loads each `conf.d` fragment only
+when its environment is active. A suffixed fragment such as `tools.work.toml`
+loads only on machines with the `work` environment. Its tasks do not appear in
+`mise tasks` on other machines.
+
+Keep generic tasks in an unsuffixed fragment, such as `tasks.toml` or
+`iterm.toml`, so all machines load them. Keep machine-specific tasks in the
+matching suffixed fragment. See [config environments](mise.md#config-environments)
+for the environment rules.
+
+After you add or move a task, make sure it loads on all target machine classes:
+
+1. Run `mise tasks` on the machine and find the task name and description.
+2. Run `mise doctor` and find the fragment in `config_files`. A fragment that
+   does not load does not appear in `config_files`.
+
 ## Available Tasks
 
 Use `mise tasks` for the current task list with

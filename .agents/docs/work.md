@@ -43,6 +43,16 @@ Work-only skills live in `~/.agents/skills.work`, loaded through `skills`
 in the Work branch of `opencode.json##template`. Keep their links out of the automatically
 discovered shared skill directories. See [skill loading](opencode/README.md#skill-loading).
 
+## Start native Duo Workplan generation
+
+For native **Generate Workplan**, use the `workItemGenerateWorkplan` GraphQL
+mutation with the work item's global ID. The MCP tool can list this flow as
+startable even when `start_duo_session` rejects its consumer ID with `403`.
+
+Get authorization before starting the workflow. Check the response for top-level
+GraphQL errors and mutation errors. Report the workflow ID returned by a
+successful request.
+
 ## Refresh a Grafana Playground preview
 
 After validating a GitLab dashboard change, refresh its existing live Grafana

@@ -239,6 +239,11 @@ default MR target for the source project unless you pass
 `-o merge_request.target_project=GROUP/PROJECT`. Confirm the source and target
 before approval, including when the branch was already pushed to a fork.
 
+When using `glab mr create` outside this `gpsup` workflow, a push to the fork does not
+mean the MR targets the fork. To open an MR within the fork, set both `--repo`
+(target) and `--head` (source) to the fork's project path. Check both projects
+before submission.
+
 If GitLab prints an MR URL during the push, `gpsup` verifies that MR directly.
 It makes at most two read-only attempts and never retries the push. If both
 attempts fail, open the reported URL before pushing again. `gpsup` also warns

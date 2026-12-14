@@ -19,7 +19,7 @@ Model selections are defined once in `~/.config/mise/conf.d/` and referenced by
   or `git-ai-commit-msg` switches a confidential/security session to Duo.
 - `OPENCODE_OFFLINE_MODEL` in `~/.config/mise/conf.d/opencode.toml` configures
   the offline fallback for `git-ai-commit-msg`. It points at the local Splash
-  model through the LiteLLM gateway, so the fallback needs the gateway and the
+  model through the LUMEN gateway, so the fallback needs the gateway and the
   work MacBook Pro up. `env.work.toml` clears it on Work machines.
 - The personal machines run `splash/local-priority` for the plan, build, and
   fast slots, and `cache-coach`'s `compactionModel` uses the same model.
@@ -92,15 +92,15 @@ Splash on loopback (`http://127.0.0.1:8000`). The `nginx` reverse proxy on port
 forwards `/splash/` to that loopback server so `Personal` and `NAS` OpenCode
 instances on the LAN can reach it without opening another firewall port.
 
-The NAS runs a LiteLLM proxy as the always-on gateway for this model
-(`compose/litellm/` in the Container repo). It binds the NetBird mesh IP
-`100.127.156.174:4000`, and the NetBird policy `owner-to-nas-litellm` decides
+The NAS runs LUMEN as the always-on gateway for this model
+(`compose/lumen/` in the Container repo). It binds the NetBird mesh IP
+`100.127.156.174:4000`, and the NetBird policy `owner-to-nas-lumen` decides
 which peers can connect. The gateway serves three model IDs:
 
-- `local-only`: the local model, with no cloud path.
-- `local-priority`: the local model first. It falls back to OpenRouter
+- `splash/local-only`: the local model, with no cloud path.
+- `splash/local-priority`: the local model first. It falls back to OpenRouter
   `z-ai/glm-5.3-flash` when the laptop is unreachable.
-- `cloud-fallback`: the internal fallback target. Not a client choice.
+- `splash/cloud-fallback`: the internal fallback target. Not a client choice.
 
 `opencode.json##template` enables the `splash` provider on all machine
 classes:
@@ -108,8 +108,8 @@ classes:
 - `Work` connects directly to `http://127.0.0.1:8000/v1`. The wire model is
   `qwen4-35b-a3b`.
 - `Personal` and `NAS` connect to the gateway at `http://100.127.156.174:4000/v1`
-  with the wire model `local-only`. They also get `local-priority` in the
-  picker.
+  with the wire model `splash/local-only`. They also get
+  `splash/local-priority` in the picker.
 - The models map key is the selectable ID, and `modelID` sets the wire model.
   One key therefore serves both paths.
 - The gateway replaces `splash-forward`, an ad hoc socat container on the NAS

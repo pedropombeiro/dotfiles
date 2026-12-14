@@ -1,28 +1,34 @@
 # Developer Directory
 
-All cloned repositories live under the local clone root following a **go-style** path
-convention:
-
-Use SSH URLs for clones and Git remotes, including both `origin` and `upstream`
-(for example, `git@github.com:pedropombeiro/models.dev.git`). SSH uses the
-machine's configured keys and avoids interactive HTTPS credential prompts.
+All cloned repositories live in the local clone root with a **go-style** path
+layout:
 
 ```text
 <clone-root>/<forge-host>/<owner>/<repo>
 ```
 
 - macOS: `<clone-root>` is `~/Developer`.
-- QTS NAS: `<clone-root>` is `~/opt`; see "QTS NAS" below.
+- QTS NAS: `<clone-root>` is `~/opt` (see "QTS NAS" below).
+- `<forge-host>` is the full remote host name (for example, `github.com` or
+  `gitlab.com`), not a short name like `github`.
 
-The path is derived identically from the remote URL on both platforms. Check this
-document before cloning anywhere.
+Use SSH URLs for clones and Git remotes (`origin` and `upstream`, for example
+`git@github.com:pedropombeiro/models.dev.git`). SSH uses the machine's
+configured keys and prevents interactive HTTPS credential prompts.
 
-On the QTS NAS, the mise-managed `ghq` tool derives this layout from the remote
-URL. `ghq.root` is set per machine in git config: the shared
-`~/.config/git/config` declares the `~/Developer` default before its includes,
-and the NAS `config-specific` alternate overrides it with `~/opt`. Read
-`ghq.root` with unscoped `git config --get`: scoped reads such as `--global`
-do not resolve includes and return the shared `~/Developer` default.
+Clone repositories with `ghq get <ssh-url>` (installed with Homebrew on macOS
+and with mise on the QTS NAS). `ghq` derives `<clone-root>/<forge-host>/<owner>/<repo>`
+from the remote URL automatically:
+
+```bash
+ghq get git@github.com:pedropombeiro/models.dev.git
+```
+
+Git config sets `ghq.root` for each machine. The shared `~/.config/git/config`
+sets `~/Developer` before its includes, and the NAS `config-specific` alternate
+overrides it with `~/opt`. Read `ghq.root` with unscoped `git config --get`:
+scoped reads like `--global` do not resolve includes and return the shared
+`~/Developer` default.
 
 ## Examples
 

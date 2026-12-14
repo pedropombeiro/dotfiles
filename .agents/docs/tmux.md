@@ -86,6 +86,20 @@ The config uses `allow-passthrough all` (not just `on`) so that iTerm2 proprieta
 This is required for scripts like `mise run dotfiles:update` to show progress when running in a
 background pane. The `on` setting only forwards passthrough from the currently focused pane.
 
+`opencode-terminal-progress` wraps OSC 7501 status reports and OSC 9;4 progress in DCS
+passthrough from every OpenCode TUI. With `all`, tmux forwards the wrapped reports to every
+client of the session: one agent updates every tab, and the last report wins. With `on`, only
+clients that view the pane's window receive them. tmux 3.9 forwards the active pane's OSC 7501
+status natively, which removes the stale status on window switches.
+
+### Testing escape sequences
+
+The `Default` and `Default · base` iTerm2 profiles run `/opt/homebrew/bin/tmux new -A -s default`
+as a custom command, so every window with them attaches to tmux session `default`. Bare-shell
+tests of escape sequences need the `Bare` profile, which has no custom command. tmux 3.8a drops
+raw OSC 7501; only DCS-passthrough-wrapped reports reach the outer terminal, and the wrapped
+inner OSC must end with BEL.
+
 ## iTerm2 tab subtitles
 
 On macOS and the NAS, `~/.config/tmux/iterm2-subtitle` copies each attached iTerm2 client's
@@ -107,8 +121,11 @@ The hooks use index `21337` so reloads don't duplicate them or replace other hoo
 The helper supports macOS `/dev/tty*` and Linux `/dev/pts/*` client terminals,
 including NAS clients connected over SSH. It skips non-iTerm2 and control-mode
 clients. It changes only the status text, leaving dot and text colors alone.
-This reserves iTerm2's Session Status text for the pane title: another program
-setting that text can overwrite it until the next hook runs. Semicolons become
+The helper skips a client whose active pane has the `@opencode-tui-target-*`
+option, which `opencode-tmux-indicator` sets while an OpenCode TUI runs there.
+The agent's OSC 7501 reports own the Session Status text in those panes. Shell
+panes keep the pane-title mirror. Without `opencode-tmux-indicator`, the helper
+mirrors titles in every pane. Semicolons become
 commas, and ASCII control characters are
 removed before titles are sent to the terminal. The helper uses `tr -d '[:cntrl:]'`
 because BusyBox `tr` on the NAS ignores most of an octal range and lets `ESC` through.

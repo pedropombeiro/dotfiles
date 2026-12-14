@@ -59,6 +59,31 @@ received=${received//$'\r'/}
 test_assert_equal 'subtitle sequence' "${(q+)expected}" "${(q+)received}"
 print 'PASS: subtitles reach readable terminals'
 
+# The OpenCode TUI plugin owns the Session Status field while it runs in the
+# pane, so the hook must not overwrite the agent's status with the pane title.
+# opencode-tmux-indicator sets @opencode-tui-target-* while the TUI is alive.
+open_tty opencode
+tty=$REPLY
+test_stub tmux <<SCRIPT
+#!/bin/sh
+case "\$1" in
+  list-clients) printf '%s\t%s\n' '$tty' '%1' ;;
+  show-options) printf '@opencode-tui-target-1 /tmp/tmux-501/default,1,0\n' ;;
+  display-message) printf 'session title\n' ;;
+esac
+SCRIPT
+test_expect_status 'opencode pane' 0 "$subtitle"
+output=$(<"$TEST_SANDBOX/output")
+test_assert_equal 'no script output' '' "$output"
+received=
+repeat 5; do
+  zpty -r -t opencode chunk 2>/dev/null && received+=$chunk
+  [[ -n $received ]] && break
+  sleep 0.1
+done
+test_assert_equal 'no subtitle sequence' '' "$received"
+print 'PASS: opencode panes keep the Session Status field'
+
 # Fill an unread terminal's output buffer. The filler blocks once it is full.
 open_tty unread
 tty=$REPLY

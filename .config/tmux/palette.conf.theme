@@ -11,7 +11,9 @@ set -gw clock-mode-colour '@THEME_active@'
 set -g pane-border-style 'fg=@THEME_border@'
 set -g pane-active-border-style 'fg=@THEME_active@'
 set -g status-left '#[bg=@THEME_active@,fg=@THEME_background@,bold] #S #[bg=@THEME_background@,fg=@THEME_active@,nobold]'
-set -g status-right '#[bg=@THEME_background@,fg=@THEME_surface@,nobold,noitalics,nounderscore]#[bg=@THEME_surface@,fg=@THEME_foreground@] %Y-%m-%d  %H:%M #[bg=@THEME_surface@,nobold,noitalics,nounderscore]#{?client_prefix,#[fg=#@THEME_waiting@],#{?pane_in_mode,#[fg=#@THEME_active@],#{?pane_synchronized,#[fg=#@THEME_select@],#[fg=#@THEME_border@]}}}#{tmux_mode_indicator}'
+# Agent counts from opencode-agent-count: active colour = working, waiting
+# colour = needs input. Each part is empty at zero, so the segment hides.
+set -g status-right '#[fg=@THEME_active@]#(cat "$HOME/.cache/opencode/agent-count-busy" 2>/dev/null)#[fg=@THEME_waiting@]#(cat "$HOME/.cache/opencode/agent-count-waiting" 2>/dev/null)#[bg=@THEME_background@,fg=@THEME_surface@,nobold,noitalics,nounderscore]#[bg=@THEME_surface@,fg=@THEME_foreground@] %Y-%m-%d  %H:%M #[bg=@THEME_surface@,nobold,noitalics,nounderscore]#{?client_prefix,#[fg=#@THEME_waiting@],#{?pane_in_mode,#[fg=#@THEME_active@],#{?pane_synchronized,#[fg=#@THEME_select@],#[fg=#@THEME_border@]}}}#{tmux_mode_indicator}'
 set -g @mode_indicator_prefix_mode_style 'bg=@THEME_waiting@,fg=@THEME_background@'
 set -g @mode_indicator_copy_mode_style 'bg=@THEME_active@,fg=@THEME_background@'
 set -g @mode_indicator_sync_mode_style 'bg=@THEME_select@,fg=@THEME_background@'

@@ -92,6 +92,12 @@ client of the session: one agent updates every tab, and the last report wins. Wi
 clients that view the pane's window receive them. tmux 3.9 forwards the active pane's OSC 7501
 status natively, which removes the stale status on window switches.
 
+Nested tmux breaks the bridge. A tmux session can run inside another tmux pane, such as
+`ssh nas` from a local pane. The inner tmux forwards the unwrapped OSC 7501 payload to the
+outer tmux pane. The outer tmux (3.8a) drops the raw OSC 7501. The status never reaches the terminal,
+regardless of the ssh or mosh transport. tmux 3.9 tracks OSC 7501 in pane output and
+fixes the nested case. Until then, use a direct connection to view the status.
+
 ### Testing escape sequences
 
 The `Default` and `Default · base` iTerm2 profiles run `/opt/homebrew/bin/tmux new -A -s default`

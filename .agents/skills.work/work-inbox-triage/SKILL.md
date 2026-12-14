@@ -76,6 +76,8 @@ context that Pedro still needs to see.
   mark the receipt as read.
 - Mark a message as read only if it has no remaining action for Pedro and no new context meant for him. Typical
   examples are receipts for his own actions, obsolete bot updates, and expired event promotions.
+- Keep webinar replay emails unread if Pedro still plans to watch the recordings or if his watch status is unknown.
+  Do not treat a replay as obsolete just because the live event ended.
 - Keep direct requests, invitations with a current action, and relevant new context not available in a matching
   to-do. Judge bot messages by their content, not their sender.
 - Apply changes by message ID only. Never use a Gmail thread-level mark-as-read or Trash operation.

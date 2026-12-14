@@ -1449,6 +1449,8 @@ The script should do this: \(ai.prompt)</string>
 			</dict>
 			<key>Guid</key>
 			<string>63FE164B-7C44-45BD-8FB4-0224E056F4B5</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<true/>
 			<key>Horizontal Spacing</key>
@@ -3440,6 +3442,8 @@ The script should do this: \(ai.prompt)</string>
 			</dict>
 			<key>Guid</key>
 			<string>23346F43-83A0-451E-AA37-72535F86426F</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<true/>
 			<key>Horizontal Spacing</key>
@@ -6635,6 +6639,10 @@ The script should do this: \(ai.prompt)</string>
 			</dict>
 			<key>Guid</key>
 			<string>1ED1B313-0567-4C13-A83F-A10CC72DD42F</string>
+			<key>HDR Cursor</key>
+			<true/>
+			<key>HDR Text</key>
+			<false/>
 			<key>Has Hotkey</key>
 			<false/>
 			<key>Horizontal Spacing</key>

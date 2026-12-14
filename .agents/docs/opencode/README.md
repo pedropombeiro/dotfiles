@@ -173,13 +173,18 @@ When the user approves a change that touches this directory, deliver it as a pat
 
    ```sh
    cd ~ && \
-     yadm apply --index <path>/change.patch && \
+     yadm apply <path>/change.patch && \
      yadm alt && \
      rm -rf <path>
    ```
 
    Include `yadm alt` only when the patch changes a `##template` or `##` file.
-   `--index` stages added or deleted `##` files so `yadm alt` sees them right away.
+   Include `--index` in the apply command only when the change set adds or deletes
+   `##` files. It stages those files so `yadm alt` sees them right away.
+   `git apply --index` requires the index to match the patch preimage, so it
+   refuses files that carry unstaged WIP. Drop `--index` for modification-only
+   patches. Before giving the command, check the patch targets for WIP with
+   `yadm status --short -- <protected paths>`.
    Put `rm -rf <path>` at the end of the `&&` chain, and do not add a cleanup
    instruction for `<path>`. The shell removes `<path>` only when earlier steps
    succeed.

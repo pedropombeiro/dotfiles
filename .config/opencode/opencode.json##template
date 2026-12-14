@@ -747,7 +747,7 @@
       }
     },
 {% endif %}
-    // Non-Work machines reach Splash through the LiteLLM gateway on the
+    // Non-Work machines reach Splash through the LUMEN gateway on the
     // mesh. Work connects to the local Splash server directly. See
     // pedropombeiro/nas#2565.
     "splash": {
@@ -769,7 +769,7 @@
 {% if yadm.class == "Work" %}
           "modelID": "qwen4-35b-a3b",
 {% else %}
-          "modelID": "local-only",
+          "modelID": "splash/local-only",
 {% endif %}
           "name": "Qwen4 35B-A3B (Local)",
           "capabilities": {
@@ -794,7 +794,7 @@
 {% if yadm.class != "Work" %}
         ,
         "local-priority": {
-          "modelID": "local-priority",
+          "modelID": "splash/local-priority",
           "name": "Qwen4 35B-A3B (Local, cloud fallback)",
           "capabilities": {
             "tools": true,

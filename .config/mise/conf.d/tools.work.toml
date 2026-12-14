@@ -30,6 +30,8 @@ teleport-community = "17"
 
 # Browser control for AI agents
 "github:pinchtab/pinchtab" = "latest"
+# Google Workspace CLI (Gmail, Calendar, Drive, Docs, Sheets)
+"github:googleworkspace/cli" = "latest"
 
 # ── GitLab tooling ────────────────────────────────────────────────────
 # GitLab CLI

@@ -149,6 +149,10 @@ Bootstrap leaves these to you on purpose. Don't automate or flag them as gaps.
   when apps ask. Hammerspoon needs Accessibility and Bluetooth.
 - **BusylightHTTP (Work):** install it from a local installer file. `940` only
   adds it as a login item.
+- **`gws` CLI OAuth (Work):** `mise` installs `gws` from `tools.work.toml`,
+  while OAuth credentials stay local in `~/.config/gws/` and the macOS Keychain.
+  See [gws CLI setup (new machine)](work.md#gws-cli-setup-new-machine) for placing
+  `client_secret.json` from `ppombeiro-4799e830` and running `gws auth login`.
 - **GDK configuration (Work):** `950` installs GDK, and the Work GDK update module
   configures it. A new machine doesn't need GDK right away, so run
   `mise run dotfiles:update` from a new terminal after bootstrap. Shell startup

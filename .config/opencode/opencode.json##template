@@ -1196,6 +1196,23 @@
     { "action": "shell", "resource": "glab mr note list *", "effect": "allow" },
     { "action": "shell", "resource": "glab mr view *", "effect": "allow" },
     { "action": "shell", "resource": "glab skills get glab", "effect": "allow" },
+    // Read-only Google Workspace CLI (Gmail) commands. Write and auth commands keep asking.
+    { "action": "shell", "resource": "gws --version*", "effect": "allow" },
+    { "action": "shell", "resource": "gws --help*", "effect": "allow" },
+    { "action": "shell", "resource": "gws * --help*", "effect": "allow" },
+    { "action": "shell", "resource": "gws auth status*", "effect": "allow" },
+    { "action": "shell", "resource": "gws gmail +triage*", "effect": "allow" },
+    { "action": "shell", "resource": "gws gmail +read *", "effect": "allow" },
+    { "action": "shell", "resource": "gws gmail users getProfile *", "effect": "allow" },
+    { "action": "shell", "resource": "gws gmail users labels get *", "effect": "allow" },
+    { "action": "shell", "resource": "gws gmail users labels list *", "effect": "allow" },
+    { "action": "shell", "resource": "gws gmail users messages get *", "effect": "allow" },
+    { "action": "shell", "resource": "gws gmail users messages list *", "effect": "allow" },
+    { "action": "shell", "resource": "gws gmail users messages attachments get *", "effect": "allow" },
+    { "action": "shell", "resource": "gws gmail users threads get *", "effect": "allow" },
+    { "action": "shell", "resource": "gws gmail users threads list *", "effect": "allow" },
+    { "action": "shell", "resource": "gws gmail users drafts get *", "effect": "allow" },
+    { "action": "shell", "resource": "gws gmail users drafts list *", "effect": "allow" },
     { "action": "shell", "resource": "mise x clickhouse *", "effect": "allow" },
     { "action": "shell", "resource": "pinchtab *", "effect": "allow" },
     { "action": "shell", "resource": "redis-cli ping*", "effect": "allow" },
@@ -1376,6 +1393,10 @@
     { "action": "edit", "resource": "~/.gnupg/*", "effect": "deny" },
     { "action": "edit", "resource": "~/.netrc", "effect": "deny" },
     { "action": "edit", "resource": "~/.ssh/*", "effect": "deny" },
+{% if yadm.class == "Work" %}
+    { "action": "read", "resource": "~/.config/gws/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.config/gws/*", "effect": "deny" },
+{% endif %}
 {% if yadm.class == "NAS" %}
     // Canonical and HOME spellings of the ~ rules above. OpenCode expands ~ at
     // load to the runtime HOME of the server process, but read and edit

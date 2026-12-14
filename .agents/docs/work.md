@@ -100,3 +100,71 @@ The autoloaded `be` zsh function (`~/.shellrc/zshrc.d/functions/be`) runs
 `bundle exec` in ordinary repositories. In a GitLab checkout nested below a Caproni
 environment, it runs `.gitlab/caproni/exec.sh bundle exec` instead so development
 commands use the cluster toolbox context through the Caproni execution wrapper.
+
+## gws CLI setup (new machine)
+
+`mise` installs `gws` (`github:googleworkspace/cli`) from
+`~/.config/mise/conf.d/tools.work.toml`, and OpenCode loads the `gws` skill from
+`~/.agents/skills.work/gws/SKILL.md` with read-only Gmail shell permissions.
+OAuth credentials stay local to each machine and are not tracked by YADM.
+
+### Prerequisites
+
+- Authenticate `gcloud` as `ppombeiro@gitlab.com` (`gcloud auth login`).
+- Have access to your GitLab Sandbox GCP project (`ppombeiro-4799e830`).
+
+### 1. Place the Desktop OAuth client file
+
+If the Sandbox project already has the Desktop app OAuth client configured:
+
+1. Open `https://console.cloud.google.com/apis/credentials?project=ppombeiro-4799e830`.
+2. Download the Desktop app OAuth client JSON file.
+3. Save it with owner-only permissions:
+
+```sh
+mkdir -p ~/.config/gws && \
+  chmod 700 ~/.config/gws && \
+  mv ~/Downloads/client_secret_*.json ~/.config/gws/client_secret.json && \
+  chmod 600 ~/.config/gws/client_secret.json
+```
+
+If you are setting up a new Sandbox GCP project from scratch, run the guided setup:
+
+```sh
+gws auth setup --project <SANDBOX_PROJECT_ID>
+```
+
+If an org policy blocks automated OAuth client creation, do these three steps in Google Cloud Console:
+
+1. Enable the Gmail API:
+   `https://console.cloud.google.com/apis/library/gmail.googleapis.com?project=<SANDBOX_PROJECT_ID>`.
+2. Configure an **Internal** OAuth consent screen with `ppombeiro@gitlab.com`:
+   `https://console.cloud.google.com/apis/credentials/consent?project=<SANDBOX_PROJECT_ID>`.
+3. Create a **Desktop app** OAuth client and save its JSON to `~/.config/gws/client_secret.json` (`chmod 600`).
+
+GitLab CorpSec blocks external OAuth apps without prior approval. Keep the consent screen set to **Internal** inside
+your Sandbox GCP project.
+
+### 2. Sign in via browser OAuth
+
+```sh
+gws auth login --readonly
+```
+
+- Use `gws auth login --readonly -s gmail` to limit the OAuth token to Gmail read access only.
+- Omit `--readonly` if you also need calendar or Gmail write scopes on the command line (OpenCode shell permissions
+  remain read-only for Gmail).
+- `gws` encrypts the token in `~/.config/gws/credentials.enc` using the macOS Keychain (`keyring` backend).
+
+### 3. Check Gmail read access
+
+```sh
+gws auth status && \
+  gws gmail +triage --max 5
+```
+
+Read one message by ID to check body decoding:
+
+```sh
+gws gmail +read --id <MESSAGE_ID> --headers
+```

@@ -21,6 +21,7 @@ steps=(
 if [[ ${class} == Work ]]; then
   steps+=(
     "Install BusylightHTTP from its local installer file."
+    "Configure gws OAuth for Work Gmail (see ~/.agents/docs/work.md#gws-cli-setup-new-machine): place ~/.config/gws/client_secret.json from ppombeiro-4799e830 and run 'gws auth login --readonly'."
     "Open a new terminal and run 'mise run dotfiles:update' to configure GDK and the remaining Work setup."
   )
 fi

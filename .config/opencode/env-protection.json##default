@@ -1,5 +1,6 @@
 {
   "secretDirs": [
+    "~/.config/gws",
     "~/.config/opencode/secrets"
   ]
 }

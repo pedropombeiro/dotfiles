@@ -10,6 +10,7 @@ typeset -ga work_skills=(
   gitlab-pipeline-watch
   gitlab-query-plans
   glab-glql
+  gws
   incident
   mr-guided-review
   orbit

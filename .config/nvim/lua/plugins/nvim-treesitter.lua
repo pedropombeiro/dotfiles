@@ -14,6 +14,8 @@ local ensure_installed = {
   "gomod",
   "graphql",
   "html",
+  "jinja",
+  "jinja_inline",
   "json",
   "jsonnet",
   "lua",
@@ -258,6 +260,13 @@ return {
         local filepath = vim.api.nvim_buf_get_name(tonumber(bufnr) or 0)
         return string.match(filepath, "/%.?mise[./].*%.toml$") ~= nil
       end, { force = true, all = false })
+
+      ts_query.add_directive("set-yadm-host-lang!", function(_, _, source, _, metadata)
+        if type(source) ~= "number" then return end
+        local host_ft = vim.bo[source].filetype:match("^jinja%.(.+)$")
+        if not host_ft or not M.have(host_ft) then return end
+        metadata["injection.language"] = vim.treesitter.language.get_lang(host_ft)
+      end, { force = true })
 
       TS.setup(opts)
       M.get_installed(true) -- initialize the installed langs

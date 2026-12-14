@@ -64,3 +64,10 @@ if vim.fn.has("nvim-0.13") == 1 then
     end)
   end, { desc = "Repeat last edit (CmdAtom)" })
 end
+
+-- Validate YADM default template syntax ({% if/else/endif/include %}, {{ yadm.* }})
+vim.api.nvim_create_autocmd({ "BufReadPost", "BufWritePost", "InsertLeave", "TextChanged" }, {
+  group = augroup("yadm_template_diagnostics"),
+  pattern = "*##*",
+  callback = function(ev) require("utils.yadm-template").check(ev.buf) end,
+})

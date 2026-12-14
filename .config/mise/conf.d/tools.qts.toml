@@ -28,7 +28,7 @@ bun = "npm:bun"
 # Python uses the GNU precompiled build selected above.
 python = "3.15.3"
 # Use the unofficial glibc-217 Node build.
-node = "26.14.0"
+node = "26.15.0"
 # Served by the npm backend through the alias above. The npm backend skips
 # lifecycle scripts by default, which leaves only bun's "postinstall not run"
 # launcher stub. allow_builds lets bun's postinstall download the real

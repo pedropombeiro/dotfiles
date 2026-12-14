@@ -188,6 +188,21 @@ test("keeps prose after keyword-shaped keys, but redacts secret-shaped values", 
   expect(output).not.toContain(value);
 });
 
+test("keeps environment references after keyword-shaped keys", () => {
+  // agent-friction#174: the value class of KEYWORD_SECRET_PATTERN stops at the
+  // quote, so a subscript reference yielded the fragment `os.environ[`, which
+  // was replaced with the placeholder. The placeholder then leaked into files
+  // written from redacted views. Build the references at runtime so this
+  // source never holds the key+value adjacency.
+  const g = guards({ secretDirs: [], secretFiles: [] });
+  const refs = [
+    "api_key: " + "os.environ" + "['SPLASH_MASTER_KEY']",
+    "api_key: " + "os.environ" + '["LITELLM_KEY"]',
+    "api_key: " + "os.environ.get" + "('GATEWAY_TOKEN')",
+  ].join("\n");
+  expect(redacted(refs, g)).toBe(refs);
+});
+
 test("isHighEntropy rejects words and identifiers", () => {
   expect(isHighEntropy(HEX_KEY)).toBe(true);
   expect(isHighEntropy(PASSWORD)).toBe(true);

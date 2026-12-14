@@ -96,6 +96,10 @@ export const redactStructuredSecrets = (text) => {
         /^\[REDACTED/.test(value) ||
         /^(?:x{3,}|\*{3,}|<[^>]+>|changeme|example|placeholder|dummy|fake|test|none|null)$/i.test(value) ||
         /[A-Za-z_][\w.]*\s*\(/.test(value) ||
+        // Subscript opener of an environment reference: the value class stops at
+        // the quote, so `os.environ["KEY"]` yields the fragment `os.environ[`.
+        // The fragment is a reference, not a secret (agent-friction#174).
+        /^[A-Za-z_][\w.]*\[/.test(value) ||
         /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$/.test(value) ||
         isReference(value) ||
         /^\([\w\s,]*\)$/.test(value)

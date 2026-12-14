@@ -11,13 +11,15 @@ dashboard on `grafana.pombei.ro`. LAN access uses an IP allowlist. External acce
 requires per-machine Basic Auth credentials, validated by Traefik before it forwards
 OTLP requests to Alloy.
 
-- The non-Work template branch (Personal and NAS) exports metrics, events, and traces. Traces
-  include prompts, model output, tool arguments, and tool output. Tool output reaches the
-  exporter through `session.tool.success`, after `env-protection` has redacted it, so traces
-  hold the redacted text. The plugin doesn't redact prompts or model output. Tempo keeps
-  traces for 7 days (`block_retention` in the NAS repo's `compose/grafana/tempo/tempo.yaml`).
-- The Work template branch exports metrics only. Traces carry content, and events carry
-  commands, paths, and error text, so keep Work content off personal infrastructure.
+- Every template branch (Personal, NAS, Work) exports metrics only. The plugin options
+  `logsEnabled: false` and `disabledTraces: ["all"]` in `opencode.json##template` silence
+  logs and traces at the source. Traces would carry prompts, model output, tool arguments,
+  and tool output, and logs would carry commands, paths, and error text.
+- Traces exported before the disable took effect stay in local Tempo for 7 days
+  (`block_retention` in the NAS repo's `compose/grafana/tempo/tempo.yaml`) until the
+  observability cutover deletes `data/grafana`
+  ([nas#2593](https://github.com/pedropombeiro/nas/issues/2593)). The Alloy drop filters
+  on the NAS remain as a backstop.
 - `~/.shellrc/rc.d/opencode.sh` sets `OPENCODE_RESOURCE_ATTRIBUTES` to the short host name.
   The background service inherits it from the client that starts the service, so run
   `opencode service restart` from a new shell after changing it. Commands that tmux runs
@@ -30,8 +32,8 @@ OTLP requests to Alloy.
   [Local network access on macOS](../tmux.md#local-network-access-on-macos).
 - The [`otel-status`](../../../.config/opencode/local-plugins/server/otel-status/README.md)
   plugin shows in the CLI footer whether the collector accepts OTLP requests. Its
-  `endpoint` and `protocol` options must match the exporter's in both `opencode.json`
-  template branches. On macOS, green means the local relay accepts requests, not
+  `endpoint` and `protocol` options must match the exporter's options in
+  `opencode.json##template`. On macOS, green means the local relay accepts requests, not
   that the NAS has received them.
 - `~/.config/yadm/scripts/checks.d/020-opencode-telemetry.zsh` runs that plugin's probe in the
   service and, when it fails, sends the same request from the shell. Success from the
@@ -56,9 +58,9 @@ installing the tool with `mise install github:open-telemetry/opentelemetry-colle
 `~/.config/yadm/scripts/run-otelcol.sh` reads this machine's credential from
 `~/.config/opencode/otel-headers` without placing it in arguments or the plist.
 It runs `~/.config/otelcol/config.yaml` with owner-only state under
-`${XDG_STATE_HOME:-~/.local/state}/otelcol/`. Queues can contain trace content on
-Personal machines, so treat this directory as sensitive. The Work exporter remains
-metrics-only.
+`${XDG_STATE_HOME:-~/.local/state}/otelcol/`. The exporter sends metrics only on every
+machine. Queues can still hold trace content exported before traces were disabled, so
+treat this directory as sensitive.
 
 - Each signal has a disk-backed queue capped at 256 MiB of serialized payload and
   a 256 MiB database-file limit. Database overhead can exhaust storage before the
@@ -133,7 +135,7 @@ If it is missing, mise sets the variable to an empty string and LAN exports stil
 Repeat the restart after credential rotation. Do not share unfiltered `mise env`
 output or dump the service environment because it can expose the credential.
 Redaction does not mask `mise env`, `mise exec`, or tasks with `raw = true`.
-The work configuration must remain metrics-only.
+The configuration must remain metrics-only on every machine.
 
 For direct exports, the `otel-status` probe sends the same headers, so an external `401` from `/otel`
 means the service has no credential or a rejected one. Restart the service as

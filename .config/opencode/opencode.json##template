@@ -177,10 +177,10 @@
         "endpoint": "https://otel.pombei.ro",
 {% endif %}
         "protocol": "http/protobuf",
-{% if yadm.class == "Work" %}
+        // Metrics only on every machine: traces carry prompts, model output,
+        // and tool output, and logs carry commands and paths.
         "logsEnabled": false,
         "disabledTraces": ["all"]
-{% endif %}
       }
     },
     {

@@ -321,8 +321,9 @@
       // enuno/unifi-mcp-server passed the 2026-12-13 source review. High-risk
       // server: disabled by default per the MCP design rules; enable it at
       // runtime through the /mcps UI. The API key and CA file live under
-      // ~/.config/opencode/secrets/. UNIFI_READ_ONLY keeps write tools out
-      // of the tool list.
+      // ~/.config/opencode/secrets/. UNIFI_READ_ONLY is false, so an enabled
+      // server has write tools; the disabled-by-default state is the
+      // guardrail.
       "unifi": {
         "type": "local",
         "protocol": "legacy",
@@ -337,7 +338,7 @@
           "UNIFI_LOCAL_HOST": "192.168.96.1",
           "UNIFI_LOCAL_CA_FILE": "{{ env.HOME }}/.config/opencode/secrets/unifi-ca.pem",
           "UNIFI_LOCAL_TLS_SERVER_NAME": "unifi.local",
-          "UNIFI_READ_ONLY": "true"
+          "UNIFI_READ_ONLY": "false"
         }
       },
       // QNAP MCP Assistant, installed 2026-12-13. Kept disabled by default;

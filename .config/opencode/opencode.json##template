@@ -323,14 +323,17 @@
       // runtime through the /mcps UI. The API key and CA file live under
       // ~/.config/opencode/secrets/. UNIFI_READ_ONLY is false, so an enabled
       // server has write tools; the disabled-by-default state is the
-      // guardrail.
+      // guardrail. aiofile<3.14 keeps caio on 0.13.x, the last version with a
+      // py3-none-any wheel; caio 1.0.0 has no wheel for this glibc 2.21 host
+      // (agent-friction#192, MCP servers guide).
       "unifi": {
         "type": "local",
         "protocol": "legacy",
         "disabled": true,
         "command": [
           "mise", "x", "uv", "--", "uv", "run",
-          "--with", "unifi-mcp-server", "--python", "3.13", "unifi-mcp-server"
+          "--with", "unifi-mcp-server", "--with", "aiofile<3.14",
+          "--python", "3.13", "unifi-mcp-server"
         ],
         "environment": {
           "UNIFI_API_KEY": "{file:~/.config/opencode/secrets/unifi-api-key}",

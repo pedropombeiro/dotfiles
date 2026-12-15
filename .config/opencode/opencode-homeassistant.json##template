@@ -1,0 +1,14 @@
+{%- set ha_base = 'http://127.0.0.1:8123' if yadm.class == "NAS" else 'https://ha.pombei.ro' %}
+{
+  "webhookUrls": {
+    "default": "{{ ha_base }}/api/webhook/opencode_work_agent",
+    "waiting": [
+      "{{ ha_base }}/api/webhook/opencode_work_agent",
+      "{{ ha_base }}/api/webhook/opencode_work_agent_notify"
+    ]
+  },
+  "haApiUrl": "{{ ha_base }}/api",
+  "haToken": "${HA_OPENCODE_TOKEN}",
+  "permissionResponseEntity": "input_text.opencode_permission_response",
+  "permissionTimeout": 600
+}

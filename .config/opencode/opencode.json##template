@@ -762,7 +762,7 @@
 {% if yadm.class == "Work" %}
         "baseURL": "http://127.0.0.1:8000/v1"
 {% else %}
-        "baseURL": "http://100.127.156.174:4000/v1"
+        "baseURL": "http://192.168.96.10:4000/v1"
 {% endif %}
       },
       "compatibility": {

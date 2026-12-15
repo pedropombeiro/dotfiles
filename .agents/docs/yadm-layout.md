@@ -61,6 +61,25 @@ symlink, so writes through the link land in the tracked file and appear in
 `yadm diff`. A template renders a plain file, so the tool's writes stay
 untracked and yadm overwrites them on the next `yadm alt`.
 
+The default template processor is a small awk program, not a full template
+engine. It supports only these constructs:
+
+- Whole-line condition blocks: `{% if yadm.class == "NAS" %}`, `{% else %}`,
+  and `{% endif %}`. Each block keyword must be alone on its line. The
+  condition compares one `env.*` or `yadm.*` variable with a quoted string,
+  using `==` or `!=`.
+- Variable substitution: `{{ env.NAME }}` and `{{ yadm.VAR }}`, where `VAR`
+  is `class`, `os`, `hostname`, `user`, `distro`, `distro_family`, `arch`,
+  `source`, or `filename`.
+- File inclusion: `{% include "partials/base.json" %}`. The path is relative
+  to the template's directory.
+
+There is no `{% set %}`, no expressions, and no `{%- -%}` whitespace control.
+The processor does not fail on unsupported syntax; it copies the raw markers
+into the rendered file, so the output usually fails to parse. The CI `yadm
+alt` checks report this as "leftover template markers". For full Jinja2,
+install j2cli and name the file `##template.j2cli`.
+
 OpenCode's server config is an explicit managed-file exception: edit
 `opencode.json##template` and render it with `yadm alt`. Its config-writing actions
 are not the source of truth. Copy any shell-setting or `mcp add --global` changes

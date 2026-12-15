@@ -125,6 +125,21 @@ classes:
 - Non-`Work` machines cap `limit.input` at 300k tokens so their 15% compaction
   buffer compacts around 255k tokens instead of growing the host Mac's KV
   cache.
+- On the 64 GiB `Work` MacBook Pro, Splash runs
+  `mlx-community/Qwen4-35B-A3B-oQ4e-mtp` with `--max-memory 27G`,
+  `--kv-format nvfp4`, `--max-concurrent-requests 2`, `--idle-release 5m`,
+  `--no-webui`, `--persistent-cache`, and `--served-model-name qwen4-35b-a3b`
+  (baseline provisioned by `~/.config/yadm/scripts/defaults.sh##os.Darwin`).
+  `nvfp4` stores Qwen4-35B-A3B's native 4-bit KV format (~42% less KV memory
+  than `int8`), and the 12.2 GiB PLE n-gram table streams from SSD.
+- To tune `--max-memory` for another model or Mac, examine
+  `~/Library/Logs/Splash/server.log` after startup. Set the budget high enough
+  that the log reports `Routed experts load with their layers` (100% resident
+  in RAM, no SSD expert offload) and leaves ~1 GiB for concurrent ~135 MiB
+  request state buffers so parallel sessions do not queue on `start claim`
+  waits. A `--gpu-share` value below `100` inserts GPU pauses to reduce
+  temperature and desktop stutter. That lowers decode speed and does not save
+  RAM.
 
 ## Model availability
 

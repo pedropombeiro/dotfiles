@@ -476,6 +476,16 @@ Recover the session with
 Move the session to an existing directory, such as the parent git checkout. Before you
 delete a worktree, move sessions that use it back to the checkout.
 
+A registered location directory can go missing when no session uses it, such as an
+orphan worktree entry. `opencode reload` then fails entirely with
+`ServiceUnavailableError: FileSystem.DirectoryNotFoundError`. The failure happens in
+`LocationServiceMap.reload`, which `ServerProcess.start` also reaches, so
+`opencode service restart` can fail on the same missing path. Recovery: recreate the
+missing directory with `mkdir -p`, or move the owning session with
+`tools.opencode.session.move`. An orphan location has no owning session, so recreating
+the directory is the only fix. Upstream issue:
+<https://github.com/anomalyco/opencode/issues/71476>.
+
 ## Command Chaining Approval
 
 When a chained command is submitted using `&&`, `;`, `||`, or `|`:

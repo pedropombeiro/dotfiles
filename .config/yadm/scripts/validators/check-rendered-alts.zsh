@@ -129,7 +129,7 @@ for template in ${(M)tracked:#*\#\#*}; do
   target="${HOME}/${template%%\#\#*}"
   [[ -f ${target} && ! -L ${target} ]] || continue # reported above
   if grep -qE '\{\{|\{%' "${target}"; then
-    errors+=("leftover template markers: ${target#${HOME}/}")
+    errors+=("leftover template markers: ${target#${HOME}/} (yadm templates support only whole-line {% if %} / {% else %} / {% endif %} blocks, {{ env.* }} / {{ yadm.* }} substitution, and {% include %}; unsupported syntax fails silently. See .agents/docs/yadm-layout.md)")
   fi
   case ${target} in
     "${HOME}/.config/opencode/opencode.json")

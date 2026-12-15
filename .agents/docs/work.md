@@ -76,6 +76,22 @@ with the numeric job ID. Adjust the search pattern to match the evidence you nee
 Check for GitLab API errors before treating no matches as a result. If the command
 requires approval, give the owning session the job URL and the filter to run.
 
+## Find the job that produced a test report
+
+If the full pipeline test report fails or is too large, use the
+[test report summary](https://docs.gitlab.com/api/pipelines/#retrieve-a-test-report-summary-for-a-pipeline).
+Read `build_ids` for the relevant suite. Then search those job traces for the
+test name or file path rather than fetching the full pipeline report.
+
+```sh
+glab api --hostname gitlab.com 'projects/PROJECT_ID/pipelines/PIPELINE_ID/test_report_summary' | jq '.test_suites[] | {name, build_ids}'
+```
+
+Replace `PROJECT_ID` with the numeric ID or URL-encoded project path. Replace
+`PIPELINE_ID` with the numeric pipeline ID. If the trace does not show the test,
+check the job's JUnit report when available. An absent match in the trace does
+not prove that the test did not run.
+
 ## Inspect stored dependencies for a historical pipeline
 
 CI Lint evaluates configuration for a ref. It can reject a historical

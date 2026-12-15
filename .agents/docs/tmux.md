@@ -310,6 +310,18 @@ The new signature applies only to a new tmux server. After the script re-signs
 tmux, run `tmux kill-server`, which ends every session, then restart the
 OpenCode service from inside the new server.
 
+### Reachability probes on macOS
+
+`nc -z` is not a reliable reachability signal on macOS. On 2026-12-15,
+`nc -z -G 2 192.168.96.10 4000` reported success on 7 consecutive runs, while
+`curl` and a raw `connect()` on the same host and port failed instantly with
+`EHOSTUNREACH` (errno 65) and `arp -n` showed no entry. A control probe to an
+invalid LAN IP failed correctly, which made the `nc` success look credible.
+Confirm reachability with a `curl` exit code or a raw `socket.connect` in
+python3, or pair `nc -z` with `arp -n` confirmation. The `dotfiles:checkhealth`
+probes use Apple's `nc` only as a skip pre-check: the probe result decides, so
+a false `nc` success runs the probe and does not change the verdict.
+
 ## Running Commands in a Temporary Tmux Pane
 
 Use the [`run-in-tmux-pane` skill](../skills/run-in-tmux-pane/SKILL.md) for

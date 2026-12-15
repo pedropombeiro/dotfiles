@@ -2,11 +2,11 @@
 # The first connect still bootstraps through ssh, so 1Password may prompt.
 # Re-running is safe; each call opens a fresh session.
 
-local host=${1:-100.127.156.174}
+local host=${1:-192.168.96.10}
 
-# Default is the NAS NetBird peer IP: stable for the life of the registration
-# and reachable from anywhere NetBird runs. Pass a LAN address to bypass the
-# mesh: nas 192.168.x.x
+# Default is the NAS LAN address: direct at home, and away it rides the
+# NetBird mesh through the UDM routing peer. The NAS is no longer a mesh
+# peer, so no mesh IP exists to dial. Pass an address to override.
 
 if ! command -v mosh >/dev/null 2>&1; then
   if (( $+commands[brew] )); then

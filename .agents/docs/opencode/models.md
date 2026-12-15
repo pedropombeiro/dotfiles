@@ -93,9 +93,10 @@ forwards `/splash/` to that loopback server so `Personal` and `NAS` OpenCode
 instances on the LAN can reach it without opening another firewall port.
 
 The NAS runs LUMEN as the always-on gateway for this model
-(`compose/lumen/` in the Container repo). It binds the NetBird mesh IP
-`100.127.156.174:4000`, and the NetBird policy `owner-to-nas-lumen` decides
-which peers can connect. The gateway serves three model IDs:
+(`compose/lumen/` in the Container repo). It binds the NAS LAN IP
+`192.168.96.10:4000`, and the NetBird policy `home.pombei.ro Access (pedro)`
+decides which remote peers connect through the UDM routing peer. The gateway
+serves three model IDs:
 
 - `splash/local-only`: the local model, with no cloud path.
 - `splash/local-priority`: the local model first. It falls back to OpenRouter
@@ -107,7 +108,7 @@ classes:
 
 - `Work` connects directly to `http://127.0.0.1:8000/v1`. The wire model is
   `qwen4-35b-a3b`.
-- `Personal` and `NAS` connect to the gateway at `http://100.127.156.174:4000/v1`
+- `Personal` and `NAS` connect to the gateway at `http://192.168.96.10:4000/v1`
   with the wire model `splash/local-only`. They also get
   `splash/local-priority` in the picker.
 - The models map key is the selectable ID, and `modelID` sets the wire model.

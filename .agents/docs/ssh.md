@@ -17,11 +17,11 @@ on one machine doesn't extend to the next.
 
 ## NAS interactive sessions
 
-Interactive NAS sessions use the `nas` shell function: mosh over the NetBird
-mesh (UDP 60000-60002). Mosh resumes the session across sleep, IP changes, and
-short outages, so the laptop skips the ssh handshake and the 1Password prompt.
-The NetBird repo documents the setup and the mosh limitations in
-`compose/netbird/README.md` ("Mosh over the mesh").
+Interactive NAS sessions use the `nas` shell function: mosh to the NAS LAN
+address (UDP 60000-60002). Away from home the traffic rides the NetBird mesh
+through the UDM routing peer; the NAS is no longer a mesh peer itself. Mosh
+resumes the session across sleep, IP changes, and short outages, so the
+laptop skips the ssh handshake and the 1Password prompt.
 
 The first connect bootstraps through ssh and may prompt 1Password. Resumes are
 silent. One-shot commands, file copies, and port forwarding stay on plain ssh;

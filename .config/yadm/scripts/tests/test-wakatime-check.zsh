@@ -152,11 +152,11 @@ svc_assert 'service down' 'skipped, OpenCode service not running'
 svc_run 'no state skips' 0 up
 svc_assert 'no state' 'skipped, no failed sends recorded'
 
-# The NAS service binds its wt0 mesh address, not localhost; the URL host
+# The NAS service binds the NAS LAN address, not localhost; the URL host
 # must not decide whether the service is running.
-export SVC_URL='http://100.127.156.174:49374'
-svc_run 'mesh-bound url runs' 0 up
-svc_assert 'mesh-bound url' 'skipped, no failed sends recorded'
+export SVC_URL='http://192.168.96.10:49374'
+svc_run 'lan-bound url runs' 0 up
+svc_assert 'lan-bound url' 'skipped, no failed sends recorded'
 unset SVC_URL
 
 write_internal_cfg '2099-01-01T00:00:00+00:00'

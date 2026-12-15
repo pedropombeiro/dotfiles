@@ -192,6 +192,16 @@ When the user approves a change that touches this directory, deliver it as a pat
 Don't apply the patch yourself, and don't write protected files through shell
 commands. The deny rule exists so the user applies these changes.
 
+## Pause a goal for a handoff
+
+Forgekeeper review preparation leaves changes uncommitted. If the next goal step
+requires a push, report the worktree, the prepared changes, and the checks that
+passed. Ask the user to run `/goal pause` in the original session.
+
+Use a separate write-enabled session for the approved push. Resume the original
+goal with `/goal resume` after the MR head shows the pushed commit. Check that
+the benchmark pipeline uses that revision before reporting its result.
+
 ## Unattended agents
 
 An agent that runs without anybody at the keyboard needs its own permissions, because the global ones ask before a shell

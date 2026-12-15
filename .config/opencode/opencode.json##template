@@ -22,6 +22,7 @@
     "opencode-atuin-history@latest",      // Records the agent's shell commands in Atuin history
     "opencode-homeassistant@latest",      // Sends agent status to Home Assistant and answers permissions from it
     "opencode-session-finder@latest",     // Searches past sessions from the palette, and adds search_sessions and open_session
+    "opencode-agent-count@latest",        // Publishes working and waiting agent counts for the tmux status bar
     { "package": "./local-plugins/server/forge-session-title" },
     { "package": "./local-plugins/server/tool-params-stamp" },
     {

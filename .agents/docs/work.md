@@ -46,8 +46,8 @@ discovered shared skill directories. See [skill loading](opencode/README.md#skil
 ## Start native Duo Workplan generation
 
 For native **Generate Workplan**, use the `workItemGenerateWorkplan` GraphQL
-mutation with the work item's global ID. The MCP tool can list this flow as
-startable even when `start_duo_session` rejects its consumer ID with `403`.
+mutation with the work item's global ID. If you use `start_duo_session` for a flow,
+pass the exact `ai_catalog_item_consumer_id` from `list_duo_agents_and_flows`.
 
 Get authorization before starting the workflow. Check the response for top-level
 GraphQL errors and mutation errors. Report the workflow ID returned by a

@@ -72,30 +72,32 @@ test_expect_status 'initial skill relocation' 0 zsh -df "$scripts/sync-work-skil
 
 upstream="$HOME/Developer/gitlab.com/gitlab-org/ai/skills/skills"
 trial_work=(gitlab-ff-rollout-monitoring)
-guided_source="$HOME/.agents/skills.local/mr-guided-review"
-guided_target="$HOME/.agents/skills.work/mr-guided-review"
-mkdir -p "$guided_source"
-print local-guided-review > "$guided_source/SKILL.md"
+legacy_guided_target="$HOME/.agents/skills.work/mr-guided-review"
 for name in "${trial_work[@]}" mr-guided-review video-transcribe; do
   mkdir -p "$upstream/$name"
   print "$name" > "$upstream/$name/SKILL.md"
 done
 set_class Personal
-test_expect_status 'link shared skill on Personal' 0 zsh -df "$scripts/sync-work-skills.zsh"
+ln -s "$HOME/.agents/skills.local/mr-guided-review" "$legacy_guided_target"
+test_expect_status 'link shared skill and prune legacy guided review on Personal' 0 zsh -df "$scripts/sync-work-skills.zsh"
 [[ -L "$HOME/.agents/skills/video-transcribe" ]] || fail 'shared skill not linked'
-[[ ! -e "$guided_target" && ! -L "$guided_target" ]] || fail 'guided review linked on Personal'
+[[ ! -e "$legacy_guided_target" && ! -L "$legacy_guided_target" ]] || fail 'legacy guided review link left on Personal'
 for name in "${trial_work[@]}"; do
   [[ ! -L "$HOME/.agents/skills.work/$name" ]] || fail "$name linked on Personal"
 done
 set_class Work
-ln -s "$upstream/mr-guided-review" "$guided_target"
-test_expect_status 'link Work skills and migrate guided review' 0 zsh -df "$scripts/sync-work-skills.zsh"
-[[ -L "$guided_target" && $(readlink "$guided_target") == "$guided_source" ]] || fail 'guided review still uses upstream'
-test_expect_status 'keep local guided review on repeated sync' 0 zsh -df "$scripts/sync-work-skills.zsh"
-[[ $(<"$guided_target/SKILL.md") == local-guided-review ]] || fail 'local guided review changed'
-command rm -f -- "$guided_target"
-test_expect_status 'link guided review on a fresh Work setup' 0 zsh -df "$scripts/sync-work-skills.zsh"
-[[ -L "$guided_target" && $(readlink "$guided_target") == "$guided_source" ]] || fail 'fresh Work setup did not link local guided review'
+ln -s "$upstream/mr-guided-review" "$legacy_guided_target"
+test_expect_status 'link Work skills and prune upstream guided review link' 0 zsh -df "$scripts/sync-work-skills.zsh"
+[[ ! -e "$legacy_guided_target" && ! -L "$legacy_guided_target" ]] || fail 'upstream guided review link not pruned on Work'
+ln -s "$HOME/.agents/skills.local/mr-guided-review" "$legacy_guided_target"
+test_expect_status 'prune dangling local guided review link on Work' 0 zsh -df "$scripts/sync-work-skills.zsh"
+[[ ! -e "$legacy_guided_target" && ! -L "$legacy_guided_target" ]] || fail 'dangling local guided review link not pruned on Work'
+custom_guided="$sandbox/custom-mr-guided-review"
+mkdir -p "$custom_guided"
+ln -s "$custom_guided" "$legacy_guided_target"
+test_expect_status 'keep unrelated mr-guided-review symlink' 0 zsh -df "$scripts/sync-work-skills.zsh"
+[[ -L "$legacy_guided_target" && $(readlink "$legacy_guided_target") == "$custom_guided" ]] || fail 'unrelated mr-guided-review link was removed'
+command rm -f -- "$legacy_guided_target"
 for name in "${trial_work[@]}"; do
   [[ -L "$HOME/.agents/skills.work/$name" && ! -L "$HOME/.agents/skills/$name" ]] || fail "$name not scoped to Work"
   [[ $(<"$HOME/.agents/skills.work/$name/SKILL.md") == "$name" ]] || fail "wrong target for $name"

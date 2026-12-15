@@ -12,7 +12,6 @@ typeset -ga work_skills=(
   glab-glql
   gws
   incident
-  mr-guided-review
   orbit
   orbit-cli
 )

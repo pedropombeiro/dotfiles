@@ -49,18 +49,22 @@ link_skill() {
 
 link_skill "${gitlab_skills_dir}/video-transcribe" "${HOME}/.agents/skills/video-transcribe"
 
-if [[ "${class}" == Work ]]; then
-  guided_review_source="${HOME}/.agents/skills.local/mr-guided-review"
-  guided_review_target="${work_dir}/mr-guided-review"
-  if [[ -r "${guided_review_source}/SKILL.md" && -L "${guided_review_target}" &&
-    ${guided_review_target:A} == "${gitlab_skills_dir}/mr-guided-review" ]]; then
-    ln -sfn "${guided_review_source}" "${guided_review_target}"
+# Remove legacy Work-only mr-guided-review symlinks now superseded by global guided-review.
+legacy_guided_review="${work_dir}/mr-guided-review"
+if [[ -L "${legacy_guided_review}" ]]; then
+  legacy_target=$(readlink "${legacy_guided_review}")
+  if [[ "${legacy_target}" == "${HOME}/.agents/skills.local/mr-guided-review" ||
+    "${legacy_target}" == "${gitlab_skills_dir}/mr-guided-review" ||
+    "${legacy_guided_review:A}" == "${gitlab_skills_dir}/mr-guided-review" ]]; then
+    command rm -f -- "${legacy_guided_review}"
   fi
+fi
+
+if [[ "${class}" == Work ]]; then
   typeset -A sources=(
     caproni "${HOME}/.config/dotfiles/gitlab/.opencode/skills/caproni"
     devex-clickhouse "${HOME}/Developer/gitlab.com/gitlab-org/quality/analytics/team/.skills/clickhouse"
     fpf-report "${HOME}/Developer/gitlab.com/gitlab-org/ci-cd/fix-pipeline-flow-report/skill"
-    mr-guided-review "${guided_review_source}"
     orbit "${HOME}/Developer/gitlab.com/gitlab-org/orbit/knowledge-graph/skills/orbit"
     orbit-cli "${HOME}/Developer/gitlab.com/gitlab-org/orbit/knowledge-graph/skills/orbit-cli"
   )

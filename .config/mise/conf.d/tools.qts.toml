@@ -49,10 +49,12 @@ rust = { version = "1.100.1", profile = "minimal", targets = "x86_64-unknown-lin
 # libuv fixed it on main (https://github.com/libuv/libuv/pull/5319,
 # "don't use posix_spawn before glibc 2.24"). Unpin when Neovim ships it.
 "github:neovim/neovim-releases" = "0.12.7"
-# Pin OpenCode 2.4.1: 2.4.2+ breaks switching from Plan to Build mode.
-# Blocker: https://github.com/anomalyco/opencode/issues/67512
-# Unpin once a fixed release ships.
-"github:pedropombeiro/opencode-legacy-glibc" = "2.4.1"
+# OpenCode 2.5.1. The Plan-to-Build mode-switch regression
+# (https://github.com/anomalyco/opencode/issues/67512) is still open upstream.
+# The throwaway plugin ~/.config/opencode/plugins/plan-epoch-sync.js works
+# around it by syncing the instruction epoch snapshot on agent switches.
+# Remove the plugin and revisit this pin once upstream fixes the issue.
+"github:pedropombeiro/opencode-legacy-glibc" = "2.5.1"
 # Build ets from source on QTS instead of using the shared release binary.
 "go:github.com/zmwangx/ets" = "0.2.2"
 # Upstream ipinfo binaries need glibc 2.32+. Build a static binary instead.

@@ -203,6 +203,11 @@ full project URL. Redirect the file to standard input without `--message`.
 glab issue note "$issue_iid" --repo "$repo_url" < "$body_file"
 ```
 
+Use a separate shell call for each `glab` command that targets a different
+project. When several commands share one shell call, the confidentiality guard
+can associate an issue number with the wrong project. Keep the guard enabled
+and pass the intended project explicitly in each call.
+
 See [drafting and posting rules](writing-style.md#drafting-vs-posting) before
 submitting. To test file handling, capture the CLI request on a local test server
 and check its decoded body for the original backticks and link text. Don't post a

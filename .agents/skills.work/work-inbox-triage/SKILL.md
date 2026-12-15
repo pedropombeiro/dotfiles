@@ -124,5 +124,8 @@ context that Pedro still needs to see.
   and propose moving both emails to Trash in a preview.
 - A recent email is a receipt for Pedro's MR approval. An earlier unread reply has relevant context. Leave both
   unread. If the approval receipt is the only unread message, mark it as read during cleanup.
+- A bot reminds other reviewers to review an MR. Pedro is neither the author nor a reviewer. The reminder
+  asks nothing of Pedro and adds no context he needs. Mark it as read only if every unread message in the
+  thread qualifies.
 - Pedro approved an MR, but a rebase reset that approval. Mark only a superseded review to-do Done if a later
   pending to-do captures the new request. Keep the new request visible.

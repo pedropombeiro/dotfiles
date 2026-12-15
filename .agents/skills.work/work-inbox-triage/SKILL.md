@@ -59,6 +59,10 @@ context that Pedro still needs to see.
 
 - Match the email and to-do by the specific request or note. A shared MR or issue is not enough. If a pending to-do
   captures the entire action and context, keep the to-do pending and mark the duplicate email as read.
+- If the MR author's @mention and the automatic `review_requested` to-do ask Pedro for the same review, keep
+  the @mention to-do pending and mark only the automatic to-do Done. A shared MR is not enough to establish
+  a match. Keep both pending if the automatic to-do tracks a separate request or a later re-review, or if the
+  match is uncertain.
 - Mark a to-do **Done** when current GitLab evidence shows that its specific request is complete, withdrawn, or
   superseded. If the author withdraws a review request, clear its to-do. Pedro's approval can clear a review
   request if it still applies to the current revision. Keep a later request for re-approval pending.
@@ -76,6 +80,12 @@ context that Pedro still needs to see.
   messages with a new request or new context for Pedro.
 - Do not require a matching GitLab to-do for these receipts. A pending to-do can still track the work after you
   mark the receipt as read.
+- Treat GitLab Duo review and approval emails on AI Distilled Principles MRs as eligible to mark as read.
+  This includes weekly sync MRs with `docs-sync/principles-*` source branches. An automated risk assessment
+  on these MRs does not by itself block cleanup. Keep the full thread unread if any unread message contains
+  a concrete request, a blocker Pedro needs to address, or context he needs for a decision.
+- Another reviewer's approval email can qualify if it contains no request or new context Pedro needs.
+  Keep Pedro's own review to-do pending if the review is still requested.
 - Mark a message as read only if it has no remaining action for Pedro and no new context meant for him. Typical
   examples are receipts for his own actions, obsolete bot updates, and expired event promotions.
 - Keep webinar replay emails unread if Pedro still plans to watch the recordings or if his watch status is unknown.
@@ -83,6 +93,16 @@ context that Pedro still needs to see.
 - Keep direct requests, invitations with a current action, and relevant new context not available in a matching
   to-do. Judge bot messages by their content, not their sender.
 - Apply changes by message ID only. Never use a Gmail thread-level mark-as-read or Trash operation.
+
+### Unsubscribe candidates
+
+- For MR emails, check the current author and reviewer list in GitLab. If Pedro is neither the author nor a
+  reviewer, list the MR once under **Unsubscribe candidates** and link to it so Pedro can decide.
+- Exclude MRs authored by `service-modelops-agent-principles-distiller` from unsubscribe candidates. Pedro
+  normally moves these MRs forward even when he is not an assigned reviewer. Apply the usual email cleanup rules.
+- Report any direct request, pending to-do, or other known reason to keep following the MR. A direct request
+  can still need attention even when Pedro is not on the reviewer list.
+- Do not infer subscription status from email delivery alone. Never unsubscribe as part of inbox triage.
 
 ## Apply and report
 
@@ -92,9 +112,10 @@ context that Pedro still needs to see.
 2. For Gmail, mark selected messages as read or move selected pipeline messages to Trash. For GitLab, use
    `gitlab_mark_todo_done` with `action="one"` and the verified `todo_id`. Check the result of each operation. Do
    not count failed changes as complete.
-3. Report in this order: **Needs attention**, **Current pipelines**, then **Cleanup**. Link the remaining requests
-   and current pipelines. In preview mode, label all proposed changes and state that nothing changed. In cleanup
-   mode, give counts for mail marked as read, mail moved to Trash, and to-dos marked Done. Note any errors or items
+3. Report in this order: **Needs attention**, **Current pipelines**, **Unsubscribe candidates** (if any), then
+   **Cleanup**. Link the remaining requests and current pipelines. In preview mode, label all proposed changes and
+   state that nothing changed. In cleanup mode, give counts for mail marked as read, mail moved to Trash, and
+   to-dos marked Done. Note any errors or items
    left unchanged due to uncertainty.
 
 ## Examples

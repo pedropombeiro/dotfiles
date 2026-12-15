@@ -390,6 +390,15 @@ the mesh posture script (`~/.config/yadm/scripts/checks.d/085-opencode-mesh.zsh`
 It covers the forwarder, the loopback bind, and the launchd agent. The forwarder
 log is in `~/.local/state/opencode-mesh-forward/forward.log`.
 
+The app base URL must use the raw IP address, not a domain name, while the
+service serves plain HTTP. iOS App Transport Security blocks plain HTTP to
+domain names with error -1022. A raw IP literal bypasses the domain-based
+check. Do not replace the raw IP with an FQDN such as `nas.home.pombei.ro`:
+the request fails at the ATS layer while DNS, the mesh path, and the UDM
+forwarding all look healthy. This error pattern cost a full diagnosis cycle
+before the ATS cause surfaced. The NAS OpenCode service serves plain HTTP on
+port 49374 and has no TLS plan, so the phone uses `http://192.168.96.10:49374`.
+
 ## Commit message generator
 
 `~/.local/bin/git-ai-commit-msg` backs Lazygit's `Ctrl+G` command. It calls

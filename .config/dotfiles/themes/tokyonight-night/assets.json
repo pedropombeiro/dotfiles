@@ -3,7 +3,7 @@
     {
       "repository": "folke/tokyonight.nvim",
       "_comment": "Pinned upstream assets. Refresh revision after validating native theme availability.",
-      "revision": "d8e9ca64c0b8e574051f14bf1486ecd12b81de89",
+      "revision": "590951094a8f0b422b17c45788500fd719de86aa",
       "files": {
         "bat/themes/tokyonight_night.tmTheme": "extras/sublime/tokyonight_night.tmTheme",
         "yazi/themes/tokyonight-night.toml": "extras/yazi/tokyonight_night.toml",

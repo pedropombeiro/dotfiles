@@ -3,6 +3,12 @@
   "$schema": "https://opencode.ai/config.json",
 {% if yadm.class == "Work" %}
   "skills": ["~/.agents/skills.work"],
+  "commands": {
+    "mr-review-session-archive": {
+      "description": "Find open GitLab MR review sessions that qualify for archival",
+      "template": "Load the mr-review-session-archive skill and follow its workflow. If the skill is unavailable, report that and stop. With no arguments, scan my open OpenCode Desktop tabs. If I give a session title or ID, check that session and explain any difference between my review rule and Forgekeeper's cleanup flag. Report findings only. Do not archive sessions, close tabs, or change Forgekeeper targets.\n\nOptional session title or ID: $ARGUMENTS"
+    }
+  },
 {% endif %}
   "plugins": [
 {% if yadm.os == "Darwin" %}

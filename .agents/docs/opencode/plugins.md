@@ -184,6 +184,14 @@ every tool call, including the edits that would fix it.
 To test a plugin or bundle against a throwaway `opencode serve`, point the XDG variables at a
 temporary directory. OpenCode has no documented variable that moves only its own config and data.
 
+The isolated server does not load plugins. On OpenCode 2.5.1, a plugin in the isolated plugins
+directory never loads. Verified on 2026-12-16 with a bare serve and the managed service flow.
+Both discovered and declared plugin entries were tested. An authenticated session did not change
+the result. The isolated instance appears to start in a discovery-free mode. Upstream calls this
+a vanilla instance, and it skips plugin-directory loading. The switch that selects the mode is
+not identified. Do not use the isolated server to verify plugin loading. Use the methods in the
+Plugin console output section below.
+
 `opencode` and the tools that plugins spawn resolve through mise shims, and mise derives its own
 directories from the same XDG variables. Pin mise to its real directories, or it finds no config,
 fails to resolve tools, and can start installing them:
@@ -206,6 +214,11 @@ start. With the variables exported, run `opencode service set port <port>` with 
 The setting is stored in the isolated config. Run `opencode service stop` when done. Never run
 `opencode reload` without the isolated variables during a test, because it reloads the shared
 service that other sessions use.
+
+The isolated API requires authentication. Requests to `/api/` return 401 until you set a
+password. Run `opencode service set password <password>` with the variables exported. Then send
+HTTP Basic auth with the username `opencode` and that password. The password is stored in the
+isolated service config, next to the port setting.
 
 ## Plugin console output
 

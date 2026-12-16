@@ -112,18 +112,20 @@ Proton VPN network extension may remove the quirk at the source.
 
 GitLab.com supports `ssh-mldsa44-ed25519` hybrid post-quantum user keys
 ([GitLab 19.7 release post](https://docs.gitlab.com/releases/19/gitlab-19-7-released/#post-quantum-ssh-keys)),
-and macOS built-in OpenSSH (`10.6p1`) already supports this key type.
+and macOS built-in OpenSSH (`10.6p1`) supports this key type.
 
-Keep using the existing 1Password-managed SSH key for now. The 1Password SSH
-Agent does not support `ssh-mldsa44-ed25519` yet, and 1Password targets Q1 2027
-for rollout
+On Work Macs, `gitlab.com` and `altssh.gitlab.com` authenticate with a local
+`~/.ssh/id_gitlab_mldsa44_ed25519` key (`auth`-only on GitLab.com, expiring
+`2027-06-30`). A conditional `Match` block in
+`~/.config/dotfiles/gitlab/home/.ssh/config.d/gitlab_config` sets
+`IdentityAgent none`, `IdentitiesOnly yes`, and `UseKeychain yes` when that key
+file exists. The passphrase lives in the macOS login Keychain, so unattended
+agent pushes work without 1Password prompts. Machines without that key file
+fall back to the 1Password SSH Agent. Commit signing remains in 1Password.
+
+The 1Password SSH Agent does not support `ssh-mldsa44-ed25519` yet, and
+1Password targets Q1 2027 for rollout
 ([1Password Community reply](https://www.1password.community/developers-69/feature-request-post-quantum-ssh-key-support-ml-dsa-26388?postid=142088#post142088)).
-Do not create a standalone local `ssh-mldsa44-ed25519` key outside 1Password
-unless the user asks to bypass 1Password.
-
-When 1Password adds `ssh-mldsa44-ed25519` support:
-
-1. Create the key in 1Password.
-2. Add the public key to GitLab.com for authentication (`glab ssh-key add <pub-key> --title "..." --usage-type auth`).
-3. Test SSH authentication to `gitlab.com` before removing the old key.
-4. Update or remove this note.
+Before `2027-06-30`, either renew the local key for unattended pushes or move
+authentication back to 1Password if 1Password supports `ssh-mldsa44-ed25519`
+and unattended pushes are no longer needed.

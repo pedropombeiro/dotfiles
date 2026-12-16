@@ -49,9 +49,14 @@ context that Pedro still needs to see.
   branch pipeline or a different experiment variant. If multiple variants matter, report them separately.
 - Report the current status and link, including failure, pending, or running. Do not infer the current status from
   the latest email or from a historical green pipeline.
+- For a failed pipeline, check all failed jobs and downstream triggers in GitLab. Include all pages of results.
+  Under **Needs attention**, name and link each failed job or trigger with `allow_failure: false`.
+  Omit jobs and triggers with `allow_failure: true`. Keep the parent pipeline link as context in **Current pipelines**.
+  Omit the pipeline from both sections if GitLab confirms that every failure is allowed.
+  If the results are empty or incomplete, or the allowance is unknown, report the pipeline with that uncertainty.
 - After you check the current state in GitLab, move routine failure and success notification messages to Gmail
-  Trash. This includes a failure email for a pipeline that is still failing. Report that failure under items that
-  need attention. Preserve any message with additional context not captured by the status check.
+  Trash. This includes a failure email for a pipeline that is still failing. Preserve any message with additional
+  context not captured by the status check.
 - If the pipeline target, variant, or current status is unclear, leave the affected mail unchanged. Explain which
   information GitLab did not provide.
 
@@ -122,6 +127,8 @@ context that Pedro still needs to see.
 
 - Failed and successful emails refer to the same MR. Its current pipeline is running. Report the running pipeline,
   and propose moving both emails to Trash in a preview.
+- A failed pipeline has an allowed failure and a failed required `start-as-if-foss` trigger. List and link only
+  `start-as-if-foss` under **Needs attention**. If the allowed failure were the only failure, omit the pipeline.
 - A recent email is a receipt for Pedro's MR approval. An earlier unread reply has relevant context. Leave both
   unread. If the approval receipt is the only unread message, mark it as read during cleanup.
 - A bot reminds other reviewers to review an MR. Pedro is neither the author nor a reviewer. The reminder

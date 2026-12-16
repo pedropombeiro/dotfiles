@@ -3,6 +3,18 @@
 # `pbcopy` copies stdin to system clipboard via OSC 52 escape sequence
 #
 
-local data
+local data sel
 data=$(base64 | tr -d '\n')
-printf '\033]52;c;%s\007' "$data"
+
+# Inside tmux, emit the empty-selection form (52;;). tmux re-emits pane
+# OSC 52 through the Ms terminal override, which hardcodes the c;
+# selection and duplicates a non-empty selection character into the
+# base64 payload (agent-friction#211). With an empty selection the
+# override emits the 52;c; form that mosh 1.4.0 accepts. Outside tmux,
+# emit the standard 52;c; form, which mosh and terminal apps accept.
+if [[ -n "$TMUX" ]]; then
+  sel=
+else
+  sel=c
+fi
+printf '\033]52;%s;%s\007' "$sel" "$data"

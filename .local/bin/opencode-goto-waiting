@@ -61,7 +61,10 @@ elif [[ $# -gt 0 ]]; then
 fi
 
 # `has-session` without a target only succeeds from a tmux client's environment.
-"$TMUX_BIN" list-sessions >/dev/null 2>&1 || exit 4
+tmux_running=false
+if "$TMUX_BIN" list-sessions >/dev/null 2>&1; then
+  tmux_running=true
+fi
 
 process_tree_has_opencode() {
   local root=$1
@@ -206,66 +209,69 @@ discover_server_candidates() {
 
   ((${#orphaned_rows[@]} > 0)) || return 3
 
-  # Map directory -> first TUI target in stable session/window/pane order.
-  local -a tui_dirs=()
-  local -a tui_targets=()
-  local window_id session_name window_index pane_id option socket info tui_dir existing_dir seen
+  if [[ $tmux_running == true ]]; then
+    # Map directory -> first TUI target in stable session/window/pane order.
+    local -a tui_dirs=()
+    local -a tui_targets=()
+    local window_id session_name window_index pane_id option socket info tui_dir existing_dir seen
 
-  while IFS='|' read -r window_id session_name window_index _ pane_id; do
-    [[ -n $pane_id ]] || continue
-    while read -r option _; do
-      [[ $option == @opencode-tui-target-* ]] || continue
-      socket=$("$TMUX_BIN" show-option -pqv -t "$pane_id" "$option" 2>/dev/null)
-      if info=$(socket_request "$socket" /info 2>/dev/null) &&
-        tui_dir=$(jq -er 'if type == "object" and ((.directory == null) or (.directory | type == "string")) then (.directory // "") else error("Invalid info") end' <<<"$info" 2>/dev/null); then
-        [[ -n $tui_dir ]] || continue
-        tui_dir=$(normalize_dir "$tui_dir")
-        seen=false
-        for existing_dir in "${tui_dirs[@]}"; do
-          if [[ $existing_dir == "$tui_dir" ]]; then
-            seen=true
-            break
+    while IFS='|' read -r window_id session_name window_index _ pane_id; do
+      [[ -n $pane_id ]] || continue
+      while read -r option _; do
+        [[ $option == @opencode-tui-target-* ]] || continue
+        socket=$("$TMUX_BIN" show-option -pqv -t "$pane_id" "$option" 2>/dev/null)
+        if info=$(socket_request "$socket" /info 2>/dev/null) &&
+          tui_dir=$(jq -er 'if type == "object" and ((.directory == null) or (.directory | type == "string")) then (.directory // "") else error("Invalid info") end' <<<"$info" 2>/dev/null); then
+          [[ -n $tui_dir ]] || continue
+          tui_dir=$(normalize_dir "$tui_dir")
+          seen=false
+          for existing_dir in "${tui_dirs[@]}"; do
+            if [[ $existing_dir == "$tui_dir" ]]; then
+              seen=true
+              break
+            fi
+          done
+          if [[ $seen == false ]]; then
+            tui_dirs+=("$tui_dir")
+            tui_targets+=("$window_id|$session_name|$window_index|$pane_id|$socket")
           fi
-        done
-        if [[ $seen == false ]]; then
-          tui_dirs+=("$tui_dir")
-          tui_targets+=("$window_id|$session_name|$window_index|$pane_id|$socket")
+        elif [[ $DRY_RUN == false ]]; then
+          "$TMUX_BIN" set-option -p -u -t "$pane_id" "$option" 2>/dev/null || true
         fi
-      elif [[ $DRY_RUN == false ]]; then
-        "$TMUX_BIN" set-option -p -u -t "$pane_id" "$option" 2>/dev/null || true
-      fi
-    done < <("$TMUX_BIN" show-options -p -t "$pane_id" 2>/dev/null)
-  done < <(
-    "$TMUX_BIN" list-panes -a -F '#{window_id}|#{session_name}|#{window_index}|#{pane_index}|#{pane_id}' 2>/dev/null |
-      sort -f -t '|' -k2,2 -k3,3n -k4,4n
-  )
+      done < <("$TMUX_BIN" show-options -p -t "$pane_id" 2>/dev/null)
+    done < <(
+      "$TMUX_BIN" list-panes -a -F '#{window_id}|#{session_name}|#{window_index}|#{pane_index}|#{pane_id}' 2>/dev/null |
+        sort -f -t '|' -k2,2 -k3,3n -k4,4n
+    )
 
-  # Match orphaned waiting sessions against running TUIs in stable TUI order,
-  # sorting matched sessions within a TUI by session_id.
-  local i dir_match title session_dir session_id matched_rows
-  for i in "${!tui_dirs[@]}"; do
-    dir_match=${tui_dirs[i]}
-    IFS='|' read -r window_id session_name window_index pane_id socket <<<"${tui_targets[i]}"
-    matched_rows=""
-    for row in "${orphaned_rows[@]}"; do
-      IFS='|' read -r title session_dir session_id <<<"$row"
-      [[ -n $session_dir ]] || continue
-      if [[ $(normalize_dir "$session_dir") == "$dir_match" ]]; then
-        matched_rows+="${session_id}"$'\n'
-      fi
+    # Match orphaned waiting sessions against running TUIs in stable TUI order,
+    # sorting matched sessions within a TUI by session_id.
+    local i dir_match title session_dir session_id matched_rows
+    for i in "${!tui_dirs[@]}"; do
+      dir_match=${tui_dirs[i]}
+      IFS='|' read -r window_id session_name window_index pane_id socket <<<"${tui_targets[i]}"
+      matched_rows=""
+      for row in "${orphaned_rows[@]}"; do
+        IFS='|' read -r title session_dir session_id <<<"$row"
+        [[ -n $session_dir ]] || continue
+        if [[ $(normalize_dir "$session_dir") == "$dir_match" ]]; then
+          matched_rows+="${session_id}"$'\n'
+        fi
+      done
+      [[ -n $matched_rows ]] || continue
+      while IFS= read -r session_id; do
+        [[ -n $session_id ]] || continue
+        candidates+=("$window_id|$session_name|$window_index|$pane_id|$socket|$session_id")
+      done < <(printf '%s' "$matched_rows" | LC_ALL=C sort)
     done
-    [[ -n $matched_rows ]] || continue
-    while IFS= read -r session_id; do
-      [[ -n $session_id ]] || continue
-      candidates+=("$window_id|$session_name|$window_index|$pane_id|$socket|$session_id")
-    done < <(printf '%s' "$matched_rows" | LC_ALL=C sort)
-  done
 
-  if ((${#candidates[@]} > 0)); then
-    socket_action=open
-    return 0
+    if ((${#candidates[@]} > 0)); then
+      socket_action=open
+      return 0
+    fi
   fi
 
+  local title session_dir session_id
   for row in "${orphaned_rows[@]}"; do
     IFS='|' read -r title session_dir session_id <<<"$row"
     if [[ -n $session_dir ]]; then
@@ -278,38 +284,40 @@ discover_server_candidates() {
 
 declare -a candidates=()
 socket_action=select
-while IFS='|' read -r window_id session_name window_index; do
-  had_targets=false
-  window_waiting=false
-  while IFS= read -r pane_id; do
-    while read -r option _; do
-      [[ $option == @opencode-waiting-target-* ]] || continue
-      had_targets=true
-      socket=$("$TMUX_BIN" show-option -pqv -t "$pane_id" "$option" 2>/dev/null)
-      if sessions=$(socket_request "$socket" /waiting 2>/dev/null) &&
-        session_ids=$(jq -er 'if type == "array" and all(.[]; type == "string" and test("^ses[a-zA-Z0-9_-]+$")) then sort | .[] else error("Invalid sessions") end' <<<"$sessions" 2>/dev/null); then
-        while IFS= read -r session_id; do
-          candidates+=("$window_id|$session_name|$window_index|$pane_id|$socket|$session_id")
-          window_waiting=true
-        done <<<"$session_ids"
-      elif [[ $DRY_RUN == false ]]; then
-        "$TMUX_BIN" set-option -p -u -t "$pane_id" "$option" 2>/dev/null || true
-      fi
-    done < <("$TMUX_BIN" show-options -p -t "$pane_id" 2>/dev/null)
-  done < <("$TMUX_BIN" list-panes -t "$window_id" -F '#{pane_id}' 2>/dev/null)
+if [[ $tmux_running == true ]]; then
+  while IFS='|' read -r window_id session_name window_index; do
+    had_targets=false
+    window_waiting=false
+    while IFS= read -r pane_id; do
+      while read -r option _; do
+        [[ $option == @opencode-waiting-target-* ]] || continue
+        had_targets=true
+        socket=$("$TMUX_BIN" show-option -pqv -t "$pane_id" "$option" 2>/dev/null)
+        if sessions=$(socket_request "$socket" /waiting 2>/dev/null) &&
+          session_ids=$(jq -er 'if type == "array" and all(.[]; type == "string" and test("^ses[a-zA-Z0-9_-]+$")) then sort | .[] else error("Invalid sessions") end' <<<"$sessions" 2>/dev/null); then
+          while IFS= read -r session_id; do
+            candidates+=("$window_id|$session_name|$window_index|$pane_id|$socket|$session_id")
+            window_waiting=true
+          done <<<"$session_ids"
+        elif [[ $DRY_RUN == false ]]; then
+          "$TMUX_BIN" set-option -p -u -t "$pane_id" "$option" 2>/dev/null || true
+        fi
+      done < <("$TMUX_BIN" show-options -p -t "$pane_id" 2>/dev/null)
+    done < <("$TMUX_BIN" list-panes -t "$window_id" -F '#{pane_id}' 2>/dev/null)
 
-  if [[ $window_waiting == true ]]; then
-    continue
-  elif [[ $had_targets == false ]] && pane_id=$(opencode_pane_in_window "$window_id"); then
-    # Keep navigating instances that have not loaded the session-aware plugin yet.
-    candidates+=("$window_id|$session_name|$window_index|$pane_id||")
-  elif [[ $DRY_RUN == false ]]; then
-    "$TMUX_BIN" set-option -w -u -t "$window_id" @opencode-waiting 2>/dev/null || true
-  fi
-done < <(
-  "$TMUX_BIN" list-windows -a -f '#{@opencode-waiting}' \
-    -F '#{window_id}|#{session_name}|#{window_index}' 2>/dev/null | sort -f -t '|' -k2,2 -k3,3n
-)
+    if [[ $window_waiting == true ]]; then
+      continue
+    elif [[ $had_targets == false ]] && pane_id=$(opencode_pane_in_window "$window_id"); then
+      # Keep navigating instances that have not loaded the session-aware plugin yet.
+      candidates+=("$window_id|$session_name|$window_index|$pane_id||")
+    elif [[ $DRY_RUN == false ]]; then
+      "$TMUX_BIN" set-option -w -u -t "$window_id" @opencode-waiting 2>/dev/null || true
+    fi
+  done < <(
+    "$TMUX_BIN" list-windows -a -f '#{@opencode-waiting}' \
+      -F '#{window_id}|#{session_name}|#{window_index}' 2>/dev/null | sort -f -t '|' -k2,2 -k3,3n
+  )
+fi
 
 if ((${#candidates[@]} == 0)); then
   fallback_status=0

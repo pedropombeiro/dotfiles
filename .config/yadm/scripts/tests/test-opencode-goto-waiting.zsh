@@ -297,3 +297,25 @@ TMUX_BIN="$tmux_iso" OPENCODE_BIN="$opencode_mock" OPENCODE_SERVICE_JSON="$servi
 stale_after_run=$("$tmux_iso" show-option -pqv -t "$alpha_pane" @opencode-tui-target-stale)
 test_assert_equal 'stale option removed on normal run' '' "$stale_after_run"
 print 'PASS: stale @opencode-tui-target-* cleanup respects --dry-run'
+
+# 6. Without a running tmux server, server fallback still reports waiting sessions via exit 6.
+tmux_down="$TEST_SANDBOX/bin/tmux-down"
+cat > "$tmux_down" <<'SCRIPT'
+#!/bin/sh
+exit 1
+SCRIPT
+chmod +x "$tmux_down"
+
+TMUX_BIN="$tmux_down" OPENCODE_BIN="$opencode_mock" OPENCODE_SERVICE_JSON="$service_json" \
+  OPENCODE_LOG="$opencode_log" OPENCODE_SCENARIO=unmatched \
+  test_expect_status 'server fallback works without tmux' 6 "$navigator"
+
+output=$(<"$TEST_SANDBOX/output")
+test_assert_equal 'no-tmux exit-6 output' "$expected" "$output"
+
+rm -f "$opencode_log"
+TMUX_BIN="$tmux_down" OPENCODE_BIN="$opencode_mock" OPENCODE_SERVICE_JSON="$TEST_SANDBOX/missing.json" \
+  OPENCODE_LOG="$opencode_log" OPENCODE_SCENARIO=unmatched \
+  test_expect_status 'no tmux and no service exits 3' 3 "$navigator"
+[[ ! -e $opencode_log ]] || test_fail 'no-tmux missing service.json unexpectedly called OPENCODE_BIN'
+print 'PASS: server fallback works when tmux is not running'

@@ -3,8 +3,10 @@ local M = {}
 local log = hs.logger.new("opencode", "info")
 local navigator = os.getenv("HOME") .. "/.local/bin/opencode-goto-waiting"
 local tmux = "/opt/homebrew/bin/tmux"
+local desktopBundleID = "ai.opencode.desktop"
 
 M._tasks = {}
+M._desktopCursor = nil
 
 -- Runs a command asynchronously, retaining the task so it is not collected.
 -- `arguments` defaults to an empty table: hs.task.new rejects a nil third argument.
@@ -40,21 +42,74 @@ local function shortenDirectory(dir)
   return dir
 end
 
-local function formatOrphanedSessions(stdOut)
-  local lines = {}
+local function isValidSessionID(sessionID) return type(sessionID) == "string" and sessionID:match("^ses[%w_-]+$") ~= nil end
+
+local function desktopInstalled()
+  -- pathForBundleID returns "" (not nil) when no app has this bundle ID.
+  local path = hs.application.pathForBundleID(desktopBundleID)
+  return type(path) == "string" and path ~= ""
+end
+
+local function parseOrphanedSessions(stdOut)
+  local sessions = {}
   for line in (stdOut or ""):gmatch("[^\r\n]+") do
     local title, dir, sessionID = line:match("^([^|]*)|([^|]*)|([^|]*)$")
-    if title then
-      local label = title ~= "" and title or sessionID
-      local shortDir = shortenDirectory(dir)
-      if shortDir ~= "" then
-        table.insert(lines, string.format("%s (%s)", label, shortDir))
-      else
-        table.insert(lines, label)
-      end
+    if title then table.insert(sessions, { title = title, dir = dir, sessionID = sessionID }) end
+  end
+  return sessions
+end
+
+local function formatOrphanedSessions(sessions)
+  local lines = {}
+  for _, session in ipairs(sessions) do
+    local label = session.title ~= "" and session.title or session.sessionID
+    local shortDir = shortenDirectory(session.dir)
+    if shortDir ~= "" then
+      table.insert(lines, string.format("%s (%s)", label, shortDir))
+    else
+      table.insert(lines, label)
     end
   end
   return table.concat(lines, "\n")
+end
+
+local function pickDesktopSession(sessions)
+  local valid = {}
+  for _, session in ipairs(sessions) do
+    if isValidSessionID(session.sessionID) then table.insert(valid, session) end
+  end
+  if #valid == 0 then return nil end
+
+  local targetIndex = 1
+  for i, session in ipairs(valid) do
+    if session.sessionID == M._desktopCursor then
+      targetIndex = (i % #valid) + 1
+      break
+    end
+  end
+
+  local target = valid[targetIndex]
+  M._desktopCursor = target.sessionID
+  return target
+end
+
+-- Opens a session in OpenCode Desktop via its opencode://session/<id> deep link,
+-- launching the app automatically if it is installed but not running.
+function M.openInDesktop(sessionID)
+  if not isValidSessionID(sessionID) then return false end
+  if not desktopInstalled() then return false end
+
+  local url = "opencode://session/" .. sessionID
+  log.i("opening in OpenCode Desktop: " .. url)
+  local ok = hs.urlevent.openURLWithBundle(url, desktopBundleID)
+  if not ok then
+    log.e("failed to open OpenCode Desktop URL: " .. url)
+    return false
+  end
+
+  local app = hs.application.get(desktopBundleID)
+  if app then app:activate() end
+  return true
 end
 
 local function focusTTY(tty)
@@ -111,33 +166,41 @@ end
 
 -- Brings a session's tab forward through its opencode-tmux-indicator socket, then
 -- focuses the pane. Every TUI in a directory can host the same session as a tab, so
--- focusing the pane alone may leave a different session in front.
+-- focusing the pane alone may leave a different session in front. When no tmux pane
+-- or socket is provided, falls back to OpenCode Desktop via its deep link.
 function M.activateSession(pane, socket, sessionID)
-  local validSession = type(sessionID) == "string" and sessionID:match("^ses[%w_-]+$") ~= nil
+  local validSession = isValidSessionID(sessionID)
   local validSocket = type(socket) == "string" and hs.fs.attributes(socket, "mode") == "socket"
-  if not (validSession and validSocket) then
+  if validSession and validSocket then
+    local started = run("/usr/bin/curl", {
+      "--silent",
+      "--fail",
+      "--max-time",
+      "2",
+      "--unix-socket",
+      socket,
+      "-X",
+      "POST",
+      "http://localhost/select/" .. sessionID,
+    }, function(exitCode, stdOut)
+      if exitCode ~= 0 or stdOut:gsub("%s+$", "") ~= "true" then
+        log.i("could not select session " .. sessionID .. " (exit " .. exitCode .. ")")
+      end
+      M.activatePane(pane)
+    end)
+
+    if not started then M.activatePane(pane) end
+    return
+  end
+
+  if pane and pane ~= "" then
     M.activatePane(pane)
     return
   end
 
-  local started = run("/usr/bin/curl", {
-    "--silent",
-    "--fail",
-    "--max-time",
-    "2",
-    "--unix-socket",
-    socket,
-    "-X",
-    "POST",
-    "http://localhost/select/" .. sessionID,
-  }, function(exitCode, stdOut)
-    if exitCode ~= 0 or stdOut:gsub("%s+$", "") ~= "true" then
-      log.i("could not select session " .. sessionID .. " (exit " .. exitCode .. ")")
-    end
-    M.activatePane(pane)
-  end)
+  if validSession and M.openInDesktop(sessionID) then return end
 
-  if not started then M.activatePane(pane) end
+  M.activateTTY()
 end
 
 function M.selectWaiting()
@@ -151,7 +214,14 @@ function M.selectWaiting()
     elseif exitCode == 4 then
       hs.alert.show("tmux is not running", 1)
     elseif exitCode == 6 then
-      local summary = formatOrphanedSessions(stdOut)
+      local sessions = parseOrphanedSessions(stdOut)
+      local target = pickDesktopSession(sessions)
+      if target and M.openInDesktop(target.sessionID) then
+        log.i("selected in OpenCode Desktop: " .. target.sessionID)
+        return
+      end
+
+      local summary = formatOrphanedSessions(sessions)
       if summary == "" then summary = stdOut:gsub("%s+$", "") end
       log.i("orphaned waiting sessions:\n" .. summary)
       hs.alert.show("OpenCode waiting (no TUI open):\n" .. summary, 4)

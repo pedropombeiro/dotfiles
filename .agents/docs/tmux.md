@@ -225,14 +225,18 @@ session families at startup and whenever tabs or routes change. The navigator qu
 `/waiting` and posts to `/select/SESSION_ID` to bring waiting conversations to the front.
 The window indicator stays set while any registered plugin instance in that window is waiting.
 
-When no tmux window is flagged with `@opencode-waiting`, `~/.local/bin/opencode-goto-waiting`
-falls back to the OpenCode server if the managed service PID in `service.json` is alive. It
-queries running sessions for pending forms or permissions, scans `@opencode-tui-target-*`
-sockets via `GET /info` to match a running TUI by directory, and opens the session with
-`POST /open/SESSION_ID`. If no running TUI matches an orphaned waiting session's directory,
-the navigator prints `<title>|<directory>|<session_id>` lines and exits `6` so Hammerspoon
-(`~/.hammerspoon/opencode.lua`) shows an alert instead of spawning a new TUI. Regression
-coverage lives in `~/.config/yadm/scripts/tests/test-opencode-goto-waiting.zsh`.
+When no tmux window is flagged with `@opencode-waiting` (or tmux is not running),
+`~/.local/bin/opencode-goto-waiting` falls back to the OpenCode server if the managed service PID
+in `service.json` is alive. It queries running sessions for pending forms or permissions. When tmux
+is running, it scans `@opencode-tui-target-*` sockets via `GET /info` to match a running TUI by
+directory and opens the session with `POST /open/SESSION_ID`. If no running TUI matches (or tmux is
+not running), the navigator prints `<title>|<directory>|<session_id>` lines and exits `6`.
+Hammerspoon (`~/.hammerspoon/opencode.lua`) cycles through those sessions and opens each one in
+OpenCode Desktop (`ai.opencode.desktop`) via its `opencode://session/<session_id>` deep link,
+launching the app if it is installed. If OpenCode Desktop is not installed, Hammerspoon falls back
+to showing an alert. Regression coverage lives in
+`~/.config/yadm/scripts/tests/test-opencode-goto-waiting.zsh` and
+`~/.config/yadm/scripts/tests/test-opencode-notify.zsh`.
 
 It stores its cycle cursor in tmux's global `@opencode-goto-cursor` option and removes stale
 socket registrations (`@opencode-waiting-target-*` and `@opencode-tui-target-*`). The same

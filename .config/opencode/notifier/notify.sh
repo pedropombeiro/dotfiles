@@ -6,8 +6,9 @@
 #
 # Args: --event <event> --message <message> --title <title> --session <session ID>
 
-HAMMERSPOON_PORT=18990
-GRACE_PERIOD=2
+HAMMERSPOON_PORT=${HAMMERSPOON_PORT:-18990}
+GRACE_PERIOD=${GRACE_PERIOD:-2}
+TMUX_BIN=${TMUX_BIN:-tmux}
 
 EVENT=""
 MESSAGE=""
@@ -48,15 +49,72 @@ waiting_pane_for_session() {
   while IFS= read -r pane_id; do
     while read -r option _; do
       [[ $option == @opencode-waiting-target-* ]] || continue
-      socket=$(tmux show-option -pqv -t "$pane_id" "$option" 2>/dev/null)
+      socket=$("$TMUX_BIN" show-option -pqv -t "$pane_id" "$option" 2>/dev/null)
       [[ -S $socket ]] || continue
       if curl --silent --fail --max-time 1 --unix-socket "$socket" http://localhost/waiting 2>/dev/null |
         grep -qF "\"$session_id\""; then
         printf '%s %s\n' "$pane_id" "$socket"
         return 0
       fi
-    done < <(tmux show-options -p -t "$pane_id" 2>/dev/null)
-  done < <(tmux list-panes -a -F '#{pane_id}' 2>/dev/null)
+    done < <("$TMUX_BIN" show-options -p -t "$pane_id" 2>/dev/null)
+  done < <("$TMUX_BIN" list-panes -a -F '#{pane_id}' 2>/dev/null)
+  return 1
+}
+
+resolve_opencode_bin() {
+  if [[ -n ${OPENCODE_BIN:-} ]]; then
+    [[ -x $OPENCODE_BIN ]] && {
+      printf '%s\n' "$OPENCODE_BIN"
+      return 0
+    }
+    return 1
+  fi
+
+  local candidate
+  if candidate=$(command -v opencode 2>/dev/null) && [[ -x $candidate ]]; then
+    printf '%s\n' "$candidate"
+    return 0
+  fi
+
+  for candidate in "$HOME/.local/share/mise/shims/opencode" "/opt/homebrew/bin/opencode"; do
+    if [[ -x $candidate ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+session_has_pending_endpoint() {
+  local opencode_bin=$1 endpoint=$2 payload
+  payload=$("$opencode_bin" api get "$endpoint" 2>/dev/null) || return 1
+  jq -e '(.data | type == "array") and (.data | length > 0)' <<<"$payload" >/dev/null 2>&1
+}
+
+# Checks whether the running OpenCode server still has a pending permission or form for
+# a session not hosted by any tmux TUI (for example, one open in OpenCode Desktop).
+server_session_waiting() {
+  local session_id=$1 service_json service_pid opencode_bin
+  [[ $session_id =~ ^ses[a-zA-Z0-9_-]+$ ]] || return 1
+
+  service_json=${OPENCODE_SERVICE_JSON:-${XDG_STATE_HOME:-$HOME/.local/state}/opencode/service.json}
+  service_pid=
+  if [[ -r $service_json ]]; then
+    service_pid=$(jq -r '.pid // empty' "$service_json" 2>/dev/null || true)
+  fi
+  [[ $service_pid =~ ^[0-9]+$ ]] && kill -0 "$service_pid" 2>/dev/null || return 1
+
+  opencode_bin=$(resolve_opencode_bin) || return 1
+
+  local first=form second=permission
+  if [[ $EVENT == "permission" ]]; then
+    first=permission
+    second=form
+  fi
+
+  session_has_pending_endpoint "$opencode_bin" "/api/session/$session_id/$first" && return 0
+  session_has_pending_endpoint "$opencode_bin" "/api/session/$session_id/$second" && return 0
   return 1
 }
 
@@ -64,17 +122,20 @@ waiting_pane_for_session() {
 # in which case the notification is unnecessary.
 sleep "$GRACE_PERIOD"
 
-PANE="${TMUX_PANE:-}"
+PANE=""
 SOCKET=""
-if [[ -n "$SESSION_ID" ]] && tmux list-sessions &>/dev/null; then
-  # The OpenCode 2 server runs this script, so $TMUX_PANE is the pane that started the
-  # server, not the pane showing this session. Notify only while the session is still
-  # waiting, and target a pane that hosts it.
-  TARGET=$(waiting_pane_for_session "$SESSION_ID") || exit 0
-  read -r PANE SOCKET <<<"$TARGET"
-elif [[ -n "$TMUX_PANE" ]]; then
+if [[ -n "$SESSION_ID" ]]; then
+  if "$TMUX_BIN" list-sessions &>/dev/null && TARGET=$(waiting_pane_for_session "$SESSION_ID"); then
+    # The OpenCode 2 server runs this script, so $TMUX_PANE is the pane that started the
+    # server, not the pane showing this session. Target the TUI pane hosting it.
+    read -r PANE SOCKET <<<"$TARGET"
+  elif ! server_session_waiting "$SESSION_ID"; then
+    exit 0
+  fi
+elif [[ -n "${TMUX_PANE:-}" ]]; then
   # No session ID: fall back to the pane-wide flag set by the opencode tmux integration.
-  STILL_WAITING=$(tmux show-option -wqv -t "$TMUX_PANE" @opencode-waiting 2>/dev/null)
+  PANE="$TMUX_PANE"
+  STILL_WAITING=$("$TMUX_BIN" show-option -wqv -t "$TMUX_PANE" @opencode-waiting 2>/dev/null)
   [[ "$STILL_WAITING" != "1" ]] && exit 0
 fi
 

@@ -84,9 +84,12 @@ macOS automation tool. Installed on **all Darwin machines** via Brewfile cask. C
 ## Notify action
 
 Used by `~/.config/opencode/notifier/notify.sh` to deliver OpenCode notifications. The shell script handles the grace
-period and tmux `@opencode-waiting` check, then delegates to Hammerspoon via `curl`.
+period, resolves a waiting tmux TUI pane through `@opencode-waiting-target-*` sockets (or falls back to checking pending
+forms and permissions on the OpenCode server for OpenCode Desktop sessions), and delegates to Hammerspoon via `curl`.
 
-Query params: `event`, `message`, `title`, `pane` (tmux pane ID).
+Query params: `event`, `message`, `title`, `pane` (tmux pane ID), `socket` (indicator Unix socket), `session` (OpenCode
+session ID). When `pane` and `socket` are absent, clicking the notification opens `opencode://session/<session>` in
+OpenCode Desktop (`ai.opencode.desktop`).
 
 Event-to-sound mapping (in `httpserver/notify.lua`):
 
@@ -103,7 +106,10 @@ Event-to-sound mapping (in `httpserver/notify.lua`):
 `Hyper+A` and `Caps Lock+A` call `~/.local/bin/opencode-goto-waiting` through the shared
 `opencode.lua` module. The script owns conversation discovery, cycling, and tmux client
 selection; see the OpenCode Tmux Tab Indicator section in `~/.agents/docs/tmux.md`.
-Hammerspoon then activates iTerm2 and selects the resolved tab.
+Hammerspoon then activates iTerm2 and selects the resolved tab. When no running TUI matches a
+waiting session on the OpenCode server (exit `6`, including when tmux is not running), Hammerspoon
+cycles through the reported sessions and opens `opencode://session/<session_id>` in OpenCode
+Desktop (`ai.opencode.desktop`), falling back to an alert only when the app is not installed.
 
 The HTTP equivalent is `http://localhost:18990/?action=opencode-goto`. A missing waiting session
 shows a brief Hammerspoon alert and plays `Tink`. The navigator task is stored in

@@ -2291,6 +2291,34 @@ describe("confidential-guard plugin integration", () => {
     });
   });
 
+  test("resolves each glab invocation against its own repository", () => {
+    const command = [
+      'glab mr update 4750 -R example/cli --description "$(cat description.md)"',
+      'glab issue note 88 -m "A note; with --repo example/mentioned" --repo "https://gitlab.com/example/work-items"',
+      "glab issue view 12",
+    ].join(" && \\\n ");
+
+    expect(
+      extractToolInputRefs("shell", { command }, "example/default"),
+    ).toEqual([
+      { kind: "merge_request", path: "example/cli", iid: "4750" },
+      { kind: "issue", path: "example/work-items", iid: "88" },
+      { kind: "issue", path: "example/default", iid: "12" },
+    ]);
+  });
+
+  test("resolves custom placeholders within each glab api invocation", () => {
+    const command = [
+      'glab api projects/:project/issues/12 --placeholder "project=example/first"',
+      'glab api projects/:project/issues/34 --placeholder "project=example/second"',
+    ].join(" | ");
+
+    expect(extractToolInputRefs("shell", { command })).toEqual([
+      { kind: "issue", path: "example/first", iid: "12" },
+      { kind: "issue", path: "example/second", iid: "34" },
+    ]);
+  });
+
   test("resolves glab api placeholders and shell workdir", async () => {
     expect(
       extractToolInputRefs(
@@ -2366,7 +2394,10 @@ describe("confidential-guard plugin integration", () => {
     expect(
       resolveShellWorkdir(
         "shell",
-        { command: "glab api projects/:id/merge_requests/111", workdir: "~/repo" },
+        {
+          command: "glab api projects/:id/merge_requests/111",
+          workdir: "~/repo",
+        },
         "/base",
         "/Users/p",
       ),
@@ -2485,7 +2516,9 @@ describe("confidential-guard plugin integration", () => {
           workdir: "/repos/alias-sec",
         },
       }),
-    ).rejects.toThrow(/confidential origin remote \(gitlab-org\/security\/gitlab\)/);
+    ).rejects.toThrow(
+      /confidential origin remote \(gitlab-org\/security\/gitlab\)/,
+    );
 
     await expect(
       harness.emitTool("execute.before", {

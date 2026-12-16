@@ -61,6 +61,32 @@ has left the catalog before trusting it as gone.
 the merged result. Project-local skills remain scoped to their repository.
 Permission `allow` entries do not form an allowlist.
 
+### Verify a service restart
+
+`opencode service restart` can silently no-op. It exits 0 and prints the service
+URL, but the old daemon keeps running. Observed on the NAS after an OpenCode
+2.4.1 to 2.5.1 upgrade
+([#206](https://github.com/pedropombeiro/agent-friction/issues/206)). The
+registration file `~/.config/opencode/service.json` held only `{hostname, port}`,
+with no `pid` and no `url`. The stop step found no pid to signal, and the ensure
+step reused the healthy old server. This mechanism is an inference from the
+v2.5.1 source, not fully confirmed.
+
+The result: a changed plugin module never takes effect. The config watcher logs
+`loading plugin` after each edit, but the running server keeps executing the
+previously loaded module. `opencode reload` does not re-import it either.
+
+After every `opencode service restart`, check that the daemon pid and its start
+time changed. Find the `serve --service` process with
+`pgrep -f 'serve --service'`, then compare `ps -o pid,lstart` before and after
+the restart. If the pid did not change, kill the old daemon pid (SIGTERM, then
+SIGKILL if needed) and run `opencode service restart` again. A fresh daemon
+loads the changed plugin code. This recovery path worked in the 2026-12-16
+incident.
+
+Plugin code changes need a real daemon restart. `opencode reload` does not
+re-import changed plugin modules.
+
 ## Web search
 
 OpenCode's built-in `websearch` tool uses the provider set by `websearch.provider`.

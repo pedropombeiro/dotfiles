@@ -272,6 +272,8 @@
   // Compact around 240k-252k tokens on 1M-context models to keep context
   // below ~250k for response quality.
   "compaction": {
+    // Write the summary only when compaction is due, not ahead of time.
+    "background": false,
     "buffer": "76%"
   },
 {% else %}
@@ -280,6 +282,7 @@
   // leaves about 212.5k for the conversation.
   "compaction": {
     "auto": true,
+    "background": false,
     "keep": { "tokens": 15000 },
     "buffer": "15%"
   },

@@ -65,6 +65,13 @@ is outside the discovery paths, so a plugin there loads only through a path entr
 - `local-plugins/tui/<name>/`: listed in `plugins` in `cli.base.json` as
   `./local-plugins/tui/<name>`. It has only `tui.tsx`, which runs in the CLI.
 
+GUI parts load in the OpenCode Desktop (Electron) app only. The server-served
+web UI does not load `gui-experimental.cjs` parts: the served SPA bundle
+contains no GUI plugin loader. A plugin with a GUI part degrades to data-only
+in the web UI, while its server part still runs
+([#137](https://github.com/pedropombeiro/agent-friction/issues/137)).
+Upstream feature request: [anomalyco/opencode#60976](https://github.com/anomalyco/opencode/issues/60976).
+
 OpenCode resolves these relative paths against `~/.config/opencode/`. Local `.tsx`
 plugins can import `solid-js`, `@opentui/solid`, and `@opencode/plugin/tui` without a
 `package.json`; OpenCode provides them at runtime. Run a local plugin's tests with

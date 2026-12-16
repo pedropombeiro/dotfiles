@@ -200,6 +200,21 @@ The setting is stored in the isolated config. Run `opencode service stop` when d
 `opencode reload` without the isolated variables during a test, because it reloads the shared
 service that other sessions use.
 
+## Plugin console output
+
+Plugin `console.log` and `console.error` output does not reach
+`~/.local/share/opencode/log/opencode.log`. Observed on OpenCode 2.4.1 on the
+NAS: the log carried the plugin's `loading plugin id=...` line, but the
+plugin's own `console.log` message never appeared
+([#205](https://github.com/pedropombeiro/agent-friction/issues/205)).
+Upstream docs issue: [anomalyco/opencode#71708](https://github.com/anomalyco/opencode/issues/71708).
+
+To confirm a plugin loaded, grep the log for the `loading plugin` line. That
+line reaches the log, and it also appears on 2.5.1. To check load-time
+behavior, use a throwaway debug plugin that writes what you need to a file
+via `node:fs`. The 2.4.1 check of `ctx.app.version` used this method. Do not
+rely on console output in the log to confirm a load.
+
 ## Plugin Version Pinning
 
 - Third-party npm plugins in `opencode.json` and `cli.base.json` stay pinned to exact versions.

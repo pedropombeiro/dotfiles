@@ -93,6 +93,11 @@ context that Pedro still needs to see.
   a concrete request, a blocker Pedro needs to address, or context he needs for a decision.
 - Another reviewer's approval email can qualify if it contains no request or new context Pedro needs.
   Keep Pedro's own review to-do pending if the review is still requested.
+- Check later GitLab replies and commits for optional feedback another reviewer gave the author. If the author
+  addressed it and nothing remains for Pedro, treat the feedback and follow-up emails as eligible to mark as read.
+- Treat a bot's reviewer-load notice as informational, even when it names Pedro or suggests reassigning the
+  review. Keep the notice unread if it adds a specific request for Pedro or context he needs for a decision.
+  A pending review request alone does not make an informational notice actionable. Keep the review to-do pending.
 - Mark a message as read only if it has no remaining action for Pedro and no new context meant for him. Typical
   examples are receipts for his own actions, obsolete bot updates, and expired event promotions.
 - Keep webinar replay emails unread if Pedro still plans to watch the recordings or if his watch status is unknown.
@@ -136,5 +141,8 @@ context that Pedro still needs to see.
 - A bot reminds other reviewers to review an MR. Pedro is neither the author nor a reviewer. The reminder
   asks nothing of Pedro and adds no context he needs. Mark it as read only if every unread message in the
   thread qualifies.
+- Another reviewer approves an MR and offers the author an optional suggestion. The author makes the change.
+  A bot reports Pedro's review load but adds no request for him. If all unread messages qualify, mark them as read.
+  Keep Pedro's review to-do pending.
 - Pedro approved an MR, but a rebase reset that approval. Mark only a superseded review to-do Done if a later
   pending to-do captures the new request. Keep the new request visible.

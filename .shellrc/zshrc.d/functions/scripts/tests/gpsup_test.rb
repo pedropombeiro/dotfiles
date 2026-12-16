@@ -157,6 +157,18 @@ class GpsupTest < Minitest::Test
     assert_equal [nil, []], gpsup_mr_defaults(SOURCE, nil)
   end
 
+  def test_skip_issue_labels_keeps_the_milestone_and_omits_the_issue_lookup
+    @defaults = {"data" => {"project" => {"milestones" => {"nodes" => [{"title" => "19.8"}]}}}}.to_json
+    previous = ENV["GPSUP_SKIP_ISSUE_LABELS"]
+    ENV["GPSUP_SKIP_ISSUE_LABELS"] = "1"
+
+    assert_equal ["19.8", []], gpsup_mr_defaults(SOURCE, "90")
+    assert_equal false, @default_variables.fetch(:hasIssue)
+    assert_equal "", @default_variables.fetch(:iid)
+  ensure
+    ENV["GPSUP_SKIP_ISSUE_LABELS"] = previous
+  end
+
   def test_push_with_failed_defaults_warns_and_verifies_without_pushing_again
     @direct_responses = [direct_response]
     pushes = []
@@ -238,6 +250,7 @@ class GpsupTest < Minitest::Test
       (@direct_lookups ||= []) << body.fetch(:variables)
       @direct_responses.shift
     elsif body && body[:query]&.include?("query mrDefaults")
+      @default_variables = body.fetch(:variables)
       @defaults
     elsif endpoint == "graphql"
       @variables = body.fetch(:variables)

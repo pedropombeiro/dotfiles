@@ -6,20 +6,9 @@
 // stays at the top of the system prompt, and strict models keep refusing
 // edits even though the session runs as Build.
 //
-// The server does not update instruction_state.current_values at switch
-// time. It updates it while processing the next request. Syncing at switch
-// time would copy the pre-switch state, so the plugin handles the
-// leave-Plan event directly:
-//
-// 1. Remove the stale core/agent entry from current_values, which is what
-//    the server does on the next request for agents without their own
-//    instructions.
-// 2. Sync initial_values to current_values, the sync compaction performs
-//    through advanceEpoch.
-//
-// The first request after the switch then renders a clean system prompt.
-// Switches into Plan need no fix: the model honors the user-role enter-Plan
-// notice even with a stale snapshot.
+// On leaving Plan, remove core/agent from the frozen snapshot only.
+// OpenCode uses current_values to emit the leave-Plan notice on the next request.
+// This preserves the notice when a session switches from Build to Plan and back.
 //
 // The workaround was verified on 2.5.1 in the issue thread
 // (issue comment 7589094961). Delete this plugin once upstream fixes the
@@ -65,18 +54,13 @@ export default {
       return;
     }
     db.exec("PRAGMA busy_timeout = 5000");
-    let dropAgent;
-    let sync;
+    let clearPlanSnapshot;
     try {
-      dropAgent = db.prepare(
+      clearPlanSnapshot = db.prepare(
         "UPDATE instruction_state " +
-          "SET current_values = json_remove(current_values, '$.\"core/agent\"') " +
+          "SET initial_values = json_remove(initial_values, '$.\"core/agent\"') " +
           "WHERE session_id = ? " +
-          "AND json_extract(current_values, '$.\"core/agent\"') IS NOT NULL",
-      );
-      sync = db.prepare(
-        "UPDATE instruction_state SET initial_values = current_values " +
-          "WHERE session_id = ? AND initial_values <> current_values",
+          "AND json_extract(initial_values, '$.\"core/agent\"') IS NOT NULL",
       );
     } catch (err) {
       console.error("[plan-epoch-sync] instruction_state table not found, plugin idle:", err);
@@ -97,8 +81,7 @@ export default {
             // Only the leave-Plan direction carries the stale snapshot bug.
             if (data.previous !== "plan") continue;
             try {
-              dropAgent.run(sessionID);
-              sync.run(sessionID);
+              clearPlanSnapshot.run(sessionID);
             } catch (err) {
               console.error("[plan-epoch-sync] instruction sync failed:", err);
             }

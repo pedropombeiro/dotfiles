@@ -31,6 +31,34 @@ upstream tags. Semver ranks this suffix below plain `0.134.0`, so disable the
 package in `~/.renovaterc.json` to prevent replacement by an upstream release.
 Re-tag manually after rebasing the fork.
 
+### Broken venvs after a python upgrade
+
+The `pipx:` backend builds each tool's venv against the python version that
+exists at install time. The venv's `bin/python` symlinks to
+`installs/python/<version>/bin/python`. A later python upgrade can remove that
+base version. The symlink then dangles. Every call to the tool fails with
+`couldn't exec process: No such file or directory`, and the error does not
+name the missing interpreter.
+
+On the NAS, this blocked commits in the Container repo. The hk yamllint
+pre-commit step failed after python 3.14 was replaced by 3.15. Every commit
+that touched a `.yml` file failed until the tool was reinstalled.
+
+Diagnose with the shebang chain: read the first line of the failing tool's
+executable, then `ls -la` the symlink it targets. A dangling `python` symlink
+confirms the cause.
+
+Repair: rebuild the venv with a forced install:
+
+```sh
+mise install --force pipx:<tool>@<version>
+```
+
+A plain `mise install` reports `already installed` and keeps the broken venv.
+The forced install rebuilds it in place. The 2026-12-16 incident also used a
+second recipe: move the broken install directory (`installs/pipx-<tool>/<version>`)
+aside, then run `mise install pipx:<tool>@<version>`.
+
 ## Ruby and gems
 
 The `gem:` backend falls back to the system `gem` when no mise-managed Ruby

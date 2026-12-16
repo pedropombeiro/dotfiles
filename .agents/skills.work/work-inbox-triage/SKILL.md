@@ -79,6 +79,20 @@ context that Pedro still needs to see.
 - Do not mark a to-do Done just because it is old, Pedro read its email, or someone else approved. Preserve
   manually added reminders unless their purpose is clearly complete or Pedro asks to clear them.
 
+### Unmergeable GitLab to-dos
+
+- For an `unmergeable` to-do, keep it pending unless the MR is merged or closed, or a fresh check confirms
+  that the blocker cleared on the current head. For an open MR, look for an explicit `mergeable` status.
+  `has_conflicts: false` alone is insufficient. A discussions blocker or a merge status check in progress
+  can hide a conflict. Leave the to-do pending if the status or head is uncertain.
+- Recheck the MR immediately before marking this to-do Done. After the change, check the returned to-do ID,
+  state, and MR target. If the response lacks current MR status, read the MR again.
+- If the response or follow-up read shows a conflict, a changed head, or no longer confirms that the blocker
+  cleared, restore only the to-do just marked Done. Use GitLab GraphQL `todoRestore` with its exact `Todo`
+  global ID (`gid://gitlab/Todo/<id>`). Check for GraphQL and mutation errors. Confirm that the mutation
+  returns the same ID with state `pending` and that it appears in the pending list. If recovery fails,
+  report that to-do and the error. Exclude restored items from the Done count.
+
 ### Other unread email
 
 - Across GitLab projects, mark receipts for Pedro's own actions as read. Examples include MR approvals, issue
@@ -146,3 +160,6 @@ context that Pedro still needs to see.
   Keep Pedro's review to-do pending.
 - Pedro approved an MR, but a rebase reset that approval. Mark only a superseded review to-do Done if a later
   pending to-do captures the new request. Keep the new request visible.
+- An open MR reports `has_conflicts: false` and `discussions_not_resolved`. Keep the `unmergeable` to-do pending.
+- An MR reports `mergeable` before cleanup, but the Done response reports a conflict on the same head.
+  Restore that `unmergeable` to-do only. Keep any separate review request unchanged.

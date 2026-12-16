@@ -45,13 +45,20 @@ for keymap in emacs vicmd viins; do
   bindkey -M $keymap '\es' sesh-sessions  # Alt+S
 done
 
-# Yank current command line to system clipboard (triggered by tmux prefix+Y).
+# Yank current command line to system clipboard (triggered by tmux prefix+u).
 # \e[Y is a custom (non-standard) escape sequence sent by tmux send-keys, chosen
 # to avoid conflicts with real terminal sequences.
-# Uses clipcopy from OMZ clipboard lib (pbcopy on macOS, OSC 52 on Linux/QNAP).
+# Prefer pbcopy: on macOS it is the system binary, and on QNAP it is the OSC 52
+# function, which emits the empty-selection form tmux re-emits correctly inside
+# panes (agent-friction#211). Fall back to clipcopy from the OMZ clipboard lib
+# on machines without pbcopy.
 yank-buffer-to-clipboard() {
   if [[ -n "$BUFFER" ]]; then
-    printf '%s' "$BUFFER" | clipcopy
+    if (( ${+functions[pbcopy]} || ${+commands[pbcopy]} )); then
+      printf '%s' "$BUFFER" | pbcopy
+    else
+      printf '%s' "$BUFFER" | clipcopy
+    fi
     zle -M "Copied command to clipboard"
   else
     zle -M "Nothing to copy"

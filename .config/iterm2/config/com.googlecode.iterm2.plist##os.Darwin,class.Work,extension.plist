@@ -1918,7 +1918,7 @@
 				<real>0.7255859375</real>
 			</dict>
 			<key>Blinking Cursor</key>
-			<false/>
+			<true/>
 			<key>Blur</key>
 			<true/>
 			<key>Blur Radius</key>
@@ -2048,6 +2048,10 @@
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Blink</key>
+			<true/>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -2146,6 +2150,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>63FE164B-7C44-45BD-8FB4-0224E056F4B5</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<true/>
 			<key>Horizontal Spacing</key>
@@ -3144,7 +3150,7 @@
 				<real>0.7255859375</real>
 			</dict>
 			<key>Blinking Cursor</key>
-			<false/>
+			<true/>
 			<key>Blur</key>
 			<true/>
 			<key>Blur Radius</key>
@@ -3274,6 +3280,8 @@
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -3376,6 +3384,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>ACDA53C1-3A64-44B6-9B54-892FCDBD2E71</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<true/>
 			<key>Horizontal Spacing</key>
@@ -3637,19 +3647,6 @@
 			</dict>
 			<key>Sync Title</key>
 			<true/>
-			<key>Tab Color</key>
-			<dict>
-				<key>Alpha Component</key>
-				<real>1</real>
-				<key>Blue Component</key>
-				<real>0.10588235408067703</real>
-				<key>Color Space</key>
-				<string>sRGB</string>
-				<key>Green Component</key>
-				<real>0.10588235408067703</real>
-				<key>Red Component</key>
-				<real>0.10588235408067703</real>
-			</dict>
 			<key>Tags</key>
 			<array/>
 			<key>Terminal Type</key>
@@ -4391,7 +4388,7 @@
 			<key>Badge Text</key>
 			<string></string>
 			<key>Blinking Cursor</key>
-			<false/>
+			<true/>
 			<key>Blur</key>
 			<true/>
 			<key>Blur Radius</key>
@@ -4523,6 +4520,10 @@
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Blink</key>
+			<true/>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -4621,6 +4622,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>BFFD6BF3-475A-4EF5-89D1-6EE93780400B</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<false/>
 			<key>Horizontal Spacing</key>
@@ -5785,6 +5788,8 @@
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -5887,6 +5892,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>211D976A-6476-49E8-9E40-62421D250511</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<false/>
 			<key>Horizontal Spacing</key>
@@ -6146,19 +6153,6 @@
 			</dict>
 			<key>Sync Title</key>
 			<true/>
-			<key>Tab Color</key>
-			<dict>
-				<key>Alpha Component</key>
-				<real>1</real>
-				<key>Blue Component</key>
-				<real>0.10588235408067703</real>
-				<key>Color Space</key>
-				<string>sRGB</string>
-				<key>Green Component</key>
-				<real>0.10588235408067703</real>
-				<key>Red Component</key>
-				<real>0.10588235408067703</real>
-			</dict>
 			<key>Tags</key>
 			<array>
 				<string>gitlab</string>
@@ -6898,7 +6892,7 @@
 			<key>Badge Top Margin</key>
 			<real>10</real>
 			<key>Blinking Cursor</key>
-			<false/>
+			<true/>
 			<key>Blur</key>
 			<true/>
 			<key>Blur Radius</key>
@@ -7022,6 +7016,10 @@
 				<key>Red Component</key>
 				<real>0.52338262643729649</real>
 			</dict>
+			<key>Cursor Smooth Blink</key>
+			<true/>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Blue Component</key>
@@ -7110,6 +7108,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>3F07979F-4741-4CBC-B1F5-5DAD4E991FEE</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<false/>
 			<key>Horizontal Spacing</key>
@@ -8267,6 +8267,8 @@
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -8369,6 +8371,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>E543DA96-0DC8-47E7-90F2-A3B0CFAD8F36</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<false/>
 			<key>Horizontal Spacing</key>
@@ -8632,19 +8636,6 @@
 			</dict>
 			<key>Sync Title</key>
 			<true/>
-			<key>Tab Color</key>
-			<dict>
-				<key>Alpha Component</key>
-				<real>1</real>
-				<key>Blue Component</key>
-				<real>0.10588235408067703</real>
-				<key>Color Space</key>
-				<string>sRGB</string>
-				<key>Green Component</key>
-				<real>0.10588235408067703</real>
-				<key>Red Component</key>
-				<real>0.10588235408067703</real>
-			</dict>
 			<key>Tags</key>
 			<array>
 				<string>gitlab</string>
@@ -12042,6 +12033,8 @@
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -12144,6 +12137,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>96FE0D66-941C-4540-B0F3-4259AF8B9C2D</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<false/>
 			<key>Horizontal Spacing</key>
@@ -12407,19 +12402,6 @@
 			</dict>
 			<key>Sync Title</key>
 			<true/>
-			<key>Tab Color</key>
-			<dict>
-				<key>Alpha Component</key>
-				<real>1</real>
-				<key>Blue Component</key>
-				<real>0.10588235408067703</real>
-				<key>Color Space</key>
-				<string>sRGB</string>
-				<key>Green Component</key>
-				<real>0.10588235408067703</real>
-				<key>Red Component</key>
-				<real>0.10588235408067703</real>
-			</dict>
 			<key>Tags</key>
 			<array>
 				<string>gitlab</string>
@@ -13330,6 +13312,8 @@
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -13426,6 +13410,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>3E3EC3C1-EDA5-496A-BEFB-66C8DC9C12C4</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>HDR Cursor (Dark)</key>
 			<false/>
 			<key>Has Hotkey</key>
@@ -14590,6 +14576,8 @@
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -14692,6 +14680,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>D4576428-F527-488D-ABCF-073E73953D7C</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>HDR Cursor (Dark)</key>
 			<false/>
 			<key>Has Hotkey</key>
@@ -14957,19 +14947,6 @@
 			</dict>
 			<key>Sync Title</key>
 			<true/>
-			<key>Tab Color</key>
-			<dict>
-				<key>Alpha Component</key>
-				<real>1</real>
-				<key>Blue Component</key>
-				<real>0.10588235408067703</real>
-				<key>Color Space</key>
-				<string>sRGB</string>
-				<key>Green Component</key>
-				<real>0.10588235408067703</real>
-				<key>Red Component</key>
-				<real>0.10588235408067703</real>
-			</dict>
 			<key>Tags</key>
 			<array>
 				<string>gitlab</string>
@@ -15687,7 +15664,7 @@
 			<key>Badge Top Margin</key>
 			<real>10</real>
 			<key>Blinking Cursor</key>
-			<false/>
+			<true/>
 			<key>Blur</key>
 			<true/>
 			<key>Blur Radius</key>
@@ -15811,6 +15788,10 @@
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Blink</key>
+			<true/>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Blue Component</key>
@@ -15899,6 +15880,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>11020018-B2A3-4B60-8117-A06BCCC0CBB3</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<false/>
 			<key>Horizontal Spacing</key>
@@ -17044,6 +17027,8 @@
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -17146,6 +17131,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>FC1967EE-83EF-47C8-B1E4-E81C198B0D68</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<false/>
 			<key>Horizontal Spacing</key>
@@ -17411,19 +17398,6 @@
 			</dict>
 			<key>Sync Title</key>
 			<true/>
-			<key>Tab Color</key>
-			<dict>
-				<key>Alpha Component</key>
-				<real>1</real>
-				<key>Blue Component</key>
-				<real>0.10588235408067703</real>
-				<key>Color Space</key>
-				<string>sRGB</string>
-				<key>Green Component</key>
-				<real>0.10588235408067703</real>
-				<key>Red Component</key>
-				<real>0.10588235408067703</real>
-			</dict>
 			<key>Tags</key>
 			<array>
 				<string>gitlab</string>
@@ -20524,7 +20498,7 @@
 			<key>Badge Top Margin</key>
 			<real>10</real>
 			<key>Blinking Cursor</key>
-			<false/>
+			<true/>
 			<key>Blur</key>
 			<true/>
 			<key>Blur Radius</key>
@@ -20656,6 +20630,10 @@
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Blink</key>
+			<true/>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -20752,6 +20730,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>F23F2DFC-CCEF-427D-9F58-0C0BEA8CA681</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<false/>
 			<key>Horizontal Spacing</key>
@@ -21903,6 +21883,8 @@
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -22003,6 +21985,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>471C1DE3-4AE4-4E87-BD12-352390184C0D</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<false/>
 			<key>Horizontal Spacing</key>
@@ -22258,19 +22242,6 @@
 			</dict>
 			<key>Sync Title</key>
 			<true/>
-			<key>Tab Color</key>
-			<dict>
-				<key>Alpha Component</key>
-				<real>1</real>
-				<key>Blue Component</key>
-				<real>0.10588235408067703</real>
-				<key>Color Space</key>
-				<string>sRGB</string>
-				<key>Green Component</key>
-				<real>0.10588235408067703</real>
-				<key>Red Component</key>
-				<real>0.10588235408067703</real>
-			</dict>
 			<key>Tags</key>
 			<array>
 				<string>gitlab</string>
@@ -23169,6 +23140,8 @@
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -23269,6 +23242,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>F06058A7-4916-4D51-850E-357A316C4748</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<false/>
 			<key>Horizontal Spacing</key>
@@ -23524,19 +23499,6 @@
 			</dict>
 			<key>Sync Title</key>
 			<true/>
-			<key>Tab Color</key>
-			<dict>
-				<key>Alpha Component</key>
-				<real>1</real>
-				<key>Blue Component</key>
-				<real>0.10588235408067703</real>
-				<key>Color Space</key>
-				<string>sRGB</string>
-				<key>Green Component</key>
-				<real>0.10588235408067703</real>
-				<key>Red Component</key>
-				<real>0.10588235408067703</real>
-			</dict>
 			<key>Tags</key>
 			<array>
 				<string>gitlab</string>
@@ -24409,6 +24371,8 @@
 				<key>Red Component</key>
 				<real>0.17867125570774078</real>
 			</dict>
+			<key>Cursor Smooth Slide</key>
+			<true/>
 			<key>Cursor Text Color</key>
 			<dict>
 				<key>Alpha Component</key>
@@ -24511,6 +24475,8 @@
 			</dict>
 			<key>Guid</key>
 			<string>DCF109FE-1780-5F44-AF77-882873F2CE5E</string>
+			<key>HDR Cursor</key>
+			<true/>
 			<key>Has Hotkey</key>
 			<true/>
 			<key>Horizontal Spacing</key>
@@ -24772,19 +24738,6 @@
 			</dict>
 			<key>Sync Title</key>
 			<true/>
-			<key>Tab Color</key>
-			<dict>
-				<key>Alpha Component</key>
-				<real>1</real>
-				<key>Blue Component</key>
-				<real>0.10588235408067703</real>
-				<key>Color Space</key>
-				<string>sRGB</string>
-				<key>Green Component</key>
-				<real>0.10588235408067703</real>
-				<key>Red Component</key>
-				<real>0.10588235408067703</real>
-			</dict>
 			<key>Tags</key>
 			<array/>
 			<key>Terminal Type</key>

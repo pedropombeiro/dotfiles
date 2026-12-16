@@ -107,3 +107,23 @@ When an `ssh` command fails instantly with `Undefined error: 0` on the Mac, add
 `-o ConnectTimeout=5` before suspecting DNS, the `ssh` config, or the remote
 host. The `nas-secrets` script does this in its `ssh` calls. Disabling the
 Proton VPN network extension may remove the quirk at the source.
+
+## Post-quantum SSH keys
+
+GitLab.com supports `ssh-mldsa44-ed25519` hybrid post-quantum user keys
+([GitLab 19.7 release post](https://docs.gitlab.com/releases/19/gitlab-19-7-released/#post-quantum-ssh-keys)),
+and macOS built-in OpenSSH (`10.6p1`) already supports this key type.
+
+Keep using the existing 1Password-managed SSH key for now. The 1Password SSH
+Agent does not support `ssh-mldsa44-ed25519` yet, and 1Password targets Q1 2027
+for rollout
+([1Password Community reply](https://www.1password.community/developers-69/feature-request-post-quantum-ssh-key-support-ml-dsa-26388?postid=142088#post142088)).
+Do not create a standalone local `ssh-mldsa44-ed25519` key outside 1Password
+unless the user asks to bypass 1Password.
+
+When 1Password adds `ssh-mldsa44-ed25519` support:
+
+1. Create the key in 1Password.
+2. Add the public key to GitLab.com for authentication (`glab ssh-key add <pub-key> --title "..." --usage-type auth`).
+3. Test SSH authentication to `gitlab.com` before removing the old key.
+4. Update or remove this note.

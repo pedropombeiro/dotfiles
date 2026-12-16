@@ -10,6 +10,8 @@ context that Pedro still needs to see.
 
 ## Scope and authorization
 
+- Do not call `set_session_target` in preview or apply mode. Leave the current session target unchanged.
+  If Pedro explicitly asks to start work on a triage item, treat that request as a separate task.
 - Treat requests to look, review, or recommend as read-only. A request to create or edit this skill does not
   authorize cleanup.
 - An explicit cleanup request authorizes the rules below only for the accounts and items in scope. Respect any

@@ -346,6 +346,10 @@ write_opencode_config() {
     "standardrb": {
       "disabled": true
     },
+    // HTML formatting removes significant indentation in .yml.erb CI templates.
+    "htmlbeautifier": {
+      "disabled": true
+    },
     // The repo lints YAML with yamllint, not prettier. The built-in prettier applies
     // .prettierrc singleQuote and reflows quotes file-wide on every edit-tool save of
     // .gitlab/duo/mr-review-instructions.yaml, so drop .yaml/.yml from its list.

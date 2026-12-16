@@ -456,6 +456,8 @@ end
 def gpsup_mr_defaults(project_path, issue_iid)
   require "date"
 
+  issue_iid = nil if ENV["GPSUP_SKIP_ISSUE_LABELS"] == "1"
+
   # Fetch the active milestone covering today (including inherited group
   # milestones) and, when the branch encodes an issue iid, that issue's labels
   # so the MR inherits them. Scoped to the *current* project rather than a

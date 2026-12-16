@@ -219,6 +219,10 @@ When the remote points to `gitlab.com`, **always use `gpsup`** to push the branc
 create the MR. It automatically applies the current milestone, issue labels, and team
 labels via GitLab push options; do not use `glab mr create` or manual push options.
 
+For a branch named after an issue in another project, run
+`zsh -ic 'GPSUP_SKIP_ISSUE_LABELS=1 gpsup'`. This skips the lookup of issue labels
+in the push project and keeps the milestone and team defaults.
+
 For a temporary remote branch used only by server-side tests, where no MR should be
 created yet, use a direct `git push --set-upstream origin <branch>` instead of `gpsup`.
 

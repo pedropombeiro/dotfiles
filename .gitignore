@@ -157,6 +157,7 @@ Thumbs.db
 .hammerspoon/urlrouter.lua
 .hammerspoon/usb.lua
 .hammerspoon/webcam.lua
+.local/bin/git-work-helpers
 .local/bin/tree-sitter
 .pgsql_profile
 .profile

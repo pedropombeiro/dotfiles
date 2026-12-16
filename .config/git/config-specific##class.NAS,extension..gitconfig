@@ -13,3 +13,30 @@
   # NAS clone root from the developer directory convention; overrides the
   # macOS ~/Developer set in the shared config.
   root = ~/opt
+
+[commit]
+
+  # Sign every commit made on the NAS. Unsigned commits trip required-
+  # signature branch rules on public GitHub repos: dotfiles master rejects
+  # the PR merge with "base branch policy prohibits the merge" until the
+  # commits carry a registered signature.
+
+  gpgsign = true
+
+[gpg]
+
+  format = ssh
+
+[gpg "ssh"]
+
+  # Deliberately no gpg.ssh.program here, and this fragment does not include
+  # config-specific##default,extension..gitconfig: the default fragment sets
+  # the macOS 1Password wrapper, which does not exist on the NAS, and git
+  # calls the program even when user.signingkey names a key file. With no
+  # program set, git signs the key file directly.
+
+  allowedSignersFile = ~/.config/git/allowed-signers
+
+[user]
+
+  signingkey = ~/.ssh/id_ed25519_signing

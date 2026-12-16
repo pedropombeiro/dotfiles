@@ -363,3 +363,24 @@ When commit signing fails:
    notification.
 5. After the user confirms, retry `git commit`. Pass `--no-verify` if pre-commit hooks already succeeded on the exact
    staged tree.
+
+### NAS commit signing
+
+The NAS signs commits with the key file `~/.ssh/id_ed25519_signing`. The
+`config-specific##class.NAS,extension..gitconfig` fragment sets `commit.gpgsign`,
+`gpg.format = ssh`, the signing key, and the allowed-signers file.
+
+The NAS fragment does not include the default fragment, and it sets no `gpg.ssh.program`. The
+default fragment points the program at the macOS 1Password wrapper, which does not exist on the
+NAS. Git calls the program even when `user.signingkey` names a key file, so every commit would
+fail. With no program set, git signs the key file directly.
+
+Keep the public key in two places: registered on GitHub as a signing key for the
+`noreply@pedro.pombei.ro` identity, and listed in `~/.config/git/allowed-signers` for local
+verification.
+
+Public GitHub repos can require signed commits on a branch. dotfiles master does. An unsigned PR
+commit then blocks `gh pr merge` with "the base branch policy prohibits the merge", even when CI
+passes and the branch is up to date. The rule sits in the `required_signatures` field of
+`gh api repos/<owner>/<repo>/branches/<branch>/protection`. The fields agents usually check
+return null. Ask the user to merge, or use `--admin` only with the user's approval.

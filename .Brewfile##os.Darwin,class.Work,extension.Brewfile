@@ -350,6 +350,8 @@ cask "elgato-control-center"
 cask "elgato-stream-deck"
 # Software custom-built for content creation
 cask "elgato-wave-link"
+# On-device voice dictation and meeting notes
+cask "enviouswispr"
 # System-wide audio equaliser
 cask "eqmac"
 # Utility to find and fix problems on computer systems
@@ -430,8 +432,6 @@ cask "slack"
 cask "incoai/tap/splash-app", trusted: true
 # Music streaming service
 cask "spotify"
-# Dictation tool including LLM reformatting
-cask "superwhisper"
 # System tray app for automatic time tracking
 cask "wakatime"
 # Native desktop client for WhatsApp

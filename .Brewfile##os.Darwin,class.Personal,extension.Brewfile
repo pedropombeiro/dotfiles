@@ -255,6 +255,8 @@ cask "daisydisk"
 cask "dash"
 # Assign keys, and then decorate and label them
 cask "elgato-stream-deck"
+# On-device voice dictation and meeting notes
+cask "enviouswispr"
 # System-wide audio equaliser
 cask "eqmac"
 # Tool to flash OS images to SD cards & USB drives
@@ -344,8 +346,6 @@ cask "shottr"
 cask "slack"
 # Music streaming service
 cask "spotify"
-# Dictation tool including LLM reformatting
-cask "superwhisper"
 # Real time file synchronisation software
 cask "syncthing-app"
 # Quicklook extension for source files

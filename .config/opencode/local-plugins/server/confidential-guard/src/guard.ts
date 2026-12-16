@@ -906,11 +906,45 @@ export function resolveShellWorkdir(
   return baseDirectory ? path.resolve(baseDirectory, expanded) : undefined;
 }
 
+const SHELL_QUOTE_OR_ESCAPE = String.raw`'[^']*'|"(?:\\[\s\S]|[^"\\])*"|\\[\s\S]`;
+
 function extractGlabCommandRefs(
   command: string,
   defaultProject?: string,
 ): GitLabRef[] {
   const refs = extractGitLabRefs(command, defaultProject);
+  // Keep quoted arguments and escaped newlines intact when finding command boundaries.
+  const boundaries = new RegExp(`${SHELL_QUOTE_OR_ESCAPE}|[;&|\n]`, "g");
+  let start = 0;
+  for (const match of command.matchAll(boundaries)) {
+    if (match[0].length !== 1) continue;
+    collectInvocation(command.slice(start, match.index), start);
+    start = match.index + 1;
+  }
+  collectInvocation(command.slice(start), start);
+  return refs;
+
+  function collectInvocation(invocation: string, offset: number) {
+    const match = GLAB_SHELL_CMD_PATTERN.exec(invocation);
+    if (!match) return;
+    const glabStart = match.index + match[0].toLowerCase().lastIndexOf("glab");
+    const prefix = command.slice(0, offset + glabStart);
+    refs.push(
+      ...extractGlabInvocationRefs(
+        invocation.slice(glabStart),
+        prefix,
+        defaultProject,
+      ),
+    );
+  }
+}
+
+function extractGlabInvocationRefs(
+  command: string,
+  precedingCommands: string,
+  defaultProject?: string,
+): GitLabRef[] {
+  const refs: GitLabRef[] = [];
   const placeholders = extractGlabPlaceholders(command);
 
   // `glab api projects/<project>/(issues|merge_requests)/<iid>...`
@@ -920,7 +954,7 @@ function extractGlabCommandRefs(
     const normalized = normalizeGitLabProject(match[1]);
     let project = normalized;
     if (GLAB_REPO_PLACEHOLDER_PATTERN.test(normalized)) {
-      const prefix = command.slice(0, match.index ?? 0);
+      const prefix = precedingCommands + command.slice(0, match.index);
       if (defaultProject && !CWD_CHANGE_BEFORE_PATTERN.test(prefix)) {
         project = defaultProject;
       }
@@ -936,21 +970,24 @@ function extractGlabCommandRefs(
   }
 
   // `glab (issue|mr) (view|note|discussion|...) <iid> [-R <project>]`
-  const repoFlag =
-    /(?:^|\s)(?:-R|--repo)(?:=|\s+)["']?((?:gitlab\.com\/)?(?:[\w.-]+\/)+[\w.-]+)["']?/i.exec(
-      command,
-    );
+  const repoFlag = new RegExp(
+    SHELL_QUOTE_OR_ESCAPE +
+      String.raw`|(?:^|\s)(?:-R|--repo)(?:=|\s+)["']?((?:https?://gitlab\.com/|gitlab\.com/)?(?:[\w.-]+/)+[\w.-]+)["']?(?=$|[\s)])`,
+    "gi",
+  );
   const subcommandMatch =
-    /\bglab\s+(issue|mr)\s+(?:view|note|comment|diff|checkout|show|list)\s+(?:-[^\s]+\s+)*([1-9]\d*)\b/i.exec(
+    /^glab["']?\s+(issue|mr)\s+(?:view|note|comment|diff|checkout|show|list|update)\s+(?:-[^\s]+\s+)*([1-9]\d*)\b/i.exec(
       command,
     );
   if (subcommandMatch) {
     const kind =
       subcommandMatch[1].toLowerCase() === "mr" ? "merge_request" : "issue";
-    const prefix = command.slice(0, subcommandMatch.index);
-    const project = repoFlag
-      ? normalizeGitLabProject(repoFlag[1])
-      : CWD_CHANGE_BEFORE_PATTERN.test(prefix)
+    const repo = Array.from(command.matchAll(repoFlag)).find(
+      (match) => match[1],
+    );
+    const project = repo
+      ? normalizeGitLabProject(repo[1].replace(/^gitlab\.com\//i, ""))
+      : CWD_CHANGE_BEFORE_PATTERN.test(precedingCommands)
         ? ":id"
         : defaultProject;
     if (project) {

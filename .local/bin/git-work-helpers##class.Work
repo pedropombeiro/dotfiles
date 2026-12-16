@@ -1,0 +1,79 @@
+#!/usr/bin/env zsh
+
+emulate -LR zsh
+setopt pipefail
+
+script_dir="${0:A:h:h:h}/.shellrc/zshrc.d/functions/scripts"
+
+git_parent() {
+  local branch=${1:-}
+  if [[ -z $branch ]]; then
+    branch=$(git rev-parse --abbrev-ref HEAD) || return
+  fi
+
+  mise x ruby -- ruby -r "$script_dir/git-helpers.rb" -e 'puts compute_parent_branch(ARGV.fetch(0))' -- "$branch"
+}
+
+rebase_all() {
+  source "$script_dir/spring-binstubs.zsh" || return
+
+  if ! command -v op >/dev/null 2>&1; then
+    print -u2 'rebase_all: 1Password CLI (op) is not available.'
+    return 1
+  fi
+
+  if ! op vault list --cache=false >/dev/null 2>&1; then
+    print 'Waiting for 1Password to unlock (Ctrl-C to cancel)...'
+    until op vault list --cache=false >/dev/null 2>&1; do
+      sleep 5
+    done
+  fi
+
+  spring_binstubs restore
+  test -f db/structure.sql && git restore db/ package.json
+
+  mise x ruby -- ruby -r "$script_dir/git-helpers.rb" -e rebase_all
+  local exit_code=$?
+
+  if [[ -d "$(git rev-parse --git-path rebase-merge)" || -d "$(git rev-parse --git-path rebase-apply)" ]]; then
+    print -u2 'rebase_all: Skipping Spring binstub generation while the rebase is paused.'
+    print -u2 'After finishing or aborting the rebase, run from the repository root:'
+    print -ru2 -- '  source "${HOME}/.shellrc/zshrc.d/functions/scripts/spring-binstubs.zsh" && spring_binstubs generate'
+  else
+    spring_binstubs generate
+  fi
+  return $exit_code
+}
+
+gpif() {
+  source "$script_dir/spring-binstubs.zsh" || return
+  spring_binstubs restore
+
+  git fetch && mise x ruby -- ruby -r "$script_dir/git-helpers.rb" -e git_push_issue -- "$@"
+  local exit_code=$?
+
+  spring_binstubs generate
+  return $exit_code
+}
+
+diff_structure() {
+  local base=master
+  if git show-ref -q --verify refs/heads/main; then
+    base=main
+  fi
+
+  git -c pager.diff=false diff --color=never -U0 "$base.." -- db/structure.sql |
+    awk '/^\+[^+]/ { print substr($0, 2) }'
+}
+
+case ${1:-} in
+  git_parent|rebase_all|gpif|diff_structure)
+    helper=$1
+    shift
+    "$helper" "$@"
+    ;;
+  *)
+    print -u2 'Usage: git-work-helpers {git_parent|rebase_all|gpif|diff_structure} [args...]'
+    exit 2
+    ;;
+esac

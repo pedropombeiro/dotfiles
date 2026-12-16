@@ -23,7 +23,7 @@ def preload_parent_branches!(branches)
 
   threads = missing.map do |branch_name|
     Thread.new do
-      output = `git log --decorate --simplify-by-decoration --oneline #{branch_name}`.lines
+      output = Open3.capture2("git", "log", "--decorate", "--simplify-by-decoration", "--oneline", "--end-of-options", branch_name, "--").first.lines
       [branch_name, output]
     end
   end
@@ -36,11 +36,11 @@ end
 
 def compute_parent_branch(branch_name = nil)
   @compute_parent_branch_cache ||= {}
-  branch_name ||= `git rev-parse --abbrev-ref HEAD`
+  branch_name ||= `git rev-parse --abbrev-ref HEAD`.strip
 
   return @compute_parent_branch_cache[branch_name] if @compute_parent_branch_cache.key?(branch_name)
 
-  output = `git log --decorate --simplify-by-decoration --oneline #{branch_name}`.lines
+  output = Open3.capture2("git", "log", "--decorate", "--simplify-by-decoration", "--oneline", "--end-of-options", branch_name, "--").first.lines
   resolve_parent_branch_from_log(branch_name, output)
 end
 

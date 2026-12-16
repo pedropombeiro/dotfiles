@@ -3,13 +3,4 @@
 # The `gpif` function performs a 'git push --force-with-lease' on all branches related to the current branch's issue.
 #
 
-SCRIPT_DIR="${HOME}/.shellrc/zshrc.d/functions/scripts"
-source "${SCRIPT_DIR}/spring-binstubs.zsh"
-
-spring_binstubs restore
-
-git fetch
-
-mise x ruby -- ruby -r "${SCRIPT_DIR}/git-helpers.rb" -e git_push_issue -- "$@"
-
-spring_binstubs generate
+command "$HOME/.local/bin/git-work-helpers" gpif "$@"

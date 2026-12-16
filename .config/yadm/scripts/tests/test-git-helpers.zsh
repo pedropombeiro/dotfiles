@@ -16,6 +16,7 @@ fi
 
 root=${0:A:h:h:h:h:h}
 helper="$root/.shellrc/zshrc.d/functions/scripts/git-helpers.rb"
+cli="$root/.local/bin/git-work-helpers##class.Work"
 sandbox=$(mktemp -d "${TMPDIR:-/tmp}/git-helpers-test.XXXXXXXX")
 trap 'rm -rf -- "$sandbox"' EXIT
 
@@ -89,6 +90,38 @@ onto=$(print -r -- "$json" | jq -r '.[] | select(.branch == "tester/100/2-child"
 fp=$(print -r -- "$json" | jq -r '.[] | select(.branch == "tester/100/2-child") | .fork_point')
 [[ $onto == 'tester/100/base' && $fp == "$base_sha" ]] || fail "direct ancestor: onto=$onto fp=$fp expected=$base_sha"
 print -r -- 'PASS: direct-ancestor unnumbered base'
+
+# Exercise the executable without interactive shell setup or a real account.
+mkdir -p "$sandbox/bin"
+printf '#!/bin/sh\ntest "$*" = "vault list --cache=false"\n' > "$sandbox/bin/op"
+printf '#!/bin/sh\nshift 3\nexec "$@"\n' > "$sandbox/bin/mise"
+chmod +x "$sandbox/bin/op" "$sandbox/bin/mise"
+run_cli() {
+  (
+    cd "$repo"
+    PATH="$sandbox/bin:$PATH" zsh -fc 'exec "$@"' _ "$cli" "$@"
+  )
+}
+
+[[ $(run_cli git_parent) == tester/100/base ]] || fail 'CLI: wrong parent'
+mkdir -p "$repo/db"
+add_commit "$repo" db/structure.sql 'CREATE TABLE fixture ();' 'Add structure'
+[[ $(run_cli diff_structure) == 'CREATE TABLE fixture ();' ]] || fail 'CLI: wrong structure diff'
+
+git init -q --bare "$sandbox/origin.git"
+git -C "$repo" remote add origin "$sandbox/origin.git"
+git -C "$repo" push -q -u origin master tester/100/base tester/100/2-child
+git -C "$repo" checkout -q master
+add_commit "$repo" unrelated.txt 'advance' 'Advance master'
+run_cli rebase_all >/dev/null
+git -C "$repo" merge-base --is-ancestor master tester/100/2-child || fail 'CLI: rebase did not update child'
+git -C "$repo" checkout -q tester/100/2-child
+run_cli gpif >/dev/null
+for branch in tester/100/base tester/100/2-child; do
+  [[ $(git -C "$sandbox/origin.git" rev-parse "$branch") == $(git -C "$repo" rev-parse "$branch") ]] || \
+    fail "CLI: did not push $branch"
+done
+print -r -- 'PASS: all four executable Git helpers without interactive startup'
 
 # 2. Reflog fork-point rewritten unnumbered base branch
 repo="$sandbox/reflog-rewritten"

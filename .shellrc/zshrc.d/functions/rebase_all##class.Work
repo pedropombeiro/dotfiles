@@ -4,32 +4,4 @@
 # striving to keep the branch dependencies intact
 #
 
-SCRIPT_DIR="${HOME}/.shellrc/zshrc.d/functions/scripts"
-source "${SCRIPT_DIR}/spring-binstubs.zsh"
-
-if ! command -v op >/dev/null 2>&1; then
-  print -u2 'rebase_all: 1Password CLI (op) is not available.'
-  return 1
-fi
-
-if ! op vault list --cache=false >/dev/null 2>&1; then
-  print 'Waiting for 1Password to unlock (Ctrl-C to cancel)...'
-  until op vault list --cache=false >/dev/null 2>&1; do
-    sleep 5
-  done
-fi
-
-spring_binstubs restore
-test -f db/structure.sql && git restore db/ package.json
-
-mise x ruby -- ruby -r "${SCRIPT_DIR}/git-helpers.rb" -e rebase_all
-local exit_code=$?
-
-if [[ -d "$(git rev-parse --git-path rebase-merge)" || -d "$(git rev-parse --git-path rebase-apply)" ]]; then
-  print -u2 'rebase_all: Skipping Spring binstub generation while the rebase is paused.'
-  print -u2 'After finishing or aborting the rebase, run from the repository root:'
-  print -ru2 -- '  source "${HOME}/.shellrc/zshrc.d/functions/scripts/spring-binstubs.zsh" && spring_binstubs generate'
-else
-  spring_binstubs generate
-fi
-return $exit_code
+command "$HOME/.local/bin/git-work-helpers" rebase_all "$@"

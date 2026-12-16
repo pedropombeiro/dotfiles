@@ -33,8 +33,13 @@ yamllint = "latest"
 # package from the OpenCode install script (https://opencode.ai/v2/install).
 # `allow_builds` lets its postinstall pick the platform binary; without it the
 # `opencode` shim only prints "postinstall script was not run".
-# Temporary pin for the Plan-to-Build regression: https://github.com/anomalyco/opencode/issues/67512
-"npm:@opencode/cli" = { version = "2.4.1", allow_low_downloads = true, allow_builds = ["@opencode/cli"] }
+#
+# The Plan-to-Build regression
+# (https://github.com/anomalyco/opencode/issues/67512) is still open upstream.
+# The throwaway plugin ~/.config/opencode/plugins/plan-epoch-sync.js works
+# around it. Remove the plugin and revisit this pin once upstream fixes the
+# issue.
+"npm:@opencode/cli" = { version = "2.5.1", allow_low_downloads = true, allow_builds = ["@opencode/cli"] }
 # A CLI tool for tracking token usage
 "npm:tokscale" = "latest"
 

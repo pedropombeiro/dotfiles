@@ -5,8 +5,10 @@ credential setup. For core policies, see [OpenCode Policies](README.md).
 
 On macOS, `@devtheops/opencode-plugin-otel` exports OTLP/HTTP to a local Collector at
 `http://127.0.0.1:4318`. The Collector persists requests before acknowledging them,
-then forwards them to `https://otel.pombei.ro`. OpenCode on the NAS exports directly
-to that remote endpoint. Alloy on the NAS routes data to Prometheus, Loki, and Tempo. View the data in the **OpenCode**
+then forwards them to `https://otel.pombei.ro`. OpenCode on the NAS exports directly to
+Alloy over the loopback-only publish (`127.0.0.1:4318` → `grafana_alloy:4318`,
+nas PR #2642), which keeps the connection off the Traefik published-port path.
+Alloy on the NAS routes data to Prometheus, Loki, and Tempo. View the data in the **OpenCode**
 dashboard on `grafana.pombei.ro`. LAN access uses an IP allowlist. External access
 requires per-machine Basic Auth credentials, validated by Traefik before it forwards
 OTLP requests to Alloy.
@@ -95,16 +97,18 @@ listeners, kills the Collector abruptly, and verifies forwarding after recovery.
 
 ## Configure telemetry authentication
 
-For direct NAS exports, `~/.config/mise/conf.d/opencode.toml` reads `OPENCODE_OTLP_HEADERS` from
+`~/.config/mise/conf.d/opencode.toml` reads `OPENCODE_OTLP_HEADERS` from
 `~/.config/opencode/otel-headers`, respecting `XDG_CONFIG_HOME`. The credential
 file contains one `Authorization=Basic ...` line. Mise marks the variable with
 `redact = true` to mask it in captured task output. Treat it as a password because
 Base64 encoding does not encrypt credentials. Keep the file outside version control.
 If it is missing, mise sets the variable to an empty string and LAN exports still work.
+The NAS loopback export to Alloy needs no credential; the variable stays set and
+Alloy's receiver does not authenticate.
 
 1. Transfer only this machine's `.headers` file over SSH or another secure channel
-   from `/share/Container/secrets/otel-clients/` on the NAS. Use `nas.headers` for
-   the NAS, `pedros-macbookair.headers` for the personal MacBook Air, or
+   from `/share/Container/secrets/otel-clients/` on the NAS. Use
+   `pedros-macbookair.headers` for the personal MacBook Air, or
    `gitlab-macbookpro.headers` for the work MacBook Pro. Save it as
    `~/.config/opencode/otel-headers`. The `.password` file is not needed on the client.
 2. Restrict access to the credential:
@@ -119,13 +123,13 @@ If it is missing, mise sets the variable to an empty string and LAN exports stil
    launchctl kickstart -k gui/$(id -u)/dev.mise.otelcol
    ```
 
-   For direct NAS exports, verify that mise provides the variable without displaying its value:
+   Verify that mise provides the variable without displaying its value:
 
    ```sh
    mise exec -- sh -c 'test -n "$OPENCODE_OTLP_HEADERS" && echo "OTLP authentication is set"'
    ```
 
-4. For direct NAS exports, restart the background service from a fresh interactive shell to retain
+4. Restart the background service from a fresh interactive shell to retain
    `OPENCODE_RESOURCE_ATTRIBUTES` and load the credential:
 
    ```sh

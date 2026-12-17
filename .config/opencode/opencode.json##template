@@ -173,16 +173,13 @@
     },
 {% endif %}
     {
-      // macOS uses a disk-backed local relay. NAS exports directly to Alloy.
+      // macOS uses a disk-backed local relay. The NAS exports directly to
+      // Alloy over the loopback-only publish (nas PR #2642).
       // See ~/.agents/docs/opencode/telemetry.md.
       "package": "@devtheops/opencode-plugin-otel@2.1.0",
       "options": {
         "enabled": true,
-{% if yadm.os == "Darwin" %}
         "endpoint": "http://127.0.0.1:4318",
-{% else %}
-        "endpoint": "https://otel.pombei.ro",
-{% endif %}
         "protocol": "http/protobuf",
         // Metrics only on every machine: traces carry prompts, model output,
         // and tool output, and logs carry commands and paths.
@@ -195,11 +192,7 @@
       // footer. Keep the endpoint and protocol in sync with the exporter's.
       "package": "./local-plugins/server/otel-status",
       "options": {
-{% if yadm.os == "Darwin" %}
         "endpoint": "http://127.0.0.1:4318",
-{% else %}
-        "endpoint": "https://otel.pombei.ro",
-{% endif %}
         "protocol": "http/protobuf"
       }
     },

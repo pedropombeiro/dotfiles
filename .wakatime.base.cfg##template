@@ -1,5 +1,9 @@
 [settings]
+{% if yadm.class == "NAS" %}
+api_url = http://127.0.0.1:38098/api
+{% else %}
 api_url = https://wakapi.pombei.ro/api
+{% endif %}
 hide_project_folder = false
 
 [projectmap]

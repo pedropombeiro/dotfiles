@@ -58,7 +58,11 @@ function restart_local_relay() {
 
 # A successful localhost probe says nothing about delivery to the NAS. Report
 # the persistent queues as well, without treating an ordinary outage as fatal.
+# The relay only exists on macOS. On the NAS, the OpenCode telemetry endpoint
+# is the same loopback address but points at Alloy directly, which has no
+# forwarding queues to report.
 function check_local_relay() {
+  [[ $(uname -s) == Darwin ]] || return 0
   [[ $1 == http://127.0.0.1:4318 ]] || return 0
   local metrics
   if ! metrics=$(curl -fsS --max-time 5 http://127.0.0.1:8888/metrics 2>/dev/null); then

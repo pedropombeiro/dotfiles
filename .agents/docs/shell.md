@@ -363,3 +363,12 @@ Shell helper scripts under `~/.shellrc/zshrc.d/functions/scripts/` may run via p
 - **Numbered config files** (`configs/`): Must be executable (`chmod +x`). Explicit includes such as `tmux.platform.zsh`
   do not need the executable bit.
 - **Function files** (`functions/`): Should NOT be executable (autoloaded by zsh)
+
+## Zsh element-flag expansions
+
+Element flags such as `:#` (remove empty elements) filter an array only with the `(@)` prefix:
+write `"${(@)arr:#}"`. Inside double quotes, the bare `"${arr:#}"` collapses the whole array
+into one space-joined string and exits 0, so the corruption surfaces later as a mangled state
+file. Unquoted array-assignment filtering such as `path=(${path:#pattern})` keeps elements and
+stays legal. The `no-bare-zsh-element-flags` hk step rejects quoted bare forms in tracked
+`*.zsh` files; shellcheck stays excluded for zsh, so that step is the enforcement path.

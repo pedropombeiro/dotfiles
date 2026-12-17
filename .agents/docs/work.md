@@ -43,6 +43,21 @@ Work-only skills live in `~/.agents/skills.work`, loaded through `skills`
 in the Work branch of `opencode.json##template`. Keep their links out of the automatically
 discovered shared skill directories. See [skill loading](opencode/README.md#skill-loading).
 
+## Save a native Workplan
+
+When asked to put an existing plan in a work item's **Workplan**, save it to the
+**Implementation** widget. Do not append it to the work item description.
+
+1. Resolve the work item's global ID and read `features.agentPlan`.
+   Check for existing content before replacing it.
+2. Send `workItemUpdate` to `/api/graphql` with the global ID in `input.id`
+   and the Markdown in `input.agentPlanWidget.content`.
+3. Check both the top-level `errors` and `workItemUpdate.errors`. Read back
+   `workItem(id: $id) { features { agentPlan { content } } }` and compare it
+   with the submitted Markdown.
+
+Saving a Workplan does not start a Duo flow.
+
 ## Start native Duo Workplan generation
 
 For native **Generate Workplan**, use the `workItemGenerateWorkplan` GraphQL

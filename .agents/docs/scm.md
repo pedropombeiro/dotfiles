@@ -388,3 +388,21 @@ commit then blocks `gh pr merge` with "the base branch policy prohibits the merg
 passes and the branch is up to date. The rule sits in the `required_signatures` field of
 `gh api repos/<owner>/<repo>/branches/<branch>/protection`. The fields agents usually check
 return null. Ask the user to merge, or use `--admin` only with the user's approval.
+
+## Verifying git config values
+
+`git config --get` and `git config --list` skip the values in `include.*` files when you scope
+the command to one file: `--global`, `--system`, `--local`, or `--file`. The git-config man page
+documents this default. An unscoped `git config --list` searches all config files and shows the
+included values.
+
+A failing `--get` does not prove a broken include chain. The global config on the NAS includes
+`~/.config/git/config-specific`, and signed commits work while
+`git config --global --get commit.gpgsign` exits 1.
+
+Verify a scoped value in one of these ways:
+
+1. Add `--includes` to the command: `git config --global --list --includes`, or
+   `git config --global --get --includes commit.gpgsign`.
+1. Run a ground-truth test: make a test commit and read `git log --format=%G?`, or run the
+   command that consumes the value.

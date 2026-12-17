@@ -189,7 +189,8 @@ The NAS has no 1Password app or CLI session, so place its secrets by hand. A
 bootstrap script that can't read a secret prints a warning naming the file and
 the 1Password item, then skips that step.
 
-| File                                       | Source                                                                        |
-| ------------------------------------------ | ----------------------------------------------------------------------------- |
-| `~/.config/opencode/secrets/memos-token`   | Password of `Memos OpenCode API token` in `Private`                           |
-| atuin login                                | `atuin login -u <username>` with the key from `atuin key` on a synced machine |
+| File                                          | Source                                                                        |
+| --------------------------------------------- | ----------------------------------------------------------------------------- |
+| `~/.config/opencode/secrets/context7-api-key` | `token` field of `Context7 API key token` in `Private`                        |
+| `~/.config/opencode/secrets/memos-token`      | Password of `Memos OpenCode API token` in `Private`                           |
+| atuin login                                   | `atuin login -u <username>` with the key from `atuin key` on a synced machine |

@@ -15,6 +15,8 @@ tap "minio/stable", trusted: true
 tap "moul/moul", trusted: true
 tap "mvp/uhubctl", "https://github.com/mvp/uhubctl", trusted: true
 tap "zaquestion/tap", trusted: true
+# C/C++ and Java libraries for Unicode and globalization
+brew "icu4c@79"
 # Asciicast to GIF converter
 brew "agg"
 # Slice and dice log files on the command-line

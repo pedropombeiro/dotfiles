@@ -118,6 +118,10 @@ classes:
 - Run Splash with an API key and `--served-model-name qwen4-35b-a3b`. That
   alias lets you switch quantizations without editing the gateway config or
   `opencode.json##template`.
+- The Work `dotfiles:update` workflow checks Hugging Face once a day for a
+  re-upload of the pinned quantization or a new official `Qwen4-35B-A3B`
+  quantization. Findings appear as update warnings with the switch steps.
+  The step never changes the served model.
 - Store the API key in OpenCode's account store on each machine with `/connect`
   (or `opencode auth login splash --method key`), or pass `SPLASH_API_KEY` to
   the OpenCode service. The key authenticates to the Splash server. The

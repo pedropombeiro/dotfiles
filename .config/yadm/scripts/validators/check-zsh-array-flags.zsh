@@ -1,10 +1,9 @@
 #!/usr/bin/env zsh
 #
-# Reject quoted bare zsh element-flag expansions such as "${arr:#}".
-#
-# Inside double quotes, ${arr:#} collapses the whole array into one
-# space-joined string and exits 0, so the corruption surfaces later as a
-# mangled state file. Write "${(@)arr:#}" instead. Recorded in
+# Reject a quoted bare zsh element-flag expansion: the quoted form of
+# arr:# collapses the whole array into one space-joined string and
+# exits 0, so the corruption surfaces later as a mangled state file.
+# Write the (@)-prefixed form instead. Recorded in
 # https://github.com/pedropombeiro/agent-friction/issues/219.
 #
 # The check flags a bare expansion right after a double quote. It leaves two

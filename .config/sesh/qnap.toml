@@ -59,7 +59,7 @@ preview_command = "eza --git --icons --color=always --oneline {}"
 [[session]]
 name = "Grafana stack config"
 path = "/share/Container/compose/grafana"
-startup_command = "nvim -c ':lua Snacks.picker.files({ cmd = \"rg\", dirs = { \"alloy\", \"prometheus\", \"loki\", \"tempo\", \"grafana\" }, args = { \"-g\", \"!**/dashboards/**\", \"-g\", \"!**/*.test.yml\", \"-g\", \"!**/contact-points.yaml\" } })'"
+startup_command = "nvim -c ':lua Snacks.picker.files({ cmd = \"rg\", dirs = { \"alloy\", \"prometheus\", \"grafana\" }, args = { \"-g\", \"!**/dashboards/**\", \"-g\", \"!**/*.test.yml\", \"-g\", \"!**/contact-points.yaml\" } })'"
 preview_command = "eza --git --icons --color=always --oneline {}"
 
 [[session]]
@@ -77,7 +77,7 @@ preview_command = "eza --git --icons --color=always --oneline {}"
 [[session]]
 name = "NAS service configs"
 path = "/share/Container"
-startup_command = "nvim -c ':lua Snacks.picker.git_files({ untracked = false, cmd_args = { \"--\", \"config/immich/*.json\", \"config/backrest/sets/*.yml\", \"config/recyclarr/*.yml\", \"config/homepage/*.yaml\", \"config/homepage/*.js\", \"config/atuin/server.toml\", \"config/mosquitto/*.conf\", \"config/gitlab-dashboard/**/*.yml\", \"compose/database/postgresql/*.conf\", \"compose/database/postgresql/pg_hba.conf\", \"compose/immich/postgresql/pg_hba.conf\", \"compose/traefik/traefik.yml\", \"compose/traefik/rules/**\", \"compose/grafana/alloy/*\", \"compose/grafana/prometheus/*.yml\", \"compose/grafana/loki/*.yaml\", \"compose/grafana/tempo/*.yaml\", \"compose/grafana/grafana/grafana.ini\", \"compose/grafana/grafana/provisioning/alerting/rules*.yaml\", \"config/crowdsec/config.yaml\", \"config/crowdsec/acquis*\", \"config/crowdsec/profiles.yaml\", \"config/crowdsec/parsers/**\", \"config/crowdsec/scenarios/**\", \"config/crowdsec/postoverflows/**\", \"config/crowdsec/appsec-configs/**\" } })'"
+startup_command = "nvim -c ':lua Snacks.picker.git_files({ untracked = false, cmd_args = { \"--\", \"config/immich/*.json\", \"config/backrest/sets/*.yml\", \"config/recyclarr/*.yml\", \"config/homepage/*.yaml\", \"config/homepage/*.js\", \"config/atuin/server.toml\", \"config/mosquitto/*.conf\", \"config/gitlab-dashboard/**/*.yml\", \"compose/database/postgresql/*.conf\", \"compose/database/postgresql/pg_hba.conf\", \"compose/immich/postgresql/pg_hba.conf\", \"compose/traefik/traefik.yml\", \"compose/traefik/rules/**\", \"compose/grafana/alloy/*\", \"compose/grafana/prometheus/*.yml\", \"compose/grafana/grafana/provisioning/alerting/rules*.yaml\", \"config/crowdsec/config.yaml\", \"config/crowdsec/acquis*\", \"config/crowdsec/profiles.yaml\", \"config/crowdsec/parsers/**\", \"config/crowdsec/scenarios/**\", \"config/crowdsec/postoverflows/**\", \"config/crowdsec/appsec-configs/**\" } })'"
 preview_command = "eza --git --icons --color=always --oneline /share/Container/config"
 
 [[wildcard]]

@@ -142,6 +142,7 @@ Thumbs.db
 .config/yadm/scripts/updates.d/010-linux-personal.zsh
 .config/yadm/scripts/updates.d/010-macos.zsh
 .config/yadm/scripts/updates.d/010-qts.zsh
+.config/yadm/scripts/updates.d/142-splash-model.zsh
 .config/yadm/scripts/updates.d/145-skill-repos.zsh
 .config/yadm/scripts/updates.d/190-work-repositories.zsh
 .config/yadm/scripts/updates.d/200-work.zsh
@@ -164,6 +165,7 @@ Thumbs.db
 .shellrc/login.d/brew.sh
 .shellrc/rc.d/1password.sh
 .shellrc/rc.d/aliases-nas.sh
+.shellrc/rc.d/atuin-nas.sh
 .shellrc/rc.d/docker.sh
 .shellrc/rc.d/go-qts.sh
 .shellrc/rc.d/home.pombei.ro/busylight.sh
@@ -207,5 +209,6 @@ Thumbs.db
 .shellrc/zshrc.d/functions/wait_gdk_mr_merged
 .ssh/config
 .vale.ini
+.wakatime.base.cfg
 Developer/gitlab.com/opencode.jsonc
 # END yadm-alt

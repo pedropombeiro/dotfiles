@@ -130,12 +130,17 @@ classes:
   buffer compacts around 255k tokens instead of growing the host Mac's KV
   cache.
 - On the 64 GiB `Work` MacBook Pro, Splash runs
-  `mlx-community/Qwen4-35B-A3B-oQ4e-mtp` with `--max-memory 27G`,
+  `mlx-community/Swift-Qwen4-35B-A3B-oQ4e-mtp` with `--max-memory 27G`,
   `--kv-format nvfp4`, `--max-concurrent-requests 2`, `--idle-release 5m`,
-  `--no-webui`, `--persistent-cache`, and `--served-model-name qwen4-35b-a3b`
-  (baseline provisioned by `~/.config/yadm/scripts/defaults.sh##os.Darwin`).
-  `nvfp4` stores Qwen4-35B-A3B's native 4-bit KV format (~42% less KV memory
-  than `int8`), and the 12.2 GiB PLE n-gram table streams from SSD.
+  `--no-webui`, `--persistent-cache`, `--max-cache-disk 64G`,
+  `--thinking-token-budget 12288`, `--strict-thinking auto`, and
+  `--served-model-name qwen4-35b-a3b` (baseline provisioned by
+  `~/.config/yadm/scripts/defaults.sh##os.Darwin`). `nvfp4` stores
+  Qwen4-35B-A3B's native 4-bit KV format (~42% less KV memory than `int8`), and
+  the 12.2 GiB PLE n-gram table streams from SSD. `--thinking-token-budget`
+  closes thinking cleanly before OpenCode's 32k output limit if a turn rambles,
+  and `--strict-thinking auto` prevents tool-enabled turns from stopping
+  mid-thought.
 - To tune `--max-memory` for another model or Mac, examine
   `~/Library/Logs/Splash/server.log` after startup. Set the budget high enough
   that the log reports `Routed experts load with their layers` (100% resident

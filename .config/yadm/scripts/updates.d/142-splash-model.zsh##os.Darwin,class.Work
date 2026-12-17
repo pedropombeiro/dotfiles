@@ -1,0 +1,140 @@
+#!/usr/bin/env zsh
+# Reports new Qwen4 model versions on Hugging Face during dotfiles:update:
+# a re-upload of the pinned Splash quantization, or a new official
+# quantization of Qwen4-35B-A3B. macOS only: Splash serves the local model
+# on the Work MacBook Pro.
+#
+# Read-only: the step never changes the served model. Quantization flags
+# (--max-memory, --kv-format) are tuned per model, so switching stays a
+# manual edit of the ai.inco.splash model line in defaults.sh##os.Darwin.
+# The qwen4-35b-a3b served-name alias keeps the gateway config and
+# opencode.json stable across a switch.
+#
+# One live Hugging Face check per 24 h; state lives in
+# $XDG_STATE_HOME/yadm/splash-model. The first run seeds the state
+# silently. The quantization list keeps the official naming for this base
+# model (oQ<bits> or <N>bit) and skips community fine-tunes such as
+# Unbound, Heretic, and Uncensored.
+
+typeset -g _splash_model_state_dir="${XDG_STATE_HOME:-${HOME}/.local/state}/yadm/splash-model"
+typeset -gi _splash_model_max_age=86400
+
+step_splash_model() {
+  if (( ! $+commands[curl] || ! $+commands[jq] )); then
+    _update_note 'skipped: curl or jq is not installed'
+    return 0
+  fi
+
+  local pinned
+  if ! pinned=$(defaults read ai.inco.splash model 2>/dev/null) || [[ -z ${pinned//[[:space:]]/} ]]; then
+    _update_note 'skipped: no Splash model configured'
+    return 0
+  fi
+
+  local now
+  now=$(date +%s)
+  local last_check=''
+  if [[ -r ${_splash_model_state_dir}/last-check ]]; then
+    last_check=$(<"${_splash_model_state_dir}/last-check")
+  fi
+  if [[ $last_check == <-> ]] && (( now - last_check < _splash_model_max_age )); then
+    return 0
+  fi
+
+  local pinned_json list_json
+  if ! pinned_json=$(curl -fsS --max-time 15 "https://huggingface.co/api/models/${pinned}"); then
+    _update_note 'skipped: Hugging Face API unreachable'
+    return 0
+  fi
+  if ! list_json=$(curl -fsS --max-time 15 \
+    'https://huggingface.co/api/models?author=mlx-community&search=Qwen4-35B-A3B&limit=100&sort=createdAt&direction=-1'); then
+    _update_note 'skipped: Hugging Face API unreachable'
+    return 0
+  fi
+
+  local pinned_sha
+  if ! pinned_sha=$(jq -r '.sha // empty' <<<"$pinned_json") || [[ -z $pinned_sha ]]; then
+    _update_note 'skipped: could not parse the pinned model response'
+    return 0
+  fi
+  local pinned_modified
+  pinned_modified=$(jq -r '.lastModified // "" | split("T")[0]' <<<"$pinned_json")
+
+  local quant_tsv
+  if ! quant_tsv=$(jq -r '
+      .[]
+      | select(.id | test("^mlx-community/Qwen4-35B-A3B-(oQ[0-9]|[0-9]+bit)"))
+      | [.id, (.createdAt // "" | split("T")[0]),
+         ((.tags // []) | map(select(test("^[0-9]+-bit$"))) | join(","))]
+      | @tsv' <<<"$list_json"); then
+    _update_note 'skipped: could not parse the quantization list'
+    return 0
+  fi
+
+  local -a quant_ids
+  local -A quant_meta
+  local id created bits
+  while IFS=$'\t' read -r id created bits; do
+    [[ -n $id ]] || continue
+    quant_ids+=("$id")
+    quant_meta[$id]="${bits:+${bits}, }${created}"
+  done <<<"$quant_tsv"
+
+  local -i seeded=0
+  if [[ ! -r ${_splash_model_state_dir}/last-check ]]; then
+    seeded=1
+  fi
+
+  local prev_repo='' prev_sha=''
+  if [[ -r ${_splash_model_state_dir}/pinned-repo ]]; then
+    prev_repo=$(<"${_splash_model_state_dir}/pinned-repo")
+  fi
+  if [[ -r ${_splash_model_state_dir}/pinned-sha ]]; then
+    prev_sha=$(<"${_splash_model_state_dir}/pinned-sha")
+  fi
+
+  local -a findings
+  if (( ! seeded )) && [[ $prev_repo == "$pinned" ]] && [[ -n $prev_sha ]] && [[ $prev_sha != "$pinned_sha" ]]; then
+    findings+=("pinned quant re-uploaded: ${pinned} (${prev_sha:0:8} -> ${pinned_sha:0:8}, ${pinned_modified})")
+  fi
+  if (( ! seeded )); then
+    local qid
+    for qid in "${quant_ids[@]}"; do
+      if [[ $qid == "$pinned" ]]; then
+        continue
+      fi
+      if grep -Fxq -- "$qid" "${_splash_model_state_dir}/seen-quants" 2>/dev/null; then
+        continue
+      fi
+      findings+=("new quant: ${qid} (${quant_meta[$qid]:-no metadata})")
+    done
+  fi
+
+  local finding
+  for finding in "${findings[@]}"; do
+    _update_warn "$finding"
+  done
+  if (( ${#findings} )); then
+    _update_warn 'switch: set ai.inco.splash model in defaults.sh##os.Darwin, restart Splash'
+  fi
+
+  if ! mkdir -p "${_splash_model_state_dir}"; then
+    _update_note 'skipped: cannot write the state directory'
+    return 0
+  fi
+  print -r -- "$pinned" >| "${_splash_model_state_dir}/pinned-repo"
+  print -r -- "$pinned_sha" >| "${_splash_model_state_dir}/pinned-sha"
+
+  local -a all_seen
+  if [[ -r ${_splash_model_state_dir}/seen-quants ]]; then
+    all_seen=("${(@f)$(<"${_splash_model_state_dir}/seen-quants")}")
+    all_seen=("${(@)all_seen:#}")
+  fi
+  all_seen+=("${quant_ids[@]}")
+  if (( ${#all_seen} )); then
+    printf '%s\n' "${(@u)all_seen}" >| "${_splash_model_state_dir}/seen-quants"
+  fi
+  print -r -- "$now" >| "${_splash_model_state_dir}/last-check"
+}
+
+_update_register "Splash model" step_splash_model

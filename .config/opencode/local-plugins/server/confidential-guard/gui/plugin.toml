@@ -1,0 +1,7 @@
+id = "confidential-guard"
+name = "Confidential Guard"
+version = "1.0.0"
+contract = "1.22"
+entry = "init.js"
+description = "Inspect and dismiss confidentiality locks for the active session"
+capabilities = ["server-rpc"]

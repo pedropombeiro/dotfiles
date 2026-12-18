@@ -59,11 +59,12 @@ A session is locked to GitLab Duo when any of the following occur:
 
 ## Inspect and dismiss a finding
 
-Run `/confidential-status` in the terminal session to see the recorded reasons
-for a lock. The command opens a local dialog without sending a prompt to a model.
-Select a GitLab issue, work item, or merge request finding and choose
-**Recheck GitLab** to see the current assessment without using cached results.
-Rechecking doesn't clear the finding.
+Run `/confidential-status` in a terminal TUI session or in OpenCode Desktop
+(after enabling the **Confidential Guard** GUI plugin in Desktop) to see the
+recorded reasons for a lock. The command opens a local dialog without sending a
+prompt to a model. Select a GitLab issue, work item, or merge request finding
+and choose **Recheck GitLab** to see the current assessment without using cached
+results. Rechecking doesn't clear the finding.
 
 If a reference in a prompt was incidental, choose **Mark as false positive**
 on that finding and confirm. For GitLab items, GitLab must currently report

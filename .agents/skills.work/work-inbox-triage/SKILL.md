@@ -22,8 +22,8 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
 ## Collect current state
 
 1. Load the `gws` skill for Gmail. Check authentication and use live Gmail results. Check unread mail across labels
-   unless Pedro limits the request to the inbox or another subset. Paginate the results. Read individual messages
-   and nearby replies when the subject or snippet is insufficient.
+   unless Pedro limits the request to the inbox or another subset. Use the [Gmail quota workflow](references/gmail-quota.md)
+   to list unread mail, read candidate threads, and reuse recent preview work.
 2. Use `gitlab_list_todos` to list Pedro's pending GitLab to-dos. Follow page cursors. For each relevant item,
    check the current target and the specific note, assignment, or review request. Check for later requests and
    changes in ownership or approval state. If the pending counter exceeds the
@@ -36,14 +36,8 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
 
 ### Check the full unread thread before marking mail as read
 
-- Get the full Gmail thread for each candidate. Check every message with the `UNREAD` label, including older
-  messages and messages outside the inbox or search results.
-- Gmail charges each read to the per-user "Total Query Cost" quota, measured in units per minute. A large sweep of
-  full threads can exhaust it. Read threads one at a time; do not fan out parallel full-thread requests.
-- On a quota error, wait for the minute window to reset, then retry only the threads you have not read yet. Do not
-  re-read threads you already fetched.
-- Before you propose cleanup, verify full-thread coverage: every candidate thread was read in full. Report threads
-  still unread because of the quota as gaps, and leave them unchanged.
+- Check every message with the `UNREAD` label in each candidate thread. Include older messages and messages
+  outside the inbox or search results. Use thread metadata for coverage. Fetch bodies when classification needs them.
 - Consider unread messages from oldest to newest. Mark qualifying messages as read starting with the oldest.
   Stop at the first unread message that needs attention. Leave that message and all later unread messages unread.
   If every unread message qualifies, mark all of them as read.
@@ -149,7 +143,8 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
 1. Before any authorized change, recheck the affected state if it may have changed. Before marking mail as read,
    check that the selected messages still form the eligible start of the unread thread. Keep exact Gmail message
    IDs and GitLab to-do IDs with the reason for each change.
-2. For Gmail, mark selected messages as read or move selected pipeline messages to Trash. For GitLab, use
+2. For Gmail, use the [message-level write and verification procedure](references/gmail-quota.md#apply-and-verify).
+   For GitLab, use
    `gitlab_mark_todo_done` with `action="one"` and the verified `todo_id`. Check the result of each operation. Do
    not count failed changes as complete.
    If a mark-as-read operation fails, stop marking messages as read in that thread.
@@ -168,6 +163,8 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
 - An MR Pedro authored has an unread approval, then a request to make a specific change, then an unread status
   update. Mark only the approval as read, even without a matching to-do. Leave the request and status update unread.
   If all three messages are routine notifications, mark all three as read.
+- An older message becomes unread after preview. Reclassify the affected thread before applying any changes to it.
+  Reuse the decisions for other threads only if their unread state and the evidence for each decision still match.
 - A bot reminds other reviewers to review an MR. Pedro is neither the author nor a reviewer. The reminder
   asks nothing of Pedro and adds no context he needs. Mark it as read if it precedes the first unread message
   that needs attention, or if no unread message needs attention.

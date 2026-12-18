@@ -38,7 +38,10 @@ A session is locked to GitLab Duo when any of the following occur:
 5. **Post-execution confidential responses** (`tool.hook("execute.after")`):
    redacts confidential or security-labeled GitLab/vent tool output (and
    switches the session on `set_session_target`) before the payload can be sent
-   to an upstream model.
+   to an upstream model. When the original tool output is valid JSON, the
+   redacted replacement is a structured JSON object (`confidentialRedacted`,
+   `error`, `reason`, `switched`, `targetModel`) so Code Mode `JSON.parse`
+   callers do not fail with a syntax error.
 6. **Request backstops** (`context`, `generate`, `compaction`, `title`): blocks
    any non-`gitlab` LLM request on a locked session and routes confidential
    title generation through `gitlab/duo-chat-gpt-6-luna`.

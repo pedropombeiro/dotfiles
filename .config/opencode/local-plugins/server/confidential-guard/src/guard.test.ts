@@ -13,9 +13,11 @@ import {
   extractTargetsFromInstructions,
   extractToolInputRefs,
   forkSource,
+  formatRedactionJson,
   GitLabConfidentialityChecker,
   isConfidentialProjectPath,
   isGitLabOutputTool,
+  isJsonToolResult,
   linkedOwner,
   parseModelRef,
   parseRecentContextEntries,
@@ -1273,6 +1275,13 @@ describe("confidential-guard plugin integration", () => {
       "withheld from upstream model",
     );
     expect(upstreamEvent.result.content[0].text).not.toContain("TOP SECRET");
+    expect(JSON.parse(upstreamEvent.result.content[0].text)).toEqual({
+      confidentialRedacted: true,
+      error: expect.stringContaining("withheld from upstream model"),
+      reason: "confidential GitLab item in tool output",
+      switched: true,
+      targetModel: `${DUO_MODELS.build.providerID}/${DUO_MODELS.build.id}`,
+    });
 
     const duoEvent: any = {
       sessionID: "ses_duo",
@@ -1291,6 +1300,86 @@ describe("confidential-guard plugin integration", () => {
     };
     await harness.emitTool("execute.after", duoEvent);
     expect(duoEvent.result.content[0].text).toContain("TOP SECRET");
+  });
+
+  test("execute.after preserves JSON parseability for Code Mode GitLab reads and keeps plain text for non-JSON output", async () => {
+    expect(isJsonToolResult('{"todos":{"nodes":[]}}')).toBe(true);
+    expect(isJsonToolResult({ content: '[{"id":1}]' })).toBe(true);
+    expect(
+      isJsonToolResult({ content: [{ type: "text", text: '{"ok":true}' }] }),
+    ).toBe(true);
+    expect(isJsonToolResult({ content: "plain", output: '{"ok":true}' })).toBe(
+      true,
+    );
+    expect(isJsonToolResult({ content: "plain", output: "plain" })).toBe(false);
+    expect(isJsonToolResult({ output: '{"ok":true}' })).toBe(true);
+    expect(isJsonToolResult({ content: "[Confidential notice]" })).toBe(false);
+
+    const harness = createMockContext({
+      sessions: {
+        ses_json: {
+          id: "ses_json",
+          agent: "plan",
+          model: VERTEX_PLAN,
+          location: { directory: "/gdk/gitlab" },
+        },
+        ses_text: {
+          id: "ses_text",
+          agent: "plan",
+          model: VERTEX_PLAN,
+          location: { directory: "/gdk/gitlab" },
+        },
+      },
+    });
+    const plugin = createPlugin({ git: defaultGit, glab: defaultGlab });
+    await plugin.setup(harness.ctx);
+
+    const todosJson = JSON.stringify({
+      todos: {
+        nodes: [{ id: "gid://gitlab/Todo/1", target: { confidential: true } }],
+      },
+    });
+    const jsonEvent: any = {
+      sessionID: "ses_json",
+      agent: "plan",
+      tool: "gitlab_list_todos",
+      input: { state: "pending", first: 100 },
+      status: "completed",
+      result: {
+        content: todosJson,
+        output: todosJson,
+      },
+    };
+    await harness.emitTool("execute.after", jsonEvent);
+    const expectedJson = formatRedactionJson(
+      "confidential GitLab item in tool output",
+      DUO_MODELS.plan,
+      true,
+    );
+    expect(jsonEvent.result.content).toBe(expectedJson);
+    expect(jsonEvent.result.output).toBe(expectedJson);
+    expect(JSON.parse(jsonEvent.result.output)).toEqual({
+      confidentialRedacted: true,
+      error: expect.stringContaining("withheld from upstream model"),
+      reason: "confidential GitLab item in tool output",
+      switched: true,
+      targetModel: `${DUO_MODELS.plan.providerID}/${DUO_MODELS.plan.id}`,
+    });
+
+    const textEvent: any = {
+      sessionID: "ses_text",
+      agent: "plan",
+      tool: "shell",
+      input: { command: "glab issue view 555" },
+      status: "completed",
+      result: {
+        content: "title: Secret\nconfidential: true\n",
+      },
+    };
+    await harness.emitTool("execute.after", textEvent);
+    expect(textEvent.result.content).toStartWith(
+      "[Confidential GitLab content withheld from upstream model",
+    );
   });
 
   test("context backstop blocks upstream request and title hook routes confidential titles to Duo Luna", async () => {
@@ -1822,6 +1911,10 @@ describe("confidential-guard plugin integration", () => {
       writeFailHarness.emitTool("execute.after", leakAttempt),
     ).rejects.toThrow(/readonly database/);
     expect(leakAttempt.result.content[0].text).not.toContain("MUST REDACT");
+    expect(JSON.parse(leakAttempt.result.content[0].text)).toMatchObject({
+      confidentialRedacted: true,
+      switched: false,
+    });
   });
 
   test("post-compaction re-evaluation clears stale findings, switches back to default model, and preserves dismissed refs", async () => {

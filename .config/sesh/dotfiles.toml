@@ -67,7 +67,3 @@ name = "shell"
 [[pane]]
 name = "lazygit"
 startup_command = "lazygit"
-
-[[pane]]
-name = "opencode"
-startup_command = "opencode"

@@ -18,16 +18,16 @@ in [`tmux.conf`](../../.config/tmux/tmux.conf) and
 
 ## Picker controls
 
-| Goal                                  | Keys                 | Notes                                     |
-| ------------------------------------- | -------------------- | ----------------------------------------- |
-| Show all sources                      | `C-a`                | Includes local `~/Developer` Git repos    |
-| Show discovered `~/Developer` repos   | `C-p`                | Includes running tmux sessions for repos  |
-| Show only running tmux sessions       | `C-t`                | Default view                              |
-| Show configured sessions              | `C-g`                | Dotfiles, Neovim, tmux, mise, and others  |
-| Show zoxide directories               | `C-x`                | Creates a session on connect              |
-| Find directories two levels below `~` | `C-f`                | Uses `fd`, including hidden directories   |
-| Kill the highlighted tmux session     | `C-d`                | The list reloads in place                 |
-| Move through results                  | `Tab` or `Shift+Tab` |                                           |
+| Goal                                  | Keys                 | Notes                                                 |
+| ------------------------------------- | -------------------- | ----------------------------------------------------- |
+| Show all sources                      | `C-a`                | Includes `~/Developer` repos and dotfile config rows  |
+| Show discovered `~/Developer` repos   | `C-p`                | Includes running tmux sessions for repos              |
+| Show only running tmux sessions       | `C-t`                | Default view                                          |
+| Show configured sessions              | `C-g`                | tmux config, sesh config, OpenCode config, and others |
+| Show zoxide directories               | `C-x`                | Creates a session on connect                          |
+| Find directories two levels below `~` | `C-f`                | Uses `fd`, including hidden directories               |
+| Kill the highlighted tmux session     | `C-d`                | The list reloads in place                             |
+| Move through results                  | `Tab` or `Shift+Tab` |                                                       |
 
 Typing ranks results by match quality. Tmux rows include cached worktree issue or
 MR titles and the active window name, and their previews refresh every 500 ms.

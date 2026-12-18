@@ -6,7 +6,6 @@ name = "dotfiles"
 list_command = '''cat <<'ROWS'
 [
   {"name": "Neovim config", "path": "~/.config/nvim"},
-  {"name": "sesh config", "path": "~/.config/sesh"},
   {"name": "mise config", "path": "~/.config/mise"},
   {"name": "Shell config", "path": "~/.shellrc"},
   {"name": "Git config", "path": "~/.config/git"},
@@ -31,6 +30,12 @@ name = "tmux config"
 path = "~/.config/tmux"
 startup_command = "nvim tmux.conf"
 preview_command = "bat --color=always --paging=never ~/.config/tmux/tmux.conf"
+
+[[session]]
+name = "sesh config"
+path = "~/.config/sesh"
+startup_command = "nvim -c ':lua Snacks.picker.files()'"
+preview_command = "bat --color=always --paging=never ~/.config/sesh/sesh.toml ~/.config/sesh/dotfiles.toml"
 
 [[session]]
 name = "OpenCode config"

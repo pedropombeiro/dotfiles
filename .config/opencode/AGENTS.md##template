@@ -44,8 +44,11 @@ the task needs them.
 ## Search Routing
 
 - For Pedro's personal notes, memos, and saved snippets, use the `memos` MCP server.
-- For code or config in tracked git files, prefer `git ls-files` and `git grep`.
-- Use `Glob` and `Grep` only when untracked or ignored files matter.
+- Use `git ls-files` and `git grep` for code or config in tracked git files. Plain
+  `grep`/`find` also search untracked and ignored files (`node_modules`, `.git`),
+  and their output truncates before tracked hits surface.
+- Fall back to `Glob` and `Grep`, or plain `grep`/`find`, only when untracked or
+  ignored files matter.
 
 ## Vent issues
 

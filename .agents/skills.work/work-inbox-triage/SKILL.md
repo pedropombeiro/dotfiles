@@ -6,7 +6,7 @@ description: Triage Pedro's unread work Gmail and GitLab to-dos together. Use wh
 # Work inbox triage
 
 GitLab to-dos track GitLab actions. GitLab pipelines show current CI status. Gmail stays unread for actions or new
-context that Pedro still needs to see.
+context that Pedro still needs to see. Pedro uses his dashboard to track MRs he authored.
 
 ## Scope and authorization
 
@@ -44,9 +44,9 @@ context that Pedro still needs to see.
   re-read threads you already fetched.
 - Before you propose cleanup, verify full-thread coverage: every candidate thread was read in full. Report threads
   still unread because of the quota as gaps, and leave them unchanged.
-- Mark mail as read only if every unread message in the thread qualifies under the rules below. If any unread
-  message contains a relevant request or context, leave the entire thread unchanged. Do not mark even the routine
-  receipt as read in that thread.
+- Consider unread messages from oldest to newest. Mark qualifying messages as read starting with the oldest.
+  Stop at the first unread message that needs attention. Leave that message and all later unread messages unread.
+  If every unread message qualifies, mark all of them as read.
 - Leave the thread unchanged if you cannot inspect or classify all its unread messages. Older messages that are
   already read do not block cleanup.
 
@@ -99,6 +99,14 @@ context that Pedro still needs to see.
   returns the same ID with state `pending` and that it appears in the pending list. If recovery fails,
   report that to-do and the error. Exclude restored items from the Done count.
 
+### Email about MRs Pedro authored
+
+- Confirm in GitLab that Pedro is the MR author. Do not infer authorship from the sender, assignee, or reviewer list.
+- Mark routine MR notifications as read because Pedro tracks these MRs in his dashboard. This includes review
+  activity, approvals, and updates to discussions or MR status. A matching GitLab to-do is not necessary.
+- Stop at the first unread message with a direct request for Pedro or critical context he needs to see.
+  Apply the pipeline notification rules separately. Do not change GitLab to-dos based on this email rule.
+
 ### Other unread email
 
 - Across GitLab projects, mark receipts for Pedro's own actions as read. Examples include MR approvals, issue
@@ -109,8 +117,8 @@ context that Pedro still needs to see.
   mark the receipt as read.
 - Treat GitLab Duo review and approval emails on AI Distilled Principles MRs as eligible to mark as read.
   This includes weekly sync MRs with `docs-sync/principles-*` source branches. An automated risk assessment
-  on these MRs does not by itself block cleanup. Keep the full thread unread if any unread message contains
-  a concrete request, a blocker Pedro needs to address, or context he needs for a decision.
+  on these MRs does not by itself block cleanup. Stop at the first unread message with a concrete request,
+  a blocker Pedro needs to address, or context he needs for a decision.
 - Another reviewer's approval email can qualify if it contains no request or new context Pedro needs.
   Keep Pedro's own review to-do pending if the review is still requested.
 - Check later GitLab replies and commits for optional feedback another reviewer gave the author. If the author
@@ -139,11 +147,12 @@ context that Pedro still needs to see.
 ## Apply and report
 
 1. Before any authorized change, recheck the affected state if it may have changed. Before marking mail as read,
-   check that no new unread messages invalidate the thread decision. Keep exact Gmail message IDs and GitLab to-do
-   IDs with the reason for each change.
+   check that the selected messages still form the eligible start of the unread thread. Keep exact Gmail message
+   IDs and GitLab to-do IDs with the reason for each change.
 2. For Gmail, mark selected messages as read or move selected pipeline messages to Trash. For GitLab, use
    `gitlab_mark_todo_done` with `action="one"` and the verified `todo_id`. Check the result of each operation. Do
    not count failed changes as complete.
+   If a mark-as-read operation fails, stop marking messages as read in that thread.
 3. Report in this order: **Needs attention**, **Current pipelines**, **Unsubscribe candidates** (if any), then
    **Cleanup**. Link the remaining requests and current pipelines. In preview mode, label all proposed changes and
    state that nothing changed. In cleanup mode, give counts for mail marked as read, mail moved to Trash, and
@@ -156,11 +165,12 @@ context that Pedro still needs to see.
   and propose moving both emails to Trash in a preview.
 - A failed pipeline has an allowed failure and a failed required `start-as-if-foss` trigger. List and link only
   `start-as-if-foss` under **Needs attention**. If the allowed failure were the only failure, omit the pipeline.
-- A recent email is a receipt for Pedro's MR approval. An earlier unread reply has relevant context. Leave both
-  unread. If the approval receipt is the only unread message, mark it as read during cleanup.
+- An MR Pedro authored has an unread approval, then a request to make a specific change, then an unread status
+  update. Mark only the approval as read, even without a matching to-do. Leave the request and status update unread.
+  If all three messages are routine notifications, mark all three as read.
 - A bot reminds other reviewers to review an MR. Pedro is neither the author nor a reviewer. The reminder
-  asks nothing of Pedro and adds no context he needs. Mark it as read only if every unread message in the
-  thread qualifies.
+  asks nothing of Pedro and adds no context he needs. Mark it as read if it precedes the first unread message
+  that needs attention, or if no unread message needs attention.
 - Another reviewer approves an MR and offers the author an optional suggestion. The author makes the change.
   A bot reports Pedro's review load but adds no request for him. If all unread messages qualify, mark them as read.
   Keep Pedro's review to-do pending.

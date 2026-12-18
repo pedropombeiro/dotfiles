@@ -21,7 +21,7 @@ Model selections are defined once in `~/.config/mise/conf.d/` and referenced by
   the offline fallback for `git-ai-commit-msg`. It points at the local Splash
   model through the LUMEN gateway, so the fallback needs the gateway and the
   work MacBook Pro up. `env.work.toml` clears it on Work machines.
-- The personal machines run `splash/local-priority` for the plan, build, and
+- The personal machines run `lumen/local-priority` for the plan, build, and
   fast slots, and `cache-coach`'s `compactionModel` uses the same model.
   Sessions run the local Qwen4 model at no cost while the laptop is up, and
   fall back to `openrouter/z-ai/glm-5.3-flash` when it is not. The flash
@@ -103,16 +103,16 @@ serves three model IDs:
   `z-ai/glm-5.3-flash` when the laptop is unreachable.
 - `splash/cloud-fallback`: the internal fallback target. Not a client choice.
 
-`opencode.json##template` enables the `splash` provider on all machine
-classes:
+`opencode.json##template` configures the direct `splash` provider on `Work` and
+the `lumen` gateway provider on `Personal` and `NAS`:
 
-- `Work` connects directly to `http://127.0.0.1:8000/v1`. The wire model is
-  `qwen4-35b-a3b`.
-- `Personal` and `NAS` connect to the gateway at `http://192.168.96.10:4000/v1`
-  with the wire model `splash/local-only`. They also get
-  `splash/local-priority` in the picker.
+- `Work` defines the `splash` provider (`splash/local-only`) pointing directly
+  to `http://127.0.0.1:8000/v1` with the wire model `qwen4-35b-a3b`.
+- `Personal` and `NAS` define the `lumen` provider pointing to the gateway at
+  `http://192.168.96.10:4000/v1`, exposing `lumen/local-only` (wire model
+  `splash/local-only`) and `lumen/local-priority` (wire model
+  `splash/local-priority`) in the picker.
 - The models map key is the selectable ID, and `modelID` sets the wire model.
-  One key therefore serves both paths.
 - The gateway replaces `splash-forward`, an ad hoc socat container on the NAS
   (port 18989).
 - Run Splash with an API key and `--served-model-name qwen4-35b-a3b`. That
@@ -122,10 +122,10 @@ classes:
   re-upload of the pinned quantization or a new official `Qwen4-35B-A3B`
   quantization. Findings appear as update warnings with the switch steps.
   The step never changes the served model.
-- Store the API key in OpenCode's account store on each machine with `/connect`
-  (or `opencode auth login splash --method key`), or pass `SPLASH_API_KEY` to
-  the OpenCode service. The key authenticates to the Splash server. The
-  gateway needs no key.
+- On `Work`, store the Splash API key with `/connect` (or
+  `opencode auth login splash --method key`), or pass `SPLASH_API_KEY` to the
+  OpenCode service. On `Personal` and `NAS`, connect the `lumen` provider with
+  `/connect` (or `LUMEN_API_KEY`); the gateway itself needs no key.
 - Non-`Work` machines cap `limit.input` at 300k tokens so their 15% compaction
   buffer compacts around 255k tokens instead of growing the host Mac's KV
   cache.

@@ -1,13 +1,13 @@
 [env]
-OPENCODE_PLAN_MODEL = "splash/local-priority"
-OPENCODE_BUILD_MODEL = "splash/local-priority"
+OPENCODE_PLAN_MODEL = "lumen/local-priority"
+OPENCODE_BUILD_MODEL = "lumen/local-priority"
 # The explore agent needs an OpenAI-compatible model. The LUMEN
 # gateway serves one on the mesh.
-OPENCODE_FAST_MODEL = "splash/local-priority"
+OPENCODE_FAST_MODEL = "lumen/local-priority"
 # Offline fallback for git-ai-commit-msg. It goes through the LUMEN
 # gateway to the work MacBook Pro, so the gateway and that machine must
 # both be up.
-OPENCODE_OFFLINE_MODEL = "splash/local-only"
+OPENCODE_OFFLINE_MODEL = "lumen/local-only"
 
 # Per-machine credential stays outside yadm. Unprovisioned machines can still
 # export on the LAN. See ~/.agents/docs/opencode/telemetry.md#configure-telemetry-authentication.

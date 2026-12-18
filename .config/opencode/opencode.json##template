@@ -502,12 +502,13 @@
   },
   "policies": [
     { "action": "provider.use", "resource": "*", "effect": "deny" },
-    { "action": "provider.use", "resource": "splash", "effect": "allow" },
 {% if yadm.class == "Work" %}
+    { "action": "provider.use", "resource": "splash", "effect": "allow" },
     { "action": "provider.use", "resource": "gitlab", "effect": "allow" },
     { "action": "provider.use", "resource": "claude-agent", "effect": "allow" },
     { "action": "provider.use", "resource": "google-vertex", "effect": "allow" },
 {% else %}
+    { "action": "provider.use", "resource": "lumen", "effect": "allow" },
     { "action": "provider.use", "resource": "openrouter", "effect": "allow" },
 {% endif %}
 {% if yadm.class == "NAS" %}
@@ -757,30 +758,21 @@
       }
     },
 {% endif %}
-    // Non-Work machines reach Splash through the LUMEN gateway on the
-    // mesh. Work connects to the local Splash server directly. See
-    // pedropombeiro/nas#2565.
+{% if yadm.class == "Work" %}
+    // Work connects to the local Splash server directly on loopback.
     "splash": {
       "name": "Splash",
       "env": ["SPLASH_API_KEY"],
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
-{% if yadm.class == "Work" %}
         "baseURL": "http://127.0.0.1:8000/v1"
-{% else %}
-        "baseURL": "http://192.168.96.10:4000/v1"
-{% endif %}
       },
       "compatibility": {
         "reasoningField": "reasoning_content"
       },
       "models": {
         "local-only": {
-{% if yadm.class == "Work" %}
           "modelID": "qwen4-35b-a3b",
-{% else %}
-          "modelID": "splash/local-only",
-{% endif %}
           "name": "Qwen4 35B-A3B (Local)",
           "capabilities": {
             "tools": true,
@@ -794,15 +786,46 @@
           },
           "limit": {
             "context": 1048576,
-{% if yadm.class != "Work" %}
-            "input": 300000,
-{% endif %}
             "output": 32768
           },
           "cost": [{ "input": 0, "output": 0, "cache": { "read": 0, "write": 0 } }]
         }
-{% if yadm.class != "Work" %}
-        ,
+      }
+    }
+{% else %}
+    // Non-Work machines reach Splash through the LUMEN gateway on the
+    // mesh. See pedropombeiro/nas#2565.
+    "lumen": {
+      "name": "LUMEN",
+      "env": ["LUMEN_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://192.168.96.10:4000/v1"
+      },
+      "compatibility": {
+        "reasoningField": "reasoning_content"
+      },
+      "models": {
+        "local-only": {
+          "modelID": "splash/local-only",
+          "name": "Qwen4 35B-A3B (Local)",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image", "pdf"],
+            "output": ["text"],
+            "reasoning": {
+              "supported": true,
+              "toggle": true,
+              "effort": ["low", "high", "xhigh"]
+            }
+          },
+          "limit": {
+            "context": 1048576,
+            "input": 300000,
+            "output": 32768
+          },
+          "cost": [{ "input": 0, "output": 0, "cache": { "read": 0, "write": 0 } }]
+        },
         "local-priority": {
           "modelID": "splash/local-priority",
           "name": "Qwen4 35B-A3B (Local, cloud fallback)",
@@ -823,9 +846,9 @@
           },
           "cost": [{ "input": 0, "output": 0, "cache": { "read": 0, "write": 0 } }]
         }
-{% endif %}
       }
     }
+{% endif %}
   },
   "share": "disabled",
   "update": "disable",

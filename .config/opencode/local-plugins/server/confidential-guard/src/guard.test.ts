@@ -16,14 +16,17 @@ import {
   formatRedactionJson,
   GitLabConfidentialityChecker,
   isConfidentialProjectPath,
+  isConfidentialSafeModel,
   isGitLabOutputTool,
   isJsonToolResult,
+  isLocalModel,
   linkedOwner,
   parseModelRef,
   parseRecentContextEntries,
   redactToolResult,
   resolveDefaultModels,
   resolveDuoModels,
+  resolveOfflineModel,
   resolveShellWorkdir,
   splitCompactionCheckpoint,
 } from "../index.ts";
@@ -31,6 +34,8 @@ import {
 const VERTEX_PLAN = { providerID: "google-vertex", id: "gemini-4-argon" };
 const VERTEX_BUILD = { providerID: "google-vertex", id: "gemini-4-neon" };
 const VERTEX_FAST = { providerID: "google-vertex", id: "gemini-4-hydrogen" };
+const LOCAL_SPLASH = { providerID: "splash", id: "local-only" };
+const LOCAL_OLLAMA = { providerID: "ollama", id: "gemma4:e2b" };
 
 describe("duoModelForAgent", () => {
   test("maps agents to their expected Duo models", () => {
@@ -1416,6 +1421,123 @@ describe("confidential-guard plugin integration", () => {
     };
     await harness.emitSession("title", titleEvent);
     expect(titleEvent.result).toBe("Secret fix (duo-chat-gpt-6-luna)");
+  });
+
+  test("local models stay on the local model for confidential sessions without switching to Duo", async () => {
+    const customOffline = resolveOfflineModel({
+      OPENCODE_OFFLINE_MODEL: "llamacpp/qwen4#low",
+    });
+    expect(customOffline).toEqual({
+      providerID: "llamacpp",
+      id: "qwen4",
+      variant: "low",
+    });
+    expect(isLocalModel(LOCAL_SPLASH)).toBe(true);
+    expect(isLocalModel({ providerID: "splash", id: "qwen4-35b-a3b" })).toBe(
+      true,
+    );
+    expect(isLocalModel(LOCAL_OLLAMA)).toBe(true);
+    expect(isLocalModel({ providerID: "lmstudio", id: "qwen4" })).toBe(true);
+    expect(
+      isLocalModel({ providerID: "llamacpp", id: "qwen4" }, customOffline),
+    ).toBe(true);
+    expect(isLocalModel(VERTEX_PLAN)).toBe(false);
+    expect(isConfidentialSafeModel(LOCAL_SPLASH)).toBe(true);
+    expect(isConfidentialSafeModel(DUO_MODELS.plan)).toBe(true);
+    expect(isConfidentialSafeModel(VERTEX_PLAN)).toBe(false);
+
+    const harness = createMockContext({
+      sessions: {
+        ses_local: {
+          id: "ses_local",
+          agent: "plan",
+          model: LOCAL_SPLASH,
+          location: { directory: "/gdk/gitlab" },
+        },
+        ses_child: {
+          id: "ses_child",
+          parentID: "ses_local",
+          agent: "explore",
+          model: VERTEX_FAST,
+          location: { directory: "/gdk/gitlab" },
+        },
+      },
+      branch: "pedropombeiro/555/secret-fix",
+      generatedTitle: "Secret fix",
+    });
+    const plugin = createPlugin({ git: defaultGit, glab: defaultGlab });
+    await plugin.setup(harness.ctx);
+
+    // Prompt on a confidential branch records findings without switching away from local model.
+    await harness.emitSession("prompt", {
+      sessionID: "ses_local",
+      prompt: { text: "Investigate https://gitlab.com/gitlab-org/gitlab/-/issues/555" },
+    });
+    expect(harness.switched).toEqual([]);
+
+    // RED tool call and confidential tool output pass without blocking, redacting, or switching.
+    await expect(
+      harness.emitTool("execute.before", {
+        sessionID: "ses_local",
+        agent: "plan",
+        tool: "esquery_search",
+        input: { index: "pubsub-rails-inf-gprd*" },
+      }),
+    ).resolves.toBeUndefined();
+
+    const outputEvent: any = {
+      sessionID: "ses_local",
+      agent: "plan",
+      tool: "gitlab_get_issue",
+      input: { issue_iid: 555 },
+      status: "completed",
+      result: {
+        content: '{"iid": 555, "confidential": true, "title": "Secret"}',
+      },
+    };
+    await harness.emitTool("execute.after", outputEvent);
+    expect(outputEvent.result.content).toContain('"Secret"');
+    expect(harness.switched).toEqual([]);
+
+    // Context, generate, compaction, and title hooks all allow local models.
+    await expect(
+      harness.emitSession("context", {
+        sessionID: "ses_local",
+        agent: "plan",
+        model: LOCAL_SPLASH,
+        messages: [],
+        system: [],
+      }),
+    ).resolves.toBeUndefined();
+
+    const localTitleEvent: any = {
+      sessionID: "ses_local",
+      model: LOCAL_SPLASH,
+      messages: [{ role: "user", content: "Fix confidential auth bypass" }],
+      system: [],
+    };
+    await harness.emitSession("title", localTitleEvent);
+    expect(localTitleEvent.result).toBeUndefined();
+
+    // A subagent on an upstream model switches itself to Duo, but leaves its local parent alone.
+    await harness.emitSession("prompt", {
+      sessionID: "ses_child",
+      prompt: { text: "Check confidential issue" },
+    });
+    expect(harness.switched).toEqual([
+      { sessionID: "ses_child", model: DUO_MODELS.explore },
+    ]);
+
+    // Switching the locked local session to an upstream model later is still blocked.
+    await expect(
+      harness.emitSession("context", {
+        sessionID: "ses_local",
+        agent: "plan",
+        model: VERTEX_PLAN,
+        messages: [],
+        system: [],
+      }),
+    ).rejects.toThrow(/Blocked upstream model google-vertex\/gemini-4-argon/);
   });
 
   test("set_session_target switches to Duo and prompt hook checks forgekeeper-session-target instructions", async () => {

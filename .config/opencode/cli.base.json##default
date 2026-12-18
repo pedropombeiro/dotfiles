@@ -20,7 +20,7 @@
     "./local-plugins/tui/session-metrics",     // Shows compaction, cache, and timing metrics
     {
       "package": "opencode-cache-coach@latest",
-      "options": { "compactionModel": "splash/local-priority" }
+      "options": { "compactionModel": "lumen/local-priority" }
     }
   ]
 }

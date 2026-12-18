@@ -19,15 +19,18 @@ import {
   formatRedactionJson,
   formatRedactionNotice,
   GitLabConfidentialityChecker,
+  isConfidentialSafeModel,
   isDuoModel,
   isGitLabOutputTool,
   isJsonToolResult,
+  isLocalModel,
   linkedOwner,
   parseModelRef,
   parseRecentContextEntries,
   redactToolResult,
   resolveDefaultModels,
   resolveDuoModels,
+  resolveOfflineModel,
   resolveShellWorkdir,
   splitCompactionCheckpoint,
   type CliRunner,
@@ -69,10 +72,13 @@ export {
   formatRedactionNotice,
   GitLabConfidentialityChecker,
   isConfidentialProjectPath,
+  isConfidentialSafeModel,
   isDuoModel,
   isGitLabOutputTool,
   isJsonToolResult,
+  isLocalModel,
   linkedOwner,
+  LOCAL_PROVIDER_IDS,
   normalizeGitLabProject,
   parseGitLabRemote,
   parseModelRef,
@@ -80,6 +86,7 @@ export {
   redactToolResult,
   resolveDefaultModels,
   resolveDuoModels,
+  resolveOfflineModel,
   resolveShellWorkdir,
   splitCompactionCheckpoint,
   type ConfidentialityAssessment,
@@ -146,16 +153,18 @@ export function createPlugin(options: CreatePluginOptions = {}) {
         ctx.options,
         env,
       );
+      const offlineModel = resolveOfflineModel(env);
       const repoCache = new Map<string, RepoCacheEntry>();
       const activeTurnModel = new Map<string, ModelRef>();
       const inflightCompaction = new Map<string, Promise<void>>();
 
-      function isSessionTurnOnDuo(
+      function isSessionTurnAllowed(
         sessionID: string,
         chain: SessionChain,
       ): boolean {
-        return isDuoModel(
+        return isConfidentialSafeModel(
           activeTurnModel.get(sessionID) ?? chain.session?.model,
+          offlineModel,
         );
       }
 
@@ -465,7 +474,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
         );
 
         const activeModel = currentModel ?? chain.session?.model;
-        const switched = isDuoModel(activeModel)
+        const switched = isConfidentialSafeModel(activeModel, offlineModel)
           ? true
           : await switchToModel(sessionID, targetModel);
 
@@ -485,7 +494,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
           const relatedSession =
             chain.ancestors.find((item) => item.id === relatedID) ??
             (await getSessionSafe(relatedID));
-          if (!isDuoModel(relatedSession?.model)) {
+          if (!isConfidentialSafeModel(relatedSession?.model, offlineModel)) {
             await switchToModel(
               relatedID,
               duoModelForAgent(relatedSession?.agent, undefined, duoModels),
@@ -1526,7 +1535,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
         const chain = await resolveChain(event.sessionID);
         if (!ownsSession(chain.session)) return;
 
-        const alreadyOnDuo = isSessionTurnOnDuo(event.sessionID, chain);
+        const alreadyOnDuo = isSessionTurnAllowed(event.sessionID, chain);
         const direct = checkToolCallBefore(event.tool, event.input);
         const observations: Observation[] = direct
           ? [{ source: "tool input", reason: direct.reason }]
@@ -1603,7 +1612,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
           await persistFindings(chain, event.sessionID, observations);
           const reason = observations[0].reason;
 
-          const alreadyOnDuo = isSessionTurnOnDuo(event.sessionID, chain);
+          const alreadyOnDuo = isSessionTurnAllowed(event.sessionID, chain);
           const { targetModel, switched } = await lockAndSwitch(
             chain,
             event.sessionID,
@@ -1644,7 +1653,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
         const chain = await resolveChain(event.sessionID);
         if (!ownsSession(chain.session)) return;
 
-        const alreadyOnDuo = isSessionTurnOnDuo(event.sessionID, chain);
+        const alreadyOnDuo = isSessionTurnAllowed(event.sessionID, chain);
         const plannedModel = duoModelForAgent(
           event.agent ?? chain.session?.agent,
           chain.inheritedDuoModel,
@@ -1699,7 +1708,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
         isPrimaryTurn: boolean,
         allowCompactionReconcile = true,
       ) => {
-        if (isDuoModel(event.model)) {
+        if (isConfidentialSafeModel(event.model, offlineModel)) {
           if (isPrimaryTurn && !event.transient) {
             activeTurnModel.set(event.sessionID, event.model);
           }
@@ -1774,7 +1783,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
 
       // 5. Title hook: prevent confidential prompts from hitting upstream title models.
       await ctx.session.hook("title", async (event) => {
-        if (isDuoModel(event.model)) return;
+        if (isConfidentialSafeModel(event.model, offlineModel)) return;
 
         const chain = await resolveChain(event.sessionID);
         if (!ownsSession(chain.session)) return;

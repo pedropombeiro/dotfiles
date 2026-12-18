@@ -4,6 +4,11 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 export const DUO_PROVIDER_ID = "gitlab";
+export const LOCAL_PROVIDER_IDS: ReadonlySet<string> = new Set([
+  "splash",
+  "ollama",
+  "lmstudio",
+]);
 
 export interface ModelRef {
   readonly providerID: string;
@@ -254,8 +259,37 @@ const WORK_ITEM_CONFIDENTIAL_QUERY =
 const MAX_REFS_PER_TEXT = 16;
 const NON_CONFIDENTIAL_CACHE_TTL_MS = 5 * 60 * 1000;
 
+export function resolveOfflineModel(
+  env: Record<string, string | undefined> = process.env,
+): ModelRef | undefined {
+  return parseModelRef(env.OPENCODE_OFFLINE_MODEL);
+}
+
 export function isDuoModel(model?: { readonly providerID?: string }): boolean {
   return model?.providerID === DUO_PROVIDER_ID;
+}
+
+export function isLocalModel(
+  model?: { readonly providerID?: string; readonly id?: string },
+  offlineModel?: ModelRef,
+): boolean {
+  if (!model?.providerID) return false;
+  if (LOCAL_PROVIDER_IDS.has(model.providerID)) return true;
+  if (
+    offlineModel &&
+    model.providerID === offlineModel.providerID &&
+    model.id === offlineModel.id
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function isConfidentialSafeModel(
+  model?: { readonly providerID?: string; readonly id?: string },
+  offlineModel?: ModelRef,
+): boolean {
+  return isDuoModel(model) || isLocalModel(model, offlineModel);
 }
 
 export function duoModelForAgent(

@@ -2,7 +2,10 @@
 
 Local OpenCode server plugin that keeps routine work on upstream models while
 automatically switching and locking confidential GitLab or RED production
-sessions to GitLab Duo (`providerID: "gitlab"`).
+sessions to GitLab Duo (`providerID: "gitlab"`). Sessions already using a
+local model (`splash/*`, `ollama/*`, `lmstudio/*`, or `OPENCODE_OFFLINE_MODEL`)
+stay on that local model instead of switching to Duo, while still recording
+findings so a later switch to an upstream model is blocked.
 
 ## Triggers
 
@@ -43,8 +46,9 @@ A session is locked to GitLab Duo when any of the following occur:
    `error`, `reason`, `switched`, `targetModel`) so Code Mode `JSON.parse`
    callers do not fail with a syntax error.
 6. **Request backstops** (`context`, `generate`, `compaction`, `title`): blocks
-   any non-`gitlab` LLM request on a locked session and routes confidential
-   title generation through `gitlab/duo-chat-gpt-6-luna`.
+   any upstream (non-`gitlab`, non-local) LLM request on a locked session and
+   routes upstream confidential title generation through
+   `gitlab/duo-chat-gpt-6-luna`.
 7. **Post-compaction re-evaluation** (`session.compaction.ended` and active
    context reconciliation): rescans the compacted checkpoint (`<summary>` and
    `<recent-context>`), remaining post-compaction messages/tool calls, repository

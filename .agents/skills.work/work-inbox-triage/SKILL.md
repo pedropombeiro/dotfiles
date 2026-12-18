@@ -17,7 +17,7 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
 - An explicit cleanup request authorizes the rules below only for the accounts and items in scope. Respect any
   narrower instructions. Keep uncertain items unchanged.
 - Never permanently delete mail, empty Trash, or mark all GitLab to-dos Done. Do not send mail or post comments.
-- Preview and inbox cleanup do not approve MRs or retry jobs. When Pedro explicitly asks to act on the
+- Preview and inbox cleanup do not approve MRs, retry jobs, or start CI fixes. When Pedro asks to act on the
   automation list, follow the [execution procedure](references/mr-review-queue.md#execute-listed-actions).
 
 ## Collect current state
@@ -71,6 +71,13 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
   Omit jobs and triggers with `allow_failure: true`. Keep the parent pipeline link as context in **Current pipelines**.
   Omit the pipeline from both sections if GitLab confirms that every failure is allowed.
   If the results are empty or incomplete, or the allowance is unknown, report the pipeline with that uncertainty.
+- Check each failed required job for a retry candidate even when nobody requested a retry. Read the latest
+  attempt's failure reason and trace when the reason is generic. A job name or `script_failure` does not show
+  the cause. Offer a retry when the evidence shows a transient failure, such as a Git fetch rejected due to load.
+  Check that no newer attempt or matching replacement is underway. If the cause is unknown, report that gap.
+- Distinguish **Retry** from **Fix** in the candidate list. Use **Retry** for verified transient failures.
+  Use **Fix** when the evidence identifies a code or configuration problem and an applicable automation
+  can address it. List the exact action, its scope, and the evidence. Keep unverified actions under **Needs attention**.
 - After you check the current state in GitLab, move other routine failure and success notifications to Gmail Trash.
   This includes a failure email for a pipeline that is still failing. Preserve any message with additional
   context not captured by the status check.
@@ -110,6 +117,8 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
 
 ### Email about MRs Pedro authored
 
+- In both modes, use the Gmail script's merged-MR classifier before classifying other mail. Apply mode
+  checks live threads again, including new messages that did not appear in the preview.
 - Confirm in GitLab that Pedro is the MR author. Do not infer authorship from the sender, assignee, or reviewer list.
 - Mark routine MR notifications as read because Pedro tracks these MRs in his dashboard. This includes review
   activity, approvals, and updates to discussions or MR status. A matching GitLab to-do is not necessary.
@@ -127,6 +136,9 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
   messages with a new request or new context for Pedro.
 - Do not require a matching GitLab to-do for these receipts. A pending to-do can still track the work after you
   mark the receipt as read.
+- Treat routine milestone change notices as eligible to mark as read when they add no request or context Pedro needs.
+  Treat a verified self-assignment as a receipt, including when GitLab shows that an agent acted as Pedro.
+  Check the GitLab activity if the email does not identify who made the change.
 - Treat a routine issue closure notice as eligible if GitLab confirms the issue is closed and Pedro is neither
   the author nor an assignee. A link to the closing MR does not by itself require attention.
   Keep the notice unread if it contains a request or context Pedro still needs.
@@ -161,7 +173,8 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
 
 ## Apply and report
 
-1. Before any authorized change, recheck the affected state if it may have changed. Before marking mail as read,
+1. Before any authorized change, recheck the affected state if it may have changed. Do not treat a preview as a
+   fixed list for general cleanup. Reclassify new and changed threads. Before marking mail as read,
    check that the selected messages still form the eligible start of the unread thread. Keep exact Gmail message
    IDs and GitLab to-do IDs with the reason for each change.
 2. For Gmail, use the script in the [apply and verify procedure](references/gmail-quota.md#apply-and-verify).
@@ -172,11 +185,15 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
 3. In preview mode, start with the highest priority action, its reason, the automation candidate counts by type,
    and any coverage gaps. Use the script's opening paragraph for the MR counts and ordering. If non-MR work
    takes priority, put its action and reason first. Under **Needs attention**, include each MR once.
-   Put **Automation candidates** next, including approval candidates and pending routine retries. Then show
+   Put **Automation candidates** next. Label each candidate **Approve**, **Retry**, or **Fix**.
+   Link each candidate and state why it qualifies. Tell Pedro he can reply with “retry them” or “fix them”.
+   Then show
    **Current pipelines**, **Unsubscribe candidates** if any, and
    **Cleanup**. Link each action to its evidence. Label proposed changes and state that nothing changed.
    In cleanup mode, retain the existing order: **Needs attention**, **Current pipelines**,
    **Unsubscribe candidates** if any, then **Cleanup**. Give counts of each completed change and report errors.
+   In both modes, count eligible, intentionally kept, and unclassified unread Gmail messages. Report why
+   threads remain unclassified or were skipped. Do not count unclassified mail as intentionally kept.
 
 ## Examples
 

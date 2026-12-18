@@ -2,23 +2,27 @@
 """Collect Gmail evidence and apply explicit triage plans through gws."""
 
 import argparse
-from collections import defaultdict
-from contextlib import contextmanager
+import base64
 import fcntl
 import hashlib
 import json
 import os
-from pathlib import Path
 import random
 import re
 import subprocess
 import sys
 import tempfile
 import time
+from collections import defaultdict
+from contextlib import contextmanager
+from pathlib import Path
 
+from mr_triage import api as gitlab_api
+from mr_triage import stamp
 
 SKILL = Path(__file__).resolve().parents[1]
 WORK_ACCOUNT = "ppombeiro@gitlab.com"
+WORK_GITLAB_USER = "pedropombeiro"
 TTL = 3600
 KEEP = "keep"
 READ = "read"
@@ -214,6 +218,7 @@ def version():
         SKILL / "SKILL.md",
         SKILL / "references/gmail-quota.md",
         Path(__file__),
+        Path(__file__).with_name("mr_triage.py"),
     ):
         digest.update(path.read_bytes())
     return digest.hexdigest()
@@ -281,22 +286,23 @@ def validate(plan, header):
             prefix &= action == READ
 
 
-def collect(gmail, cache, header):
+def collect(gmail, cache, header, *, classify=False):
     unread = gmail.unread(header["scope"])
     reused = {}
-    try:
-        old = load(cache)
-        validate(old, header)
-        changed = gmail.changed_threads(old["historyId"])
-        reused = {
-            tid: entry
-            for tid, entry in old["threads"].items()
-            if tid not in changed and unread.get(tid) == set(entry["inScope"])
-        }
-    except ScopeError:
-        raise
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        pass
+    if not classify:
+        try:
+            old = load(cache)
+            validate(old, header)
+            changed = gmail.changed_threads(old["historyId"])
+            reused = {
+                tid: entry
+                for tid, entry in old["threads"].items()
+                if tid not in changed and unread.get(tid) == set(entry["inScope"])
+            }
+        except ScopeError:
+            raise
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
     threads, errors = {}, {}
     for tid, ids in unread.items():
         if tid in reused:
@@ -314,7 +320,212 @@ def collect(gmail, cache, header):
             raise
         except (ValueError, KeyError, TypeError) as exc:
             errors[tid] = str(exc)
-    return {**header, "threads": threads, "reused": sorted(reused), "errors": errors}
+    result = {**header, "threads": threads, "reused": sorted(reused), "errors": errors}
+    if classify:
+        result["listed"] = {tid: sorted(ids) for tid, ids in unread.items()}
+        result["classification"] = classify_merged_mail(gmail, threads)
+        result["coverage"] = coverage(unread, {}, result["classification"], errors)
+    return result
+
+
+def mr_identity(message):
+    headers = defaultdict(list)
+    for header in message.get("payload", {}).get("headers", []):
+        headers[header["name"].lower()].append(header["value"])
+    fields = (
+        "x-gitlab-project-id",
+        "x-gitlab-mergerequest-iid",
+        "x-gitlab-mergerequest-id",
+        "x-gitlab-project-path",
+    )
+    if any(len(headers[key]) != 1 for key in fields):
+        return None
+    project, iid, mr_id, path = (headers[key][0] for key in fields)
+    if not all(re.fullmatch(r"[1-9][0-9]*", value) for value in (project, iid, mr_id)):
+        return None
+    if not re.fullmatch(r"[\w.-]+(?:/[\w.-]+)+", path):
+        return None
+    if headers["auto-submitted"] != ["auto-generated"]:
+        return None
+    if headers["sender"] != ["gitlab@mg.gitlab.com"]:
+        return None
+    return (
+        int(project),
+        int(iid),
+        int(mr_id),
+        f"https://gitlab.com/{path}/-/merge_requests/{iid}",
+    )
+
+
+def merged_mr_blocker(identity, get):
+    project, iid, _, _ = identity
+    endpoint = f"projects/{project}/merge_requests/{iid}"
+    try:
+        mr = get(endpoint)
+        if (mr["project_id"], mr["iid"], mr["id"], mr["web_url"]) != identity:
+            return "GitLab MR identity does not match."
+        if mr["state"] != "merged" or mr["author"]["username"] != WORK_GITLAB_USER:
+            return "Not a merged MR you authored."
+        merged = stamp(mr["merged_at"])
+        if merged == float("inf") or mr["blocking_discussions_resolved"] is not True:
+            return "Merge or discussion status is uncertain."
+        for discussion in get(f"{endpoint}/discussions?per_page=100", pages=True):
+            if not discussion["notes"]:
+                return "GitLab returned a discussion without notes."
+            for note in discussion["notes"]:
+                if note["system"] is True:
+                    continue
+                if note["resolvable"] and note["resolved"] is not True:
+                    return "GitLab reports an unresolved discussion."
+                if stamp(note["created_at"]) >= merged:
+                    return "GitLab has follow-up feedback or an unknown note date."
+                if (
+                    not note["resolvable"]
+                    and note["author"]["username"] != WORK_GITLAB_USER
+                    and re.search(
+                        rf"(?<![\w-])@{WORK_GITLAB_USER}(?![\w-])",
+                        note["body"],
+                        re.IGNORECASE,
+                    )
+                ):
+                    return "A standalone mention needs review."
+    except (
+        OSError,
+        subprocess.SubprocessError,
+        ValueError,
+        KeyError,
+        TypeError,
+        AttributeError,
+    ):
+        return "GitLab MR or discussion evidence is unavailable."
+    return None
+
+
+def routine_merge_notice(message, identity):
+    payload = message["payload"]
+    parts = [payload]
+    text = []
+    while parts:
+        part = parts.pop()
+        parts.extend(part.get("parts", []))
+        if part.get("mimeType") == "text/plain" and not part.get("filename"):
+            text.append(part.get("body", {}).get("data", ""))
+    if len(text) != 1 or not text[0]:
+        return False
+    data = text[0]
+    body = base64.b64decode(
+        data + "=" * (-len(data) % 4), altchars=b"-_", validate=True
+    )
+    lines = [line.strip() for line in body.decode("utf-8").splitlines() if line.strip()]
+    _, iid, _, url = identity
+    if len(lines) < 4 or not re.fullmatch(
+        rf"Merge request !{iid} was (?:merged|(?:approved|set to auto-merge) by .+)",
+        lines[0],
+    ):
+        return False
+    if lines[1] not in (f"Merge request URL: {url}", f"Merge request url: {url}"):
+        return False
+    fields = lines[2 : lines.index("--", 2)] if "--" in lines[2:] else lines[2:]
+    return bool(
+        re.fullmatch(
+            r"(?:Project:)?Branches: .+\nAuthor: .+(?:\nAssignees?: .+)?(?:\nReviewers?: .+)?",
+            "\n".join(fields),
+        )
+    )
+
+
+def classify_merged_mail(gmail, threads, get=gitlab_api):
+    checked = {}
+    results = {}
+    for tid, entry in threads.items():
+        identity = mr_identity(entry["metadata"][0]) if entry["metadata"] else None
+        if not identity:
+            continue
+        if identity not in checked:
+            checked[identity] = merged_mr_blocker(identity, get)
+        reason = checked[identity]
+        if reason:
+            results[tid] = {"reason": reason}
+            continue
+        try:
+            full = gmail.thread(tid, "full")
+            if snapshot(full, set(entry["inScope"])) != {
+                key: entry[key] for key in ("unread", "inScope")
+            }:
+                raise GmailError("Unread state changed during classification.")
+            messages = {message["id"]: message for message in full["messages"]}
+            prefix = True
+            decisions = []
+            for item in entry["unread"]:
+                mid = item["id"]
+                prefix = (
+                    prefix
+                    and mid in entry["inScope"]
+                    and "TRASH" not in item["labels"]
+                    and mr_identity(messages[mid]) == identity
+                    and routine_merge_notice(messages[mid], identity)
+                )
+                decisions.append(READ if prefix else KEEP)
+            results[tid] = {
+                "decisions": decisions,
+                "reason": "Stopped at a message that needs classification."
+                if not prefix
+                else "Routine notices for a merged MR you authored.",
+            }
+        except ScopeError:
+            raise
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            results[tid] = {"reason": str(exc)}
+    return results
+
+
+def coverage(unread, manual, automatic, errors):
+    counts = {"eligible": 0, "kept": 0, "unclassified": 0, "reasons": {}}
+    for tid, ids in unread.items():
+        explicit = tid in manual
+        entry = manual.get(tid) or automatic.get(tid, {})
+        decisions = entry.get("decisions", [])
+        selected = decisions.count(READ) + decisions.count(TRASH)
+        kept = (
+            sum(
+                action == KEEP and item["id"] in ids
+                for item, action in zip(entry["unread"], decisions)
+            )
+            if explicit
+            else 0
+        )
+        unknown = len(ids) - selected - kept
+        counts["eligible"] += selected
+        counts["kept"] += kept
+        counts["unclassified"] += unknown
+        if unknown:
+            counts["reasons"][tid] = (
+                errors.get(tid) or entry.get("reason") or "Needs manual classification."
+            )
+    return counts
+
+
+def refresh_plan(gmail, cache, header, manual_plan):
+    current = collect(gmail, cache, header, classify=True)
+    manual = {}
+    automatic = {}
+    skipped = {}
+    for tid, entry in current["threads"].items():
+        state = {key: entry[key] for key in ("unread", "inScope")}
+        previous = manual_plan["threads"].get(tid)
+        if previous and all(previous[key] == value for key, value in state.items()):
+            manual[tid] = previous
+            continue
+        result = current["classification"].get(tid, {})
+        if result.get("decisions") and READ in result["decisions"]:
+            automatic[tid] = {**state, "decisions": result["decisions"]}
+    for tid in manual_plan["threads"].keys() - manual.keys():
+        skipped[tid] = "Prior manual decisions no longer match the live thread."
+    plan = {**header, "threads": {**automatic, **manual}}
+    counts = coverage(
+        current["listed"], manual, current["classification"], current["errors"]
+    )
+    return plan, counts, skipped
 
 
 def write_one(gmail, tid, mid, action):
@@ -461,13 +672,23 @@ def main():
     selection.add_argument("--thread", help="Get one full thread")
     selection.add_argument("--message", help="Get one full message")
     selection.add_argument(
+        "--classify-merged", action="store_true", help="Classify routine merged-MR mail"
+    )
+    selection.add_argument(
         "--save-plan", type=Path, help="Save a classified preview locally"
     )
     writer = modes.add_parser("apply")
     writer.add_argument("--scope", default="")
-    writer.add_argument("--plan", required=True, type=Path)
+    writer.add_argument("--plan", type=Path)
+    writer.add_argument(
+        "--classify-merged",
+        action="store_true",
+        help="Classify routine merged-MR mail live",
+    )
     writer.add_argument("--authorized", required=True, action="store_true")
     args = parser.parse_args()
+    if args.mode == "apply" and not (args.plan or args.classify_merged):
+        parser.error("Apply requires --plan or --classify-merged.")
     if not 120 <= args.budget <= 4500:
         parser.error("--budget must be between 120 and 4500")
     try:
@@ -476,9 +697,15 @@ def main():
             header = plan_header(gmail.profile(), args.scope)
             cache = directory / "preview.json"
             if args.mode == "apply":
-                plan = load(args.plan)
+                plan = load(args.plan) if args.plan else {**header, "threads": {}}
                 validate(plan, header)
+                if args.classify_merged:
+                    plan, counts, skipped = refresh_plan(gmail, cache, header, plan)
+                    validate(plan, header)
                 result = apply(gmail, plan)
+                if args.classify_merged:
+                    result["coverage"] = counts
+                    result["skipped_manual"] = skipped
                 cache.unlink(missing_ok=True)
             elif args.thread:
                 result = gmail.thread(args.thread, "full")
@@ -497,7 +724,7 @@ def main():
                 save(cache, saved)
                 result = {"saved": len(saved["threads"])}
             else:
-                result = collect(gmail, cache, header)
+                result = collect(gmail, cache, header, classify=args.classify_merged)
             print(json.dumps(result, ensure_ascii=False))
             return int(bool(result.get("error")))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:

@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Exercise the triage CLI against a fake gws process."""
 
+import base64
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-
-from gmail_triage import Gmail, GmailError
+from pathlib import Path
 from unittest.mock import patch
 
+from gmail_triage import Gmail, GmailError
 
 FAKE_GWS = """#!/usr/bin/env python3
 import json, os, sys
@@ -61,6 +61,56 @@ if error:
 print(json.dumps(result))
 """
 
+FAKE_GLAB = """#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+
+state = json.loads(Path(os.environ['FAKE_MAILBOX']).read_text())
+if 'projects/42/merge_requests/7' in sys.argv:
+    print(json.dumps(state['mr']))
+elif 'projects/42/merge_requests/7/discussions?per_page=100' in sys.argv:
+    if state.get('discussions_unavailable'):
+        sys.exit('Discussions unavailable')
+    assert '--paginate' in sys.argv
+    for discussion in state.get('discussions', []):
+        print(json.dumps(discussion))
+else:
+    sys.exit('Unexpected GitLab request')
+"""
+
+MR_URL = "https://gitlab.com/example/project/-/merge_requests/7"
+
+
+def notice(mid, date, status):
+    text = (
+        f"\r\nMerge request !7 was {status}\r\n\r\n"
+        f"Merge request URL: {MR_URL}\r\n"
+        "Branches: branch to main\r\nAuthor: Example\r\n\r\n-- \r\nFooter\r\n"
+    )
+    return {
+        "id": mid,
+        "threadId": "t",
+        "internalDate": str(date),
+        "labelIds": ["UNREAD"],
+        "payload": {
+            "headers": [
+                {"name": name, "value": value}
+                for name, value in (
+                    ("X-GitLab-Project-Id", "42"),
+                    ("X-GitLab-Project-Path", "example/project"),
+                    ("X-GitLab-MergeRequest-IID", "7"),
+                    ("X-GitLab-MergeRequest-ID", "1234"),
+                    ("Sender", "gitlab@mg.gitlab.com"),
+                    ("Auto-Submitted", "auto-generated"),
+                )
+            ],
+            "mimeType": "text/plain",
+            "body": {
+                "data": base64.urlsafe_b64encode(text.encode()).decode().rstrip("=")
+            },
+        },
+    }
+
 
 class GmailTriageTest(unittest.TestCase):
     def setUp(self):
@@ -72,6 +122,9 @@ class GmailTriageTest(unittest.TestCase):
         fake = self.directory / "gws"
         fake.write_text(FAKE_GWS)
         fake.chmod(0o700)
+        fake_glab = self.directory / "glab"
+        fake_glab.write_text(FAKE_GLAB)
+        fake_glab.chmod(0o700)
         self.env = {
             **os.environ,
             "PATH": f"{self.directory}:{os.environ['PATH']}",
@@ -148,6 +201,80 @@ class GmailTriageTest(unittest.TestCase):
         result = self.run_cli("apply", "--authorized", "--plan", str(self.plan))
         self.assertIn("t", result["skipped"])
         self.assertEqual(result["read"], [])
+
+    def merged_mr_mail(self, *messages):
+        self.update(
+            messages=list(messages),
+            mr={
+                "id": 1234,
+                "project_id": 42,
+                "iid": 7,
+                "web_url": MR_URL,
+                "state": "merged",
+                "author": {"username": "pedropombeiro"},
+                "merged_at": "2026-12-18T18:24:48.626Z",
+                "blocking_discussions_resolved": True,
+            },
+        )
+
+    def test_apply_classifies_merge_notice_that_arrived_after_preview(self):
+        approval = notice("approval", 1, "approved by Example")
+        auto_merge = notice("auto-merge", 2, "set to auto-merge by Example")
+        self.merged_mr_mail(approval, auto_merge)
+        preview = self.run_cli("collect", "--classify-merged")
+        self.assertEqual(preview["classification"]["t"]["decisions"], ["read", "read"])
+        self.assertEqual(preview["coverage"]["eligible"], 2)
+        self.assertFalse(any(call[0] == "messages modify" for call in self.calls()))
+        preview["threads"]["t"]["decisions"] = ["read", "read"]
+        self.plan.write_text(json.dumps(preview))
+        self.update(messages=[notice("merge", 3, "merged"), auto_merge, approval])
+
+        result = self.run_cli(
+            "apply", "--authorized", "--classify-merged", "--plan", str(self.plan)
+        )
+        self.assertEqual(result["read"], ["approval", "auto-merge", "merge"])
+        self.assertEqual(result["coverage"]["unclassified"], 0)
+
+    def test_apply_stops_at_new_actionable_message(self):
+        approval = notice("approval", 1, "approved by Example")
+        merge = notice("merge", 3, "merged")
+        self.merged_mr_mail(approval, merge)
+        self.run_cli("collect", "--classify-merged")
+        self.update(
+            messages=[merge, notice("request", 2, "sent back for changes"), approval]
+        )
+
+        result = self.run_cli("apply", "--authorized", "--classify-merged")
+        self.assertEqual(result["read"], ["approval"])
+        self.assertEqual(result["coverage"]["unclassified"], 2)
+        self.assertIn("t", result["coverage"]["reasons"])
+
+    def test_apply_preserves_notices_if_discussion_evidence_is_incomplete(self):
+        self.merged_mr_mail(notice("merge", 1, "merged"))
+        self.update(discussions_unavailable=True)
+        result = self.run_cli("apply", "--authorized", "--classify-merged")
+        self.assertEqual(result["read"], [])
+        self.assertEqual(result["coverage"]["unclassified"], 1)
+        self.assertIn("unavailable", result["coverage"]["reasons"]["t"])
+
+    def test_apply_preserves_notices_if_gitlab_has_post_merge_feedback(self):
+        self.merged_mr_mail(notice("merge", 1, "merged"))
+        self.update(
+            discussions=[
+                {
+                    "notes": [
+                        {
+                            "system": False,
+                            "resolvable": False,
+                            "created_at": "2026-12-18T18:25:00Z",
+                        }
+                    ]
+                }
+            ]
+        )
+        result = self.run_cli("apply", "--authorized", "--classify-merged")
+        self.assertEqual(result["read"], [])
+        self.assertIn("follow-up feedback", result["coverage"]["reasons"]["t"])
 
     def test_batch_verification_reports_partial_results(self):
         self.make_plan(["read"] * 11 + ["keep"])

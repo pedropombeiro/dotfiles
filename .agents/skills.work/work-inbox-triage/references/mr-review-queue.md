@@ -102,8 +102,18 @@ Capture existing approvals while they are still active when Pedro asks to prepar
 
 ## Execute listed actions
 
-An explicit request to approve the MRs on the list authorizes only those listed approvals. An explicit request
-to retry the jobs on the list authorizes only those listed retries. Use the list Pedro refers to as the limit.
+Use the candidate list Pedro refers to as the limit. A clear reply to that list authorizes the matching actions.
+Do not ask for a second confirmation for those actions.
+
+- **“Retry them”** authorizes only the listed **Retry** jobs.
+- **“Fix them”** authorizes the listed CI remedies, including retries where the proposed fix is a retry.
+  If Pedro names specific items or refers only to the **Fix** entries, use that narrower scope.
+- **“Approve them”** authorizes only the listed **Approve** entries. A CI request does not authorize approvals.
+
+For a **Fix** candidate, identify the code or configuration problem and verify that the proposed automation applies.
+For a GitLab Duo fix flow, check project availability and existing triggers before listing it. State whether it
+acts on a job or the whole pipeline. Disclose the credit use and any commits, MRs, or comments it can create.
+Do not list a job-only fix if the available action would operate on the whole pipeline.
 
 1. Refresh each requested candidate. For approval, rerun the live checks with the same trusted policy and
    current inbox evidence. Require the same action, head SHA, and diff version as in the approved list.
@@ -113,7 +123,9 @@ to retry the jobs on the list authorizes only those listed retries. Use the list
 3. For a retry, check the exact job, MR revision, and pipeline variant again. Check all job attempts for that
    pipeline and look for a replacement in the current matching MR pipeline. Retry only the latest failed job
    with verified transient failure evidence and no newer attempt or replacement. Retry it once by job ID.
-4. Confirm the approval or new job ID in GitLab. Report actions that succeeded and items that changed or failed.
+4. For a **Fix** action, recheck the failed job, pipeline, and revision. Check that no matching fix or replacement
+   is underway. Run only the listed action and respect any separate permissions for posting or pushing.
+5. Confirm the approval, new job ID, or fix run in GitLab. Report actions that succeeded and items that changed or failed.
    If a write result is uncertain, check GitLab before considering another write. Do not merge or post a comment.
    After approving as Pedro, capture a new receipt for any future reapproval.
 

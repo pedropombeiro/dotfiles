@@ -29,6 +29,24 @@ When running `git rebase --continue` or any git/yadm command that opens an
 editor, prefix with `GIT_EDITOR=true` to prevent the editor from blocking
 (the non-interactive shell will SIGTERM nvim, causing a timeout).
 
+### Path and history queries
+
+yadm sets `GIT_DIR` but not the working directory, so Git resolves relative pathspecs
+and `ls-files`/`ls-tree` against the current directory prefix. From a subdirectory of
+`~`, `yadm ls-files`, `yadm ls-tree`, and `git log -- <path>` return empty or partial
+results with exit code 0. Empty output there means prefix filtering, not "no history".
+
+Run path and history queries from `~`, or prefix paths with `:/` to match from the
+repository root from any directory:
+
+```sh
+cd ~ && yadm ls-files
+git log --oneline -- :/.agents/docs/ssh.md
+```
+
+`yadm enter` does not fix this: it exports `GIT_WORK_TREE`, but pathspecs still resolve
+relative to the current directory.
+
 ### Alternate files
 
 See [YADM Layout](yadm-layout.md#varying-a-file-between-machines) for alternate

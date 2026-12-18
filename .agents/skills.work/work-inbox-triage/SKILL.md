@@ -98,7 +98,10 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
 - Confirm in GitLab that Pedro is the MR author. Do not infer authorship from the sender, assignee, or reviewer list.
 - Mark routine MR notifications as read because Pedro tracks these MRs in his dashboard. This includes review
   activity, approvals, and updates to discussions or MR status. A matching GitLab to-do is not necessary.
-- Stop at the first unread message with a direct request for Pedro or critical context he needs to see.
+- If GitLab confirms the MR merged, check its discussions for follow-up feedback and outstanding requests.
+  Treat pre-merge review and status notifications as eligible when no action or relevant context remains for Pedro.
+  Keep follow-up feedback that Pedro still needs to see. If the check is incomplete, leave uncertain messages unread.
+- Stop at the first unread message with an outstanding request for Pedro or critical context he still needs to see.
   Apply the pipeline notification rules separately. Do not change GitLab to-dos based on this email rule.
 
 ### Other unread email
@@ -109,6 +112,9 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
   messages with a new request or new context for Pedro.
 - Do not require a matching GitLab to-do for these receipts. A pending to-do can still track the work after you
   mark the receipt as read.
+- Treat a routine issue closure notice as eligible if GitLab confirms the issue is closed and Pedro is neither
+  the author nor an assignee. A link to the closing MR does not by itself require attention.
+  Keep the notice unread if it contains a request or context Pedro still needs.
 - Treat GitLab Duo review and approval emails on AI Distilled Principles MRs as eligible to mark as read.
   This includes weekly sync MRs with `docs-sync/principles-*` source branches. An automated risk assessment
   on these MRs does not by itself block cleanup. Stop at the first unread message with a concrete request,
@@ -163,6 +169,8 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
 - An MR Pedro authored has an unread approval, then a request to make a specific change, then an unread status
   update. Mark only the approval as read, even without a matching to-do. Leave the request and status update unread.
   If all three messages are routine notifications, mark all three as read.
+- An MR Pedro authored merged after he addressed its review feedback. GitLab shows no follow-up feedback or
+  outstanding requests. Mark the old review and status emails as read if they form the eligible unread prefix.
 - An older message becomes unread after preview. Reclassify the affected thread before applying any changes to it.
   Reuse the decisions for other threads only if their unread state and the evidence for each decision still match.
 - A bot reminds other reviewers to review an MR. Pedro is neither the author nor a reviewer. The reminder

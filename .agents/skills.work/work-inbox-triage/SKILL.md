@@ -51,10 +51,10 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
   branch pipeline or a different experiment variant. If multiple variants matter, report them separately.
 - Report the current status and link, including failure, pending, or running. Do not infer the current status from
   the latest email or from a historical green pipeline.
-- Mark a routine failure email as read if GitLab confirms that a replacement run has started and the old failure
-  no longer needs attention. The replacement does not need to pass first. Report its current status and link.
+- Move a routine failure email to Gmail Trash if GitLab confirms that a replacement run has started and the old
+  failure no longer needs attention. The replacement does not need to pass first. Report its current status and link.
   A newer run with a different configuration counts only if evidence shows it replaces the old run.
-  Apply the usual unread order. Keep any separate request or relevant context unread.
+  Preserve messages with a separate request or relevant context.
 - For a failed pipeline, check all failed jobs and downstream triggers in GitLab. Include all pages of results.
   Under **Needs attention**, name and link each failed job or trigger with `allow_failure: false`.
   Omit jobs and triggers with `allow_failure: true`. Keep the parent pipeline link as context in **Current pipelines**.
@@ -167,9 +167,9 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
 ## Examples
 
 - Failed and successful emails refer to the same MR. Its current pipeline is running. Report the running pipeline,
-  and propose moving both routine emails to Trash if neither qualifies for the replacement rule.
+  and propose moving both routine emails to Trash after checking their pipeline configurations in GitLab.
 - A pipeline fails after its replacement starts. GitLab confirms that the replacement supersedes the old run.
-  Mark the old failure email as read if it adds no separate request or context. Report the replacement as running.
+  Move the old failure email to Trash if it adds no separate request or context. Report the replacement as running.
 - A failed pipeline has an allowed failure and a failed required `start-as-if-foss` trigger. List and link only
   `start-as-if-foss` under **Needs attention**. If the allowed failure were the only failure, omit the pipeline.
 - An MR Pedro authored has an unread approval, then a request to make a specific change, then an unread status

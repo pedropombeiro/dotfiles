@@ -77,7 +77,8 @@ the key list in `ssh -v` look healthy. Only the signature fails:
   `ssh authorization prompt timed out`.
 - A background process gets an immediate refusal.
 - `ssh` then reports
-  `sign_and_send_pubkey: signing failed ... agent refused operation` and
+  `sign_and_send_pubkey: signing failed ... agent refused operation` or
+  `... from agent: communication with agent failed`, and
   `Permission denied (publickey)`.
 
 A healthy `ssh-add -l` does not prove that the agent can sign. When a signature

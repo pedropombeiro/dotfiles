@@ -484,10 +484,10 @@
           "--project", "{{ env.HOME }}/Developer/github.com/Taxuspt/garmin_mcp",
           "garmin-mcp"
         ],
-        "environment": {
-          "GARMIN_TOOL_PROFILE": "workouts",
-          "GARMIN_DISABLED_TOOLS": "delete_workouts,unschedule_workouts"
-        }
+        // "environment": {
+        //   "GARMIN_TOOL_PROFILE": "workouts",
+        //   "GARMIN_DISABLED_TOOLS": "delete_workouts,unschedule_workouts"
+        // }
       },
 {% endif %}
       "context7": {

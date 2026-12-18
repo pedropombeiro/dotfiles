@@ -1,3 +1,9 @@
 #!/usr/bin/env zsh
 
-(( $+commands[grc-rs] )) && eval "$(grc-rs --aliases)"
+if (( $+commands[grc-rs] )); then
+  eval "$(grc-rs --aliases)"
+  # zsh expands the alias before completion, so the wrapped command never
+  # reaches its own completion entry; _grc_wrapper_complete (defined in
+  # 595-carapace.zsh) strips the wrapper word and delegates to carapace.
+  (( $+commands[carapace] )) && compdef _grc_wrapper_complete grc-rs
+fi

@@ -143,7 +143,7 @@ context that Pedro still needs to see. Pedro uses his dashboard to track MRs he 
 1. Before any authorized change, recheck the affected state if it may have changed. Before marking mail as read,
    check that the selected messages still form the eligible start of the unread thread. Keep exact Gmail message
    IDs and GitLab to-do IDs with the reason for each change.
-2. For Gmail, use the [message-level write and verification procedure](references/gmail-quota.md#apply-and-verify).
+2. For Gmail, use the script in the [apply and verify procedure](references/gmail-quota.md#apply-and-verify).
    For GitLab, use
    `gitlab_mark_todo_done` with `action="one"` and the verified `todo_id`. Check the result of each operation. Do
    not count failed changes as complete.

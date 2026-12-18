@@ -66,7 +66,6 @@ uv = "latest"
 "mas:913158085" = "latest"  # Expressions
 "mas:430798174" = "latest"  # HazeOver
 "mas:408981434" = "latest"  # iMovie
-"mas:302584613" = "latest"  # Kindle
 "mas:430255202" = "latest"  # Mactracker
 "mas:510620098" = "latest"  # MediaInfo
 "mas:563706976" = "latest"  # MusicBuddy
@@ -74,7 +73,6 @@ uv = "latest"
 "mas:375589283" = "latest"  # Parcel
 "mas:1157491961" = "latest" # PLIST Editor
 "mas:1153157709" = "latest" # Speedtest
-"mas:1451685025" = "latest" # WireGuard
 
 [tasks."system:fix"]
 description = "Run system fix actions manually"

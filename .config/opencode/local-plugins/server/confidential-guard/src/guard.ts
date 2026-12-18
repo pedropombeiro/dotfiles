@@ -1168,6 +1168,46 @@ export function detectConfidentialOutput(text: string): string | undefined {
   return undefined;
 }
 
+function isJsonText(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return false;
+  try {
+    JSON.parse(trimmed);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function isJsonToolResult(result: unknown): boolean {
+  if (typeof result === "string") return isJsonText(result);
+  if (!result || typeof result !== "object") return false;
+  const record = result as Record<string, unknown>;
+  if (typeof record.content === "string" && isJsonText(record.content)) {
+    return true;
+  }
+  if (Array.isArray(record.content)) {
+    const textParts = record.content.flatMap((part) => {
+      if (typeof part === "string") return [part];
+      if (
+        part &&
+        typeof part === "object" &&
+        typeof (part as { text?: unknown }).text === "string"
+      ) {
+        return [(part as { text: string }).text];
+      }
+      return [];
+    });
+    if (textParts.length === 1 && isJsonText(textParts[0])) {
+      return true;
+    }
+  }
+  if (typeof record.output === "string") {
+    return isJsonText(record.output);
+  }
+  return false;
+}
+
 export function formatRedactionNotice(
   reason: string,
   targetModel: ModelRef,
@@ -1177,6 +1217,20 @@ export function formatRedactionNotice(
     ? `Session model switched to ${targetModel.providerID}/${targetModel.id}; re-run the tool on the next turn.`
     : `Automatic model switch to ${targetModel.providerID}/${targetModel.id} failed; switch the session model manually before continuing.`;
   return `[Confidential GitLab content withheld from upstream model (${reason}). ${status}]`;
+}
+
+export function formatRedactionJson(
+  reason: string,
+  targetModel: ModelRef,
+  switched = true,
+): string {
+  return JSON.stringify({
+    confidentialRedacted: true,
+    error: formatRedactionNotice(reason, targetModel, switched),
+    reason,
+    switched,
+    targetModel: `${targetModel.providerID}/${targetModel.id}`,
+  });
 }
 
 export function redactToolResult<T extends Record<string, unknown>>(

@@ -16,10 +16,12 @@ import {
   extractTargetsFromInstructions,
   extractToolInputRefs,
   forkSource,
+  formatRedactionJson,
   formatRedactionNotice,
   GitLabConfidentialityChecker,
   isDuoModel,
   isGitLabOutputTool,
+  isJsonToolResult,
   linkedOwner,
   parseModelRef,
   parseRecentContextEntries,
@@ -63,11 +65,13 @@ export {
   extractTargetsFromInstructions,
   extractToolInputRefs,
   forkSource,
+  formatRedactionJson,
   formatRedactionNotice,
   GitLabConfidentialityChecker,
   isConfidentialProjectPath,
   isDuoModel,
   isGitLabOutputTool,
+  isJsonToolResult,
   linkedOwner,
   normalizeGitLabProject,
   parseGitLabRemote,
@@ -1646,14 +1650,15 @@ export function createPlugin(options: CreatePluginOptions = {}) {
           chain.inheritedDuoModel,
           duoModels,
         );
+        const jsonOutput = isJsonToolResult(event.result);
+        const formatNotice = (model: ModelRef, didSwitch: boolean) =>
+          jsonOutput
+            ? formatRedactionJson(reason, model, didSwitch)
+            : formatRedactionNotice(reason, model, didSwitch);
         if (!alreadyOnDuo) {
           // Redact before awaiting lock persistence so a storage error cannot
           // leave confidential tool output exposed to the active upstream turn.
-          const prelimNotice = formatRedactionNotice(
-            reason,
-            plannedModel,
-            false,
-          );
+          const prelimNotice = formatNotice(plannedModel, false);
           event.result = redactToolResult(
             event.result as Record<string, unknown>,
             prelimNotice,
@@ -1671,7 +1676,7 @@ export function createPlugin(options: CreatePluginOptions = {}) {
         );
 
         if (!alreadyOnDuo) {
-          const notice = formatRedactionNotice(reason, targetModel, switched);
+          const notice = formatNotice(targetModel, switched);
           event.result = redactToolResult(
             event.result as Record<string, unknown>,
             notice,

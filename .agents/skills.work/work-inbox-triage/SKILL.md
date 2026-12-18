@@ -38,6 +38,12 @@ context that Pedro still needs to see.
 
 - Get the full Gmail thread for each candidate. Check every message with the `UNREAD` label, including older
   messages and messages outside the inbox or search results.
+- Gmail charges each read to the per-user "Total Query Cost" quota, measured in units per minute. A large sweep of
+  full threads can exhaust it. Read threads one at a time; do not fan out parallel full-thread requests.
+- On a quota error, wait for the minute window to reset, then retry only the threads you have not read yet. Do not
+  re-read threads you already fetched.
+- Before you propose cleanup, verify full-thread coverage: every candidate thread was read in full. Report threads
+  still unread because of the quota as gaps, and leave them unchanged.
 - Mark mail as read only if every unread message in the thread qualifies under the rules below. If any unread
   message contains a relevant request or context, leave the entire thread unchanged. Do not mark even the routine
   receipt as read in that thread.

@@ -307,11 +307,6 @@
           "GOMEMLIMIT": "192MiB"
         }
       },
-      "netbird": {
-        "type": "remote",
-        "url": "https://api.netbird.io/api/mcp",
-        "disabled": true
-      },
       // HA's built-in MCP server. Remote servers use OAuth by default, and
       // HA publishes protected-resource metadata, so do not set "oauth":
       // false. Sign in with /mcps on first use. Keep the HA-side Read-only
@@ -457,6 +452,11 @@
         }
       },
 {% else %}
+      "netbird": {
+        "type": "remote",
+        "url": "https://api.netbird.io/api/mcp",
+        "disabled": true
+      },
       "websearch": {
         "type": "remote",
         "url": "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa,web_search_advanced_exa",

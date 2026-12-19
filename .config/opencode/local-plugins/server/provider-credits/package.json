@@ -1,0 +1,10 @@
+{
+  "name": "provider-credits",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./tui": "./tui.tsx",
+    "./rpc": "./src/rpc.ts",
+    "./gui-experimental": "./gui/plugin.toml"
+  }
+}

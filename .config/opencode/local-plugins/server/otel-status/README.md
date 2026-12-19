@@ -1,7 +1,7 @@
 # otel-status
 
 A server plugin that checks whether the OpenTelemetry collector accepts OTLP requests and
-shows the result in the CLI footer.
+shows the result in the CLI footer and OpenCode Desktop title bar.
 
 ## Behavior
 

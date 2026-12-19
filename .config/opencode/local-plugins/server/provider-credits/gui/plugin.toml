@@ -1,0 +1,7 @@
+id = "provider-credits"
+name = "Provider Credits"
+version = "1.0.0"
+contract = "1.22"
+entry = "init.js"
+description = "Show prepaid provider credit balances and refresh them from the composer"
+capabilities = ["server-rpc"]

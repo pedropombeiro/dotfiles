@@ -15,10 +15,10 @@ source, an endpoint, and a parser.
   footer segment from RPC snapshots and events. Clicking a balance opens the
   provider's billing page in the desktop browser, or shows a toast with the URL
   over SSH.
-- **`src/gui.tsx` -> `gui-experimental.cjs`** (Desktop): renders a
-  `ComposerPill` above the session composer with warning/danger tones, a click
-  menu linking to each provider's billing page plus a **Refresh balances** row,
-  and a `/credits` command.
+- **`gui/plugin.toml` + `gui/setup.js`** (Desktop): renders a `ComposerPill`
+  above the session composer with warning/danger tones, a click menu linking to
+  each provider's billing page plus a **Refresh balances** row, and a `/credits`
+  command. Exposed via `package.json` `exports["./gui-experimental"]`.
 
 ## Providers
 
@@ -101,8 +101,8 @@ server, CLI, and Desktop GUI parts together:
 }
 ```
 
-OpenCode supplies the runtime dependencies, so the directory needs no
-`package.json`.
+`package.json` declares the `./tui`, `./rpc`, and `./gui-experimental`
+exports so OpenCode Desktop loads the `gui/` folder directly without a build step.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -111,30 +111,18 @@ OpenCode supplies the runtime dependencies, so the directory needs no
 | `sidebar` | `["*"]` (every provider) | Provider ids shown in the CLI sidebar and Desktop composer pill, in display order. `*` stands for every provider. `[]` shows none. The Desktop pill further filters them to the balances that apply to the session's model. |
 | `footer` | `[]` (none) | Provider ids that may contribute a CLI prompt-footer segment. Only the provider of the session's selected model shows, without a label. `*` stands for every provider; `[]` shows none. |
 
-## Rebuilding the Desktop bundle
-
-When `src/gui.tsx`, `src/credits.ts`, or `src/rpc.ts` changes, rebuild the
-tracked `gui-experimental.cjs` bundle using Vite and `@opencode/plugin/gui/vite`
-(for example from `~/Developer/github.com/pedropombeiro/opencode-plugins`):
-
-```sh
-GUI_ENTRY="$HOME/.config/opencode/local-plugins/server/provider-credits/src/gui.tsx" \
-  GUI_OUT="$HOME/.config/opencode/local-plugins/server/provider-credits/gui-experimental.cjs" \
-  node node_modules/vite/bin/vite.js build --config .mise/vite.gui.config.mjs
-```
-
 ## Tests
 
-Unit tests and bundle import checks need only Bun:
+Unit tests (including the Desktop GUI tests in `src/gui.test.ts`) need only Bun:
 
 ```sh
 mise exec bun -- bun test src
 ```
 
-The CLI render test (`tui.test.tsx`) and Desktop fixture test (`gui.test.ts`)
-need `@opencode/plugin`, `@opentui/core`, `@opentui/solid`, and `solid-js` in
-`node_modules` (for example by copying the plugin into a scratch directory with
-a symlink to `~/Developer/github.com/pedropombeiro/opencode-plugins/node_modules`):
+The CLI render test (`tui.test.tsx`) needs `@opencode/plugin`, `@opentui/core`,
+`@opentui/solid`, and `solid-js` in `node_modules` (for example by copying the
+plugin into a scratch directory with a symlink to
+`~/Developer/github.com/pedropombeiro/opencode-plugins/node_modules`):
 
 ```sh
 mise exec bun -- bun test --preload @opentui/solid/preload

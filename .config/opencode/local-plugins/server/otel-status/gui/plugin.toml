@@ -1,0 +1,7 @@
+id = "otel-status"
+name = "OTEL Status"
+version = "1.0.0"
+contract = "1.22"
+entry = "init.js"
+description = "Show OpenTelemetry collector reachability and run on-demand checks"
+capabilities = ["server-rpc"]

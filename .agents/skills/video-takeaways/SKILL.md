@@ -1,7 +1,7 @@
 ---
 name: video-takeaways
 description: "Video URLs and YouTube links: extract actionable takeaways with timestamp hyperlinks, then save approved notes as Markdown, to Readeck for e-reader and phone reading, or to another requested destination. Use when asked to summarize learnings, lessons, rules of thumb, practical advice, Markdown notes, or Readeck bookmarks from a video, talk, tutorial, or interview."
-version: 3.2.1
+version: 3.3.0
 license: MIT
 compatibility: opencode
 metadata:
@@ -50,6 +50,15 @@ default to English, even when the video uses another language.
    selected, send the saved file. Otherwise, send a temporary copy of the
    approved draft. When several outputs are selected, send to each one and
    report each result.
+8. When everything else is done, archive the session if the run is on
+   OpenCode. OpenCode sets `OPENCODE_SESSION_ID` in the shell environment:
+
+   ```sh
+   opencode api session.update --param sessionID="$OPENCODE_SESSION_ID" -d '{"archived":true}'
+   ```
+
+   If the variable is unset, the run is not on OpenCode: skip the step. If
+   the command fails, report it and finish normally; do not retry.
 
 ## Output contract
 
@@ -131,3 +140,8 @@ takeaways pipeline on the NAS uses this mode. In it:
 - Pass `--url` to `scripts/send-to-readeck` when the caller gives an exact URL.
   Readeck matches the bookmark to replace by URL, and a rewritten URL leaves
   two bookmarks behind.
+- Archive the session when the run is done, so finished runs stay out of
+  session lists:
+  `opencode api session.update --param sessionID="$OPENCODE_SESSION_ID" -d '{"archived":true}'`.
+  The agent definition allows this command. If it fails, report the failure in
+  the run output and finish.

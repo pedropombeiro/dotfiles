@@ -43,7 +43,8 @@ Choose the first approach that fits:
 1. **Base file with an include.** Keep shared content in one tracked file and
    include a small per-machine alternate. Use this approach when the tool
    supports includes, for example `~/.config/git/config` including
-   `config-specific##class.NAS`, or a script that sources
+   `config-specific`, which yadm links to the matching
+   `config-specific##class.*` alternate, or a script that sources
    `scripts/lib/check-helpers.zsh`.
 1. **Conditions inside a single file.** When the file is code, branch at
    runtime. For example, `mason-tool-installer.lua` checks `vim.g.distro` and
@@ -67,10 +68,11 @@ engine. It supports only these constructs:
 - Whole-line condition blocks: `{% if yadm.class == "NAS" %}`, `{% else %}`,
   and `{% endif %}`. Each block keyword must be alone on its line. The
   condition compares one `env.*` or `yadm.*` variable with a quoted string,
-  using `==` or `!=`.
+  using `==` or `!=`. A `yadm.class` condition matches when the machine's
+  class list contains the quoted string.
 - Variable substitution: `{{ env.NAME }}` and `{{ yadm.VAR }}`, where `VAR`
-  is `class`, `os`, `hostname`, `user`, `distro`, `distro_family`, `arch`,
-  `source`, or `filename`.
+  is `class`, `classes`, `os`, `hostname`, `user`, `distro`, `distro_family`,
+  `arch`, `source`, or `filename`.
 - File inclusion: `{% include "partials/base.json" %}`. The path is relative
   to the template's directory.
 
@@ -121,10 +123,6 @@ workflow entry points and standalone maintenance commands at the top level.
 Libraries must preserve the caller's `YADM_SCRIPTS` as the scripts root, not the
 `lib/` directory. Resolve sibling helpers relative to the library file when
 possible, and preserve each library's shell compatibility.
-
-The top-level `colors.sh` and `iterm2.sh` files forward to their implementations
-in `lib/` for existing NAS callers. Use the `lib/` paths for new callers. Remove
-these compatibility files only after the NAS repository's callers migrate.
 
 Don't run `yadm config local.*` or read-only `yadm` Git passthrough commands
 (for example, `yadm ls-files`, `yadm diff`, or `yadm fetch`) from hooks,
@@ -259,8 +257,9 @@ changes. `test_require_non_shim` skips the suite when a dependency is
 unavailable off the shim path. `test_stub` installs executable fixture
 commands. `test_expect_status`
 captures command output and reports status mismatches, and `test_assert_equal`
-shows unified diffs. Keep expected machine selections independent of production
-discovery and update them when adding or renaming modules.
+shows unified diffs. Machine-selection tests mirror production filenames and
+assert properties, so adding a module needs no fixture update. Change their
+`require` and `forbid` lines when you rename a module they name.
 
 ## Health checks
 
@@ -341,8 +340,10 @@ health checks directly, including the telemetry check's `--fix` mode.
 1. Make the source file executable with `chmod +x`. Stage new alternate sources
    with `yadm add`, then run `yadm alt` to activate the applicable links and
    regenerate their ignore entries. Never stage generated alternate links.
-1. Update the expected machine-selection lists in
-   `scripts/tests/test-run-checks.zsh` when adding or renaming a module. Add
+1. The machine-selection tests in `scripts/tests/test-run-checks.zsh` copy
+   production filenames and fail when a module never runs on a tested
+   identity, so a new module needs no selection-list update. Change their
+   `require` and `forbid` lines when you rename a module they name. Add
    focused fixtures for the module's behavior, including failures, optional
    dependencies, and repairs where applicable. Keep tests isolated from live
    services and hardware.

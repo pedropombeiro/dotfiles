@@ -124,8 +124,9 @@ the `lumen` gateway provider on `Personal` and `NAS`:
   The step never changes the served model.
 - On `Work`, store the Splash API key with `/connect` (or
   `opencode auth login splash --method key`), or pass `SPLASH_API_KEY` to the
-  OpenCode service. On `Personal` and `NAS`, connect the `lumen` provider with
-  `/connect` (or `LUMEN_API_KEY`); the gateway itself needs no key.
+  OpenCode service; that server checks the key. `Personal` and `NAS` need no
+  credential: the gateway runs without auth and ignores keys, so the `lumen`
+  provider works without a stored one.
 - Non-`Work` machines cap `limit.input` at 300k tokens so their 15% compaction
   buffer compacts around 255k tokens instead of growing the host Mac's KV
   cache.

@@ -10,14 +10,14 @@
   ],
   "skills": {
     "asd-ste100": {
-      "commit": "c2e068569684c6504d759b037529a4d08ae70888",
+      "commit": "d0840dcf1696a499e86b80a1f49af674b53f419c",
       "installedAt": "2026-12-05T11:29:31.314Z",
-      "skillFolderHash": "c2e068569684c6504d759b037529a4d08ae70888",
+      "skillFolderHash": "d0840dcf1696a499e86b80a1f49af674b53f419c",
       "skillPath": "SKILL.md",
       "source": "danyuchn/asd-ste100-skill",
       "sourceType": "github",
       "sourceUrl": "https://github.com/danyuchn/asd-ste100-skill.git",
-      "updatedAt": "2026-12-19T16:37:50.215Z"
+      "updatedAt": "2026-12-20T09:40:38.097Z"
     },
     "clickhouse-best-practices": {
       "commit": "19b32426959fe67b692aa1ed944e2259c0a82a9e",

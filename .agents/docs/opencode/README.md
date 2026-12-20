@@ -489,6 +489,25 @@ layout before assuming project-scoped paths from documentation.
 - Prefer targeted inspection of these known paths over broad recursive searches
   in large directory trees
 
+## Session archive API
+
+Session archiving takes a top-level boolean. Send `{"archived": true}` as the
+`session.update` body. The CLI path is
+`opencode api session.update --param sessionID=<id> -d '{"archived":true}'`.
+
+The bundled SDK v2 types disagree. `SessionUpdateData.body` in
+`@opencode-ai/sdk` 1.19.6 declares `{ time: { archived?: number } }` and
+omits the top-level field. The server ignores that shape: it returns HTTP 200
+and leaves `time.archived` unset. Verified 2026-12-20 on OpenCode 2.6.0 with
+a scratch session and a `session.get` read-back. OpenCode 2.5.1 showed the
+same behavior when the mismatch was first recorded
+([#242](https://github.com/pedropombeiro/agent-friction/issues/242)).
+
+Treat bundled SDK types as possibly ahead of the running server. When an
+update field does not take effect, read the server's schema. A type-mismatch
+error names the expected type. A read-back shows what the server applied.
+Report success only from that evidence.
+
 ## Session working directory
 
 A session's working directory can be a path outside the repository, such as a temporary

@@ -87,6 +87,15 @@ incident.
 Plugin code changes need a real daemon restart. `opencode reload` does not
 re-import changed plugin modules.
 
+Env changes also need a real restart. The daemon inherits its `OPENCODE_*`
+variables from the shell that started it, and those variables come from
+`~/.config/mise/conf.d/opencode.toml`. Config hot-reload updates the config
+files, but the daemon keeps the environment it captured at startup. After a
+provider rename or a model-value edit, a stale daemon resolves `{env:...}`
+models against the old provider. It fails with `Model unavailable: <old name>`.
+Read the captured environment with
+`tr '\0' '\n' < /proc/<pid>/environ | grep OPENCODE_`.
+
 ## Web search
 
 OpenCode's built-in `websearch` tool uses the provider set by `websearch.provider`.

@@ -33,7 +33,7 @@ linux-x64 = { asset_pattern = "pandoc-*-linux-amd64.tar.gz" }
 # installed) on PATH at runtime. Since v2.0.0 it renders the terminal itself,
 # so ttyd is no longer needed.
 [tools."github:charmbracelet/vhs"]
-version = "2.0.0"
+version = "2.0.1"
 
 [tools."github:charmbracelet/vhs".platforms]
 linux-x64 = { asset_pattern = "vhs_*_Linux_x86_64.tar.gz" }

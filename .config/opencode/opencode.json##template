@@ -807,7 +807,7 @@
       },
       "models": {
         "local-only": {
-          "modelID": "splash/local-only",
+          "modelID": "lumen/local-only",
           "name": "Qwen4 35B-A3B (Local)",
           "capabilities": {
             "tools": true,
@@ -827,7 +827,7 @@
           "cost": [{ "input": 0, "output": 0, "cache": { "read": 0, "write": 0 } }]
         },
         "local-priority": {
-          "modelID": "splash/local-priority",
+          "modelID": "lumen/local-priority",
           "name": "Qwen4 35B-A3B (Local, cloud fallback)",
           "capabilities": {
             "tools": true,

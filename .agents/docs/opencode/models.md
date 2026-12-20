@@ -98,10 +98,10 @@ The NAS runs LUMEN as the always-on gateway for this model
 decides which remote peers connect through the UDM routing peer. The gateway
 serves three model IDs:
 
-- `splash/local-only`: the local model, with no cloud path.
-- `splash/local-priority`: the local model first. It falls back to OpenRouter
+- `lumen/local-only`: the local model, with no cloud path.
+- `lumen/local-priority`: the local model first. It falls back to OpenRouter
   `z-ai/glm-5.3-flash` when the laptop is unreachable.
-- `splash/cloud-fallback`: the internal fallback target. Not a client choice.
+- `lumen/cloud-fallback`: the internal fallback target. Not a client choice.
 
 `opencode.json##template` configures the direct `splash` provider on `Work` and
 the `lumen` gateway provider on `Personal` and `NAS`:
@@ -110,8 +110,8 @@ the `lumen` gateway provider on `Personal` and `NAS`:
   to `http://127.0.0.1:8000/v1` with the wire model `qwen4-35b-a3b`.
 - `Personal` and `NAS` define the `lumen` provider pointing to the gateway at
   `http://192.168.96.10:4000/v1`, exposing `lumen/local-only` (wire model
-  `splash/local-only`) and `lumen/local-priority` (wire model
-  `splash/local-priority`) in the picker.
+  `lumen/local-only`) and `lumen/local-priority` (wire model
+  `lumen/local-priority`) in the picker.
 - The models map key is the selectable ID, and `modelID` sets the wire model.
 - The gateway replaces `splash-forward`, an ad hoc socat container on the NAS
   (port 18989).

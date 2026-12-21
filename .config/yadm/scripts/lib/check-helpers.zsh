@@ -9,7 +9,7 @@ function print_op() {
 }
 
 function print_op_stay() {
-  printf "${CYAN}%-55s${NC} " "- $1..."
+  printf "${CYAN}%-76s${NC} " "- $1..."
 }
 
 function print_ok() {

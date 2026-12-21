@@ -87,6 +87,8 @@ def notice(mid, date, status):
         f"Merge request URL: {MR_URL}\r\n"
         "Branches: branch to main\r\nAuthor: Example\r\n\r\n-- \r\nFooter\r\n"
     )
+    if status == "discussions resolved":
+        text = f"\r\nAll discussions on merge request !7 were resolved by Example\r\n\r\n{MR_URL}\r\n\r\n-- \r\nFooter\r\n"
     return {
         "id": mid,
         "threadId": "t",
@@ -248,6 +250,48 @@ class GmailTriageTest(unittest.TestCase):
         self.assertEqual(result["read"], ["approval"])
         self.assertEqual(result["coverage"]["unclassified"], 2)
         self.assertIn("t", result["coverage"]["reasons"])
+
+    def test_merged_mr_with_obsolete_duo_status(self):
+        self.merged_mr_mail(
+            notice("resolved", 1, "discussions resolved"),
+            notice("auto-merge", 2, "set to auto-merge by Example"),
+            notice("merged", 3, "merged"),
+        )
+        body = (
+            "@pedropombeiro `GitLabDuo` approved this merge request after 2 fix runs. "
+            "The merge request is ready for the final review. "
+            "[The pipeline](https://gitlab.com/example/project/-/pipelines/42) still runs. "
+            "If it fails, a note here tells you whether Duo Developer starts a fix run for the failed jobs."
+        )
+        note = {
+            "id": 23,
+            "system": False,
+            "resolvable": False,
+            "created_at": "2026-12-18T18:00:00Z",
+            "author": {"username": "duo-developer-gitlab-org"},
+            "body": body,
+        }
+        for changed_note in (
+            {**note, "body": body + " Please check the deployment."},
+            {**note, "author": {"username": "example"}},
+            {**note, "created_at": "2026-12-18T19:00:00Z"},
+            {**note, "resolvable": True, "resolved": False},
+        ):
+            with self.subTest(changed_note=changed_note):
+                self.update(discussions=[{"notes": [changed_note]}])
+                preview = self.run_cli("collect", "--classify-merged")
+                self.assertEqual(preview["coverage"]["eligible"], 0)
+                if (
+                    changed_note["created_at"] == note["created_at"]
+                    and not changed_note["resolvable"]
+                ):
+                    self.assertIn(
+                        f"{MR_URL}#note_23", preview["classification"]["t"]["reason"]
+                    )
+
+        self.update(discussions=[{"notes": [note]}])
+        result = self.run_cli("apply", "--authorized", "--classify-merged")
+        self.assertEqual(result["read"], ["resolved", "auto-merge", "merged"])
 
     def test_apply_preserves_notices_if_discussion_evidence_is_incomplete(self):
         self.merged_mr_mail(notice("merge", 1, "merged"))

@@ -193,6 +193,22 @@ class GmailTriageTest(unittest.TestCase):
         self.run_cli("apply", "--plan", str(self.plan), success=False)
         self.assertFalse(any(call[2] for call in self.calls()))
 
+    def test_unread_trash_blocks_later_reads_in_preview(self):
+        messages = json.loads(self.mailbox.read_text())["messages"][:3]
+        messages[1]["labelIds"].append("TRASH")
+        self.update(messages=messages)
+
+        preview = self.make_plan(["read", "keep", "trash"])
+        expected = {"0": ["read", "trash"], "1": [], "2": ["trash"]}
+        self.assertEqual(preview["threads"]["t"]["writeOptions"], expected)
+        self.run_cli("collect", "--save-plan", str(self.plan))
+        cached = self.run_cli("collect")
+        self.assertEqual(cached["reused"], ["t"])
+        self.assertEqual(cached["threads"]["t"]["writeOptions"], expected)
+        result = self.run_cli("apply", "--authorized", "--plan", str(self.plan))
+        self.assertEqual(result["read"], ["0"])
+        self.assertEqual(result["trash"], ["2"])
+
     def test_apply_skips_changed_threads(self):
         self.make_plan(["read"] + ["keep"] * 11)
         state = json.loads(self.mailbox.read_text())

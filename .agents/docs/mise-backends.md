@@ -156,6 +156,17 @@ script was not run`. A PATH fallback to an npm-global bun can mask this
 failure outside project directories. With the option, bun's postinstall
 downloads the real glibc-linked binary, which runs on glibc 2.21.
 
+`allow_builds` applies per installed version, so the pin above covers only
+1.4.5. A repo that pins another bun version, such as 1.5.0 in a project
+`mise.toml`, triggers a fresh install without `allow_builds`, and that
+install contains the stub. Repair it without a reinstall by running the
+postinstall in the version's install directory:
+
+```sh
+cd ~/.local/share/mise/installs/bun/<version>/node_modules/bun
+node install.js
+```
+
 ### Shims and pipes
 
 `mise use -g bun@<version>` creates `~/.local/share/mise/shims/bun`, which

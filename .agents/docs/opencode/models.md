@@ -127,23 +127,29 @@ the `lumen` gateway provider on `Personal` and `NAS`:
   OpenCode service; that server checks the key. `Personal` and `NAS` need no
   credential: the gateway runs without auth and ignores keys, so the `lumen`
   provider works without a stored one.
-- Non-`Work` machines cap `limit.input` at 300k tokens so their 15% compaction
-  buffer compacts around 255k tokens instead of growing the host Mac's KV
-  cache.
+- Both `splash/local-only` and `lumen/local-*` cap `limit.context` at `278528`
+  and `limit.input` at `200000` tokens. The 15% compaction buffer compacts
+  around 170k tokens, which prevents KV cache exhaustion and cold-prefill
+  timeouts.
 - On the 64 GiB `Work` MacBook Pro, Splash runs
   `mlx-community/Swift-Qwen4-35B-A3B-oQ4e-mtp` with `--max-memory 29G`,
   `--max-context 278528`, `--kv-format nvfp4`, `--state-format bf16`,
-  `--gpu-share 50`, `--idle-release 5m`, `--no-webui`, `--persistent-cache`,
-  `--max-cache-disk 64G`, `--thinking-token-budget 12288`,
-  `--strict-thinking auto`, and `--served-model-name qwen4-35b-a3b` (default 4
-  concurrent requests; baseline provisioned by
-  `~/.config/yadm/scripts/defaults.sh##os.Darwin`). `nvfp4` stores
-  Qwen4-35B-A3B's native 4-bit KV format (~42% less KV memory than `int8`),
-  `--state-format bf16` halves active recurrent-state memory for running
-  requests, and the 12.2 GiB PLE n-gram table streams from SSD.
+  `--cache-history-spacing 4K`, `--gpu-share 75`, `--idle-release 30m`,
+  `--no-webui`, `--persistent-cache`, `--max-cache-disk 64G`,
+  `--reasoning-effort high`, `--thinking-token-budget 12288`,
+  `--strict-thinking auto`, and `--served-model-name qwen4-35b-a3b`.
+  `~/.config/yadm/scripts/defaults.sh##os.Darwin` provisions these defaults
+  with a concurrency of 4 requests. `nvfp4` stores Qwen4-35B-A3B's native
+  4-bit KV format (~42% less KV memory than `int8`), and `--state-format bf16`
+  halves active recurrent-state memory. `--cache-history-spacing 4K` halves
+  recurrent-state replay distance after prompt edits, and
+  `--reasoning-effort high` keeps the system prompt prefix constant from token
+  0. The 12.2 GiB PLE n-gram table streams from SSD.
   `--thinking-token-budget` closes thinking cleanly before OpenCode's 32k
   output limit if a turn rambles, and `--strict-thinking auto` prevents
-  tool-enabled turns from stopping mid-thought.
+  tool-enabled turns from stopping mid-thought. Hammerspoon (`sleepwake.lua`)
+  raises `gpu-share` to `100` through `POST /v1/gpu-share` when the displays
+  sleep and restores `75` on display wake or unlock.
 - To tune `--max-memory` for another model or Mac, examine
   `~/Library/Logs/Splash/server.log` after startup. Set the budget high enough
   that the log reports `Routed experts load with their layers` (100% resident

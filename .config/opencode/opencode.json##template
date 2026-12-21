@@ -785,7 +785,8 @@
             }
           },
           "limit": {
-            "context": 1048576,
+            "context": 278528,
+            "input": 200000,
             "output": 32768
           },
           "cost": [{ "input": 0, "output": 0, "cache": { "read": 0, "write": 0 } }]
@@ -820,8 +821,8 @@
             }
           },
           "limit": {
-            "context": 1048576,
-            "input": 300000,
+            "context": 278528,
+            "input": 200000,
             "output": 32768
           },
           "cost": [{ "input": 0, "output": 0, "cache": { "read": 0, "write": 0 } }]
@@ -840,8 +841,8 @@
             }
           },
           "limit": {
-            "context": 1048576,
-            "input": 300000,
+            "context": 278528,
+            "input": 200000,
             "output": 32768
           },
           "cost": [{ "input": 0, "output": 0, "cache": { "read": 0, "write": 0 } }]

@@ -17,6 +17,11 @@ M.webcamPort = "2"
 -- BusylightHTTP's local API; the nginx proxy on :18989 exposes it on the LAN.
 M.busylightUrl = "http://localhost:8989"
 
+-- Splash local LLM server API and dynamic GPU share targets (%).
+M.splashUrl = "http://127.0.0.1:8000"
+M.splashActiveGpuShare = 75
+M.splashIdleGpuShare = 100
+
 M.airpodsPattern = "AirPods"
 M.airpodsAddress = "ec-73-79-44-76-9d"
 M.dockedAudioDevice = "CalDigit TS4 Audio - Rear"

@@ -9,8 +9,66 @@ local M = {}
 local log = hs.logger.new("sleepwake", "info")
 local streamDeckPowered = true
 local iterm2BundleID = "com.googlecode.iterm2"
+local splashApiKey = nil
 
-local function task(path, args, callback) hs.task.new(path, callback, args):start() end
+-- Retain running tasks so they are not garbage-collected mid-run.
+M._tasks = {}
+
+local function task(path, args, callback)
+  local t
+  t = hs.task.new(path, function(...)
+    M._tasks[t] = nil
+    if callback then callback(...) end
+  end, args)
+  M._tasks[t] = true
+  t:start()
+  return t
+end
+
+local function postSplashGpuShare(percent, reason, apiKey)
+  local url = constants.splashUrl .. "/v1/gpu-share"
+  local body = hs.json.encode({ percent = percent })
+  local headers = {
+    ["Authorization"] = "Bearer " .. apiKey,
+    ["Content-Type"] = "application/json",
+  }
+  hs.http.asyncPost(url, body, headers, function(code, responseBody)
+    if code == 200 or code == 202 then
+      log.i("Splash gpu-share=" .. tostring(percent) .. "% [" .. reason .. "]")
+    elseif code == 401 then
+      splashApiKey = nil
+      log.w("Splash gpu-share rejected with 401; cleared cached API key")
+    elseif code < 0 then
+      log.i("Splash not reachable, skipping gpu-share=" .. tostring(percent) .. "% [" .. reason .. "]")
+    else
+      log.w(
+        "Splash gpu-share="
+          .. tostring(percent)
+          .. "% failed (status "
+          .. tostring(code)
+          .. "): "
+          .. tostring(responseBody)
+      )
+    end
+  end)
+end
+
+local function setSplashGpuShare(percent, reason)
+  if splashApiKey then
+    postSplashGpuShare(percent, reason, splashApiKey)
+    return
+  end
+  task("/usr/bin/security", { "find-generic-password", "-s", "Splash", "-a", "API key", "-w" }, function(exitCode, out)
+    if exitCode ~= 0 or not out then
+      log.i("Splash Keychain API key not found, skipping gpu-share=" .. tostring(percent) .. "%")
+      return
+    end
+    local key = out:gsub("%s+$", "")
+    if key == "" then return end
+    splashApiKey = key
+    postSplashGpuShare(percent, reason, key)
+  end)
+end
 
 local function streamDeckOff()
   if not streamDeckPowered then return end
@@ -79,6 +137,7 @@ end
 local function onUnlock()
   log.i("onUnlock")
   streamDeckPowered = true
+  setSplashGpuShare(constants.splashActiveGpuShare, "screensDidUnlock")
   M.restoreServices()
   M._unlockFocusTimer = hs.timer.doAfter(3, function()
     M._unlockFocusTimer = nil
@@ -93,6 +152,7 @@ end
 function M.displaysleep()
   log.i("displaysleep triggered")
   streamDeckOff()
+  setSplashGpuShare(constants.splashIdleGpuShare, "displaysleep")
   if hs.spotify.isPlaying() then
     hs.spotify.pause()
     log.i("Paused Spotify")
@@ -124,6 +184,9 @@ M._caffeinateWatcher = hs.caffeinate.watcher.new(function(event)
     onSleep()
   elseif event == hs.caffeinate.watcher.screensDidSleep then
     streamDeckOff()
+    setSplashGpuShare(constants.splashIdleGpuShare, "screensDidSleep")
+  elseif event == hs.caffeinate.watcher.screensDidWake then
+    setSplashGpuShare(constants.splashActiveGpuShare, "screensDidWake")
   elseif event == hs.caffeinate.watcher.screensDidUnlock then
     onUnlock()
   end

@@ -96,6 +96,20 @@ models against the old provider. It fails with `Model unavailable: <old name>`.
 Read the captured environment with
 `tr '\0' '\n' < /proc/<pid>/environ | grep OPENCODE_`.
 
+The macOS desktop server can also start with a minimal PATH
+(`/usr/bin:/bin:/usr/sbin:/sbin`). Desktop loads the login shell environment
+before it starts the service, and a probe that times out leaves the session
+on launchd's minimal PATH
+([#62732](https://github.com/anomalyco/opencode/issues/62732), still open;
+the nushell skip variant is fixed by
+[#71670](https://github.com/anomalyco/opencode/pull/71670)). Server-side
+plugins then fail with `command not found` for `gh` and `mise`, while the
+shell tool still finds them. Set a configured PATH to fix it: run
+`opencode service set env PATH "$PATH"` from a terminal, then
+`opencode service restart`. The setting persists because the service outlives
+the app. Verify with the `environ` read above: PATH must contain the tool
+directories.
+
 ## Web search
 
 OpenCode's built-in `websearch` tool uses the provider set by `websearch.provider`.

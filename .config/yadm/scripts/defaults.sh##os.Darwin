@@ -359,14 +359,17 @@ defaults write macos-wakatime.WakaTime wakatime_monitored_apps -array \
 if [[ ${machine_class} == 'Work' ]] && [ -d /Applications/Splash.app ]; then
   defaults write ai.inco.splash model -string "mlx-community/Swift-Qwen4-35B-A3B-oQ4e-mtp"
   defaults write ai.inco.splash launchOptions -dict \
+    "--gpu-share" -string "50" \
     "--idle-release" -string "5m" \
     "--kv-format" -string "nvfp4" \
     "--max-cache-disk" -string "64G" \
     "--max-concurrent-requests" -string "2" \
+    "--max-context" -string "278528" \
     "--max-memory" -string "27G" \
     "--no-webui" -string "true" \
     "--persistent-cache" -string "true" \
     "--served-model-name" -string "qwen4-35b-a3b" \
+    "--state-format" -string "bf16" \
     "--strict-thinking" -string "auto" \
     "--thinking-token-budget" -string "12288"
 fi

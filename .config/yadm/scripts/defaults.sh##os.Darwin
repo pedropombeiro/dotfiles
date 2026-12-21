@@ -363,9 +363,8 @@ if [[ ${machine_class} == 'Work' ]] && [ -d /Applications/Splash.app ]; then
     "--idle-release" -string "5m" \
     "--kv-format" -string "nvfp4" \
     "--max-cache-disk" -string "64G" \
-    "--max-concurrent-requests" -string "2" \
     "--max-context" -string "278528" \
-    "--max-memory" -string "27G" \
+    "--max-memory" -string "29G" \
     "--no-webui" -string "true" \
     "--persistent-cache" -string "true" \
     "--served-model-name" -string "qwen4-35b-a3b" \

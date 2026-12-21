@@ -131,12 +131,12 @@ the `lumen` gateway provider on `Personal` and `NAS`:
   buffer compacts around 255k tokens instead of growing the host Mac's KV
   cache.
 - On the 64 GiB `Work` MacBook Pro, Splash runs
-  `mlx-community/Swift-Qwen4-35B-A3B-oQ4e-mtp` with `--max-memory 27G`,
+  `mlx-community/Swift-Qwen4-35B-A3B-oQ4e-mtp` with `--max-memory 29G`,
   `--max-context 278528`, `--kv-format nvfp4`, `--state-format bf16`,
-  `--gpu-share 50`, `--max-concurrent-requests 2`, `--idle-release 5m`,
-  `--no-webui`, `--persistent-cache`, `--max-cache-disk 64G`,
-  `--thinking-token-budget 12288`, `--strict-thinking auto`, and
-  `--served-model-name qwen4-35b-a3b` (baseline provisioned by
+  `--gpu-share 50`, `--idle-release 5m`, `--no-webui`, `--persistent-cache`,
+  `--max-cache-disk 64G`, `--thinking-token-budget 12288`,
+  `--strict-thinking auto`, and `--served-model-name qwen4-35b-a3b` (default 4
+  concurrent requests; baseline provisioned by
   `~/.config/yadm/scripts/defaults.sh##os.Darwin`). `nvfp4` stores
   Qwen4-35B-A3B's native 4-bit KV format (~42% less KV memory than `int8`),
   `--state-format bf16` halves active recurrent-state memory for running

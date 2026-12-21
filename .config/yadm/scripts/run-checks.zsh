@@ -31,9 +31,14 @@ for check in "${checks[@]}"; do
     continue
   fi
   topic=${check_topics[${check:t}]}
-  if [[ -n "$topic" && "$topic" != "$last_topic" ]]; then
-    print_section "$topic"
+  if [[ -n "$topic" ]]; then
+    [[ "$topic" != "$last_topic" ]] && print_section "$topic"
     last_topic=$topic
+  elif [[ -n "$last_topic" ]]; then
+    # A bare module ends the current heading group: the blank line keeps its
+    # output from reading as part of the preceding topic.
+    echo
+    last_topic=
   fi
   if "$check"; then
     continue

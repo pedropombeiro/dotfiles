@@ -160,8 +160,8 @@ git:
   mainBranches:
     - master
     - main
-  # Prefix to use when skipping hooks. E.g. if set to 'WIP', then pre-commit hooks will be skipped when the commit message starts with 'WIP'
-  skipHookPrefix: WIP
+  skipHookPrefixes:
+    - WIP # Prefix to use when skipping hooks. E.g. if set to 'WIP', then pre-commit hooks will be skipped when the commit message starts with 'WIP'
   # If true, periodically fetch from remote
   autoFetch: false
   # If true, periodically refresh files and submodules

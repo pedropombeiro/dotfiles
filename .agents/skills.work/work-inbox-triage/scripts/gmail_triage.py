@@ -357,8 +357,25 @@ def mr_identity(message):
     )
 
 
+def obsolete_duo_status(note, mr_url):
+    if note["author"]["username"] != "duo-developer-gitlab-org":
+        return False
+    project_url = mr_url.split("/-/merge_requests/", 1)[0]
+    return (
+        re.fullmatch(
+            rf"@{WORK_GITLAB_USER} `GitLabDuo` approved this merge request "
+            r"(?:without a fix run|after [1-9][0-9]* fix runs?)\. "
+            r"The merge request is ready for the final review\. "
+            rf"\[The pipeline\]\({re.escape(project_url)}/-/pipelines/[1-9][0-9]*\) still runs\. "
+            r"If it fails, a note here tells you whether Duo Developer starts a fix run for the failed jobs\.",
+            note["body"].strip(),
+        )
+        is not None
+    )
+
+
 def merged_mr_blocker(identity, get):
-    project, iid, _, _ = identity
+    project, iid, _, url = identity
     endpoint = f"projects/{project}/merge_requests/{iid}"
     try:
         mr = get(endpoint)
@@ -387,8 +404,10 @@ def merged_mr_blocker(identity, get):
                         note["body"],
                         re.IGNORECASE,
                     )
+                    and not obsolete_duo_status(note, url)
                 ):
-                    return "A standalone mention needs review."
+                    note_url = f"{url}#note_{note['id']}"
+                    return f"A standalone mention needs review: {note_url}"
     except (
         OSError,
         subprocess.SubprocessError,
@@ -418,6 +437,10 @@ def routine_merge_notice(message, identity):
     )
     lines = [line.strip() for line in body.decode("utf-8").splitlines() if line.strip()]
     _, iid, _, url = identity
+    if len(lines) >= 2 and re.fullmatch(
+        rf"All discussions on merge request !{iid} were resolved by .+", lines[0]
+    ):
+        return lines[1] == url and (len(lines) == 2 or lines[2] == "--")
     if len(lines) < 4 or not re.fullmatch(
         rf"Merge request !{iid} was (?:merged|(?:approved|set to auto-merge) by .+)",
         lines[0],

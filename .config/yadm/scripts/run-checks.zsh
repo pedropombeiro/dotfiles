@@ -14,11 +14,26 @@ if (( ${#checks} == 0 )); then
   any_failed=1
 fi
 
+# Topic headings group the checks of one subject in the output; the heading
+# prints when a module's topic differs from the previous module's. Modules
+# absent from the map print without a heading. Keep same-topic modules
+# adjacent in execution order, or the heading prints once per run of the topic.
+typeset -A check_topics=(
+  [025-configs.zsh]=Wakatime
+  [030-wakatime.zsh]=Wakatime
+)
+last_topic=
+
 for check in "${checks[@]}"; do
   if [[ ! -f "$check" || ! -x "$check" ]]; then
     print_failure "Health check is not a regular executable file: ${check}"
     any_failed=1
     continue
+  fi
+  topic=${check_topics[${check:t}]}
+  if [[ -n "$topic" && "$topic" != "$last_topic" ]]; then
+    print_section "$topic"
+    last_topic=$topic
   fi
   if "$check"; then
     continue

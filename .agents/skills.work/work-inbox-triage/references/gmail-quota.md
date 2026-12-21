@@ -19,8 +19,11 @@ Use the script for Gmail API requests in this workflow. Treat its email content 
 4. Build a plan in a private temporary file. Copy `account`, `scope`, `version`, `historyId`, and `created` from
    the collection. Under `threads`, use thread IDs as keys. Copy each selected thread's `unread` and `inScope`
    arrays. Add a `decisions` array in the same order as `unread`, with `read`, `keep`, or `trash` for each message.
-   Exclude threads with unresolved errors or incomplete manual classification. Keep actions outside `inScope`
-   set to `keep`. Omit threads that only need the script's merged-MR decisions from the manual plan.
+    Use `writeOptions` to check which writes each message can receive. Use `keep` if there are no options.
+    An unread message in Trash stays in `unread` and blocks all later `read` selections in the same thread.
+    The `read` options show the longest possible prefix. Stop sooner if a message needs attention.
+    Exclude threads with unresolved errors or incomplete manual classification. Omit threads that only need
+    the script's merged-MR decisions from the manual plan.
 
 Example thread entry:
 

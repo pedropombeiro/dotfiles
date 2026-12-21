@@ -246,6 +246,20 @@ def plan_header(profile, scope):
     }
 
 
+def write_eligible(item, in_scope):
+    return item["id"] in in_scope and "TRASH" not in item["labels"]
+
+
+def write_options(entry):
+    options = {}
+    prefix = True
+    for item in entry["unread"]:
+        eligible = write_eligible(item, entry["inScope"])
+        prefix = prefix and eligible
+        options[item["id"]] = ([READ] if prefix else []) + ([TRASH] if eligible else [])
+    return options
+
+
 def validate(plan, header):
     if (
         any(plan[key] != header[key] for key in ("account", "scope", "version"))
@@ -275,9 +289,7 @@ def validate(plan, header):
                 raise GmailError(
                     "Mark-as-read IDs must form the start of the unread thread."
                 )
-            if action != KEEP and (
-                item["id"] not in entry["inScope"] or "TRASH" in item["labels"]
-            ):
+            if action != KEEP and not write_eligible(item, entry["inScope"]):
                 raise GmailError(
                     "Gmail plan includes a write outside its eligible scope."
                 )
@@ -306,7 +318,7 @@ def collect(gmail, cache, header, *, classify=False):
     threads, errors = {}, {}
     for tid, ids in unread.items():
         if tid in reused:
-            threads[tid] = reused[tid]
+            threads[tid] = {**reused[tid], "writeOptions": write_options(reused[tid])}
             continue
         try:
             thread = gmail.thread(tid, "metadata")
@@ -314,6 +326,7 @@ def collect(gmail, cache, header, *, classify=False):
             metadata = {message["id"]: message for message in thread["messages"]}
             threads[tid] = {
                 **state,
+                "writeOptions": write_options(state),
                 "metadata": [metadata[item["id"]] for item in state["unread"]],
             }
         except ScopeError:
@@ -483,8 +496,7 @@ def classify_merged_mail(gmail, threads, get=gitlab_api):
                 mid = item["id"]
                 prefix = (
                     prefix
-                    and mid in entry["inScope"]
-                    and "TRASH" not in item["labels"]
+                    and READ in entry["writeOptions"][mid]
                     and mr_identity(messages[mid]) == identity
                     and routine_merge_notice(messages[mid], identity)
                 )

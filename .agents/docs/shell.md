@@ -282,6 +282,22 @@ new shell:
 rm ~/.local/share/atuin/init.zsh
 ```
 
+#### Slow interactive search (sqlite_stat1)
+
+When Ctrl-R shows an empty list for seconds before it populates, the history
+database lacks planner statistics. Check first:
+
+```sh
+sqlite3 ~/.local/share/atuin/history.db "select count(*) from sqlite_stat1"
+```
+
+A count of 0 means `ANALYZE;` never ran. Run it on the database. Atuin 18.29
+runs `ANALYZE` on rebuild ([atuinsh/atuin#5012](https://github.com/atuinsh/atuin/pull/5012)),
+so databases created before that upgrade stay unanalyzed. The daemon index
+speeds up typed queries only; the empty initial query runs SQL against
+history.db client-side, so missing statistics slow every open. Interactive-open
+latency itself remains upstream work (atuinsh/atuin#2919).
+
 ### Agent history (Alt-R)
 
 Since Atuin 18.14 ([atuinsh/atuin#3397](https://github.com/atuinsh/atuin/pull/3397)),

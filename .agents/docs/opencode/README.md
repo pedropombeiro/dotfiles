@@ -448,6 +448,29 @@ forwarding all look healthy. This error pattern cost a full diagnosis cycle
 before the ATS cause surfaced. The NAS OpenCode service serves plain HTTP on
 port 49374 and has no TLS plan, so the phone uses `http://192.168.96.10:49374`.
 
+### Home LAN fallback
+
+When the phone is off the mesh and both devices share the home network,
+`dev.mise.opencode-home-forward` relays the Mac's home LAN IP to the same
+loopback service. The wrapper binds only while the default-route interface
+holds an address with the `192.168.96.` prefix (`HOME_FORWARD_PREFIX`), so
+the port never appears on office or travel networks, and access stays
+password-gated. The phone must use the main SSID; guest isolation blocks
+the bind.
+
+Pair the phone at home:
+
+```sh
+lan_ip=$(ipconfig getifaddr "$(route -n get default | sed -n 's/.*interface: \([a-z0-9]*\).*/\1/p')")
+port=$(opencode service status | sed 's|.*:||')
+opencode pair --url "http://${lan_ip}:${port}"
+```
+
+Keep a static lease for the MacBook in the UDM: a DHCP change moves the LAN
+IP, the forwarder rebinds, and the phone must re-pair. The posture check is
+`~/.config/yadm/scripts/checks.d/092-opencode-home-forward.zsh##os.Darwin,class.Personal`
+and the forwarder log is in `~/.local/state/opencode-home-forward/forward.log`.
+
 ## Commit message generator
 
 `~/.local/bin/git-ai-commit-msg` backs Lazygit's `Ctrl+G` command. It calls

@@ -1,0 +1,71 @@
+#!/usr/bin/env zsh
+
+set -o pipefail
+setopt EXTENDED_GLOB
+source "${${(%):-%x}:A:h:h}/lib/check-helpers.zsh"
+
+# Laptop home-LAN posture: a socat forwarder relays the home LAN IP's
+# OpenCode port to the loopback service, guarded to the home subnet so the
+# port never appears on networks outside home (the service cannot bind the
+# LAN IP itself; the wrapper rebinds when DHCP moves the address).
+
+port=${HOME_CHECK_PORT:-49374}
+prefix=${HOME_CHECK_PREFIX:-192.168.96.}
+# mise bootstraps launchd agents under the dev.mise. label prefix.
+agent_label=dev.mise.opencode-home-forward
+
+# The default-route interface carries the address the guard matches.
+ifc=$(/sbin/route -n get default 2>/dev/null | sed -n 's/.*interface: \([a-z0-9]*\).*/\1/p')
+lan_ip=$(/usr/sbin/ipconfig getifaddr "$ifc" 2>/dev/null) || lan_ip=
+
+print_op_stay "Checking home LAN forwarder"
+if [[ -z "$lan_ip" || ! "$lan_ip" == "$prefix"* ]]; then
+  print_ok "(skipped, not on the home LAN)"
+  exit 0
+fi
+print_ok "$lan_ip"
+
+listeners=$(lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)
+
+print_op_stay "Checking socat forwarder listens on the home LAN IP"
+if [[ "$listeners" == *"TCP ${lan_ip}:${port}"* ]]; then
+  print_ok
+else
+  print_failure "Nothing listens on ${lan_ip}:${port}; check the forwarder log in ~/.local/state/opencode-home-forward/forward.log"
+  print_warn "Restart the agent with: launchctl kickstart -k gui/\$(id -u)/$agent_label"
+  any_failed=1
+fi
+
+print_op_stay "Checking the forwarder runs under launchd"
+# launchctl prints `state = running`; older versions quoted the key.
+if launchctl print "gui/$(id -u)/$agent_label" 2>/dev/null | grep -Eq '"state" = "running"|state = running'; then
+  print_ok
+else
+  print_failure "launchd agent $agent_label is not running"
+  print_warn "Apply it with: mise bootstrap --only macos-launchd-agents --yes"
+  any_failed=1
+fi
+
+print_op_stay "Checking opencode service listens on loopback"
+status_line=$(opencode service status 2>/dev/null) || status_line=""
+if [[ "$status_line" != http://* ]]; then
+  print_ok "(skipped, OpenCode service not running)"
+elif [[ "$listeners" == *"TCP 127.0.0.1:${port}"* ]]; then
+  print_ok
+elif [[ "$listeners" == *"TCP [::1]:${port}"* ]]; then
+  # lsof prints the literal [::1] for an IPv6-only bind; localhost can
+  # resolve to [::1] first and leave the forwarder's IPv4 target dead.
+  print_failure "OpenCode service binds only the IPv6 loopback [::1]:${port}; the forwarder relays to 127.0.0.1, so home requests reach nothing"
+  print_warn "Fix with: opencode service set hostname 127.0.0.1 && opencode service restart"
+  any_failed=1
+elif [[ "$listeners" == *"TCP *:${port}"* ]]; then
+  print_failure "OpenCode service binds a wildcard address (0.0.0.0), exposing it on every Wi-Fi network"
+  print_warn "Fix with: opencode service set hostname 127.0.0.1 && opencode service restart"
+  any_failed=1
+else
+  print_failure "OpenCode service is up but not listening on 127.0.0.1:${port}"
+  print_warn "Fix with: opencode service set hostname 127.0.0.1 && opencode service restart"
+  any_failed=1
+fi
+
+exit "$any_failed"

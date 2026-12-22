@@ -113,6 +113,21 @@ class GitPruneTest < Minitest::Test
     refute_path_exists path
   end
 
+  def test_handles_glab_api_error_json_without_jq_errors
+    tree = git("rev-parse", "HEAD^{tree}")
+    tip = git("commit-tree", tree, "-p", @base, "-m", "Unpushed tip")
+    path = worktree("gitlab-unpushed", tip)
+    @env["MR_JSON"] = '{"message":"404 Commit Not Found"}'
+
+    ["1", "0"].each do |exit_code|
+      @env["MR_STATUS"] = exit_code
+      output, error = prune_with_stderr
+      assert_empty error
+      assert_includes output, "could not verify detached HEAD landed"
+      assert_path_exists path
+    end
+  end
+
   def test_still_prunes_merged_local_branch_and_its_worktree
     path = File.join(@root, "gitlab-branched")
     git("worktree", "add", "-q", "-b", "landed", path, @base)
@@ -134,7 +149,12 @@ class GitPruneTest < Minitest::Test
   end
 
   def prune(*args, cwd: @repo)
-    run_command("zsh", "-f", "-c", <<~'ZSH', "git-prune-test", FUNCTIONS, *args, cwd: cwd)
+    output, _error = prune_with_stderr(*args, cwd: cwd)
+    output
+  end
+
+  def prune_with_stderr(*args, cwd: @repo)
+    run_command_with_stderr("zsh", "-f", "-c", <<~'ZSH', "git-prune-test", FUNCTIONS, *args, cwd: cwd)
       fpath=($1 $fpath)
       shift
       autoload -Uz git_prune
@@ -145,8 +165,14 @@ class GitPruneTest < Minitest::Test
       }
       glab() {
         case $argv[-1] in
-          */versions) print -r -- "${MR_VERSIONS_JSON:-[]}" ;;
-          *) print -r -- "$MR_JSON" ;;
+          */versions)
+            printf '%s' "${MR_VERSIONS_JSON:-[]}"
+            return "${MR_VERSIONS_STATUS:-0}"
+            ;;
+          *)
+            printf '%s' "$MR_JSON"
+            return "${MR_STATUS:-0}"
+            ;;
         esac
       }
       lsof() {
@@ -158,8 +184,13 @@ class GitPruneTest < Minitest::Test
   end
 
   def run_command(*args, cwd:)
+    output, _error = run_command_with_stderr(*args, cwd: cwd)
+    output
+  end
+
+  def run_command_with_stderr(*args, cwd:)
     output, error, status = Open3.capture3(@env, *args, chdir: cwd)
     assert status.success?, "#{args.first} failed (#{status.exitstatus}): #{output}\n#{error}"
-    output.strip
+    [output.strip, error.strip]
   end
 end

@@ -97,7 +97,7 @@ done < <(git worktree list --porcelain -z)
 local -a branches candidates changed_paths mr_lines
 local branch upstream upstream_remote upstream_track default_ref
 local remote_url remote_host remote_project encoded_branch merge_base
-local mr_line mr_target landing_sha api_merge_base mr_merged
+local mr_line mr_target landing_sha api_json api_merge_base mr_merged
 local landing_candidates limit unpushed
 local work_landed glab_auth_status
 local glab_auth_checked=false
@@ -141,15 +141,16 @@ if [[ -n $gdk_root && ${main_worktree:A} == "${gdk_root:A}/gitlab" ]]; then
     case "$remote_url" in
       git@gitlab.com:gitlab-org/gitlab(|.git) | https://gitlab.com/gitlab-org/gitlab(|.git) | ssh://git@gitlab.com/gitlab-org/gitlab(|.git))
         # Commit membership alone does not establish that the detached tip was merged.
-        if mr_lines=("${(@f)$(
-          set -o pipefail
+        if api_json=$(
           glab api --hostname gitlab.com --paginate \
-            "projects/gitlab-org%2Fgitlab/repository/commits/$detached_head/merge_requests?state=merged" 2>/dev/null |
-            jq -r --arg target "$default_branch" '
-              .[] | select(.state == "merged" and .target_branch == $target)
-              | select(.sha | type == "string" and test("^[0-9a-f]{40}$")) as $mr
-              | ($mr.merge_commit_sha, $mr.squash_commit_sha) | strings | select(test("^[0-9a-f]{40}$"))
-              | [($mr.iid // "-"), $mr.sha, .] | @tsv'
+            "projects/gitlab-org%2Fgitlab/repository/commits/$detached_head/merge_requests?state=merged" 2>/dev/null
+        ) && mr_lines=("${(@f)$(
+          jq -r --arg target "$default_branch" '
+            arrays[] | objects
+            | select(.state == "merged" and .target_branch == $target)
+            | select(.sha | type == "string" and test("^[0-9a-f]{40}$")) as $mr
+            | ($mr.merge_commit_sha, $mr.squash_commit_sha) | strings | select(test("^[0-9a-f]{40}$"))
+            | [($mr.iid // "-"), $mr.sha, .] | @tsv' <<< "$api_json"
         )}"); then
           for mr_line in "${mr_lines[@]}"; do
             IFS=$'\t' read -r mr_iid mr_head landing_sha <<< "$mr_line"
@@ -161,12 +162,11 @@ if [[ -n $gdk_root && ${main_worktree:A} == "${gdk_root:A}/gitlab" ]]; then
 
             # Require the published revision to still be in the final source history.
             [[ $mr_iid == <-> ]] && git merge-base --is-ancestor "$detached_head" "$mr_head" 2>/dev/null || continue
-            if (
-              set -o pipefail
+            if api_json=$(
               glab api --hostname gitlab.com --paginate \
-                "projects/gitlab-org%2Fgitlab/merge_requests/$mr_iid/versions" 2>/dev/null |
-                jq -e -s --arg head "$detached_head" 'any(.[][]; .head_commit_sha == $head)' >/dev/null
-            ); then
+                "projects/gitlab-org%2Fgitlab/merge_requests/$mr_iid/versions" 2>/dev/null
+            ) && jq -e -s --arg head "$detached_head" \
+              'any(.[] | arrays[] | objects; .head_commit_sha == $head)' >/dev/null <<< "$api_json"; then
               detached_landed[$worktree_path]='matches published revision of merged MR'
               break
             fi
@@ -278,9 +278,13 @@ for branch in "${branches[@]}"; do
   if print -r -- "$glab_auth_status" | grep -q "^[[:space:]]*$remote_host$"; then
     encoded_branch=${branch//\//%2F}
     print -r -- "${cyan}🔎 $branch: checking merged MRs${reset}"
-    mr_lines=("${(@f)$(glab api --hostname "$remote_host" \
-      "projects/${remote_project//\//%2F}/merge_requests?source_branch=$encoded_branch&state=merged" 2>/dev/null |
-      jq -r '.[] | [.target_branch, (.squash_commit_sha // ""), (.merge_commit_sha // "")] | @tsv')}")
+    mr_lines=()
+    if api_json=$(glab api --hostname "$remote_host" \
+      "projects/${remote_project//\//%2F}/merge_requests?source_branch=$encoded_branch&state=merged" 2>/dev/null); then
+      mr_lines=("${(@f)$(
+        jq -r 'arrays[] | objects | [.target_branch, (.squash_commit_sha // ""), (.merge_commit_sha // "")] | @tsv' <<< "$api_json"
+      )}")
+    fi
 
     for mr_line in "${mr_lines[@]}"; do
       [[ -n $mr_line ]] || continue
@@ -293,9 +297,11 @@ for branch in "${branches[@]}"; do
       if git show-ref --verify --quiet "refs/remotes/$upstream_remote/$mr_target"; then
         git merge-base --is-ancestor "$landing_sha" "$upstream_remote/$mr_target" || continue
       else
-        api_merge_base=$(glab api --hostname "$remote_host" \
-          "projects/${remote_project//\//%2F}/repository/merge_base?refs[]=$landing_sha&refs[]=${mr_target//\//%2F}" 2>/dev/null |
-          jq -r '.id // empty')
+        api_merge_base=''
+        if api_json=$(glab api --hostname "$remote_host" \
+          "projects/${remote_project//\//%2F}/repository/merge_base?refs[]=$landing_sha&refs[]=${mr_target//\//%2F}" 2>/dev/null); then
+          api_merge_base=$(jq -r 'objects | .id // empty' <<< "$api_json")
+        fi
         [[ $api_merge_base == "$landing_sha" ]] || continue
       fi
 

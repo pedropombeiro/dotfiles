@@ -342,6 +342,9 @@ repositories often, so the remote is frequently ahead.
 
 1. Before committing on a shared trunk, run `pull --rebase --autostash`. Rebasing before the
    commit exists avoids re-signing it, which would prompt 1Password again.
+1. Autostash does not restore the index: added files stay staged, but modifications to
+   existing files come back unstaged. Re-check `yadm diff --cached --stat` and re-stage the
+   missing files before you commit.
 1. Review the incoming commits, then commit and push.
 1. If the push is still rejected with `fetch first`, run `pull --rebase --autostash` once, review
    the incoming commits, and push again.

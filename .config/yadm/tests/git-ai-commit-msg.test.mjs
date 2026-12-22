@@ -257,6 +257,7 @@ test("routes public branch with verified public issue to OPENCODE_FAST_MODEL", a
   });
   const res = runCommitMsg(ctx, SAMPLE_DIFF);
   assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stderr, /backend: opencode \(google-vertex\/gemini-4-hydrogen\)/);
   const captured = JSON.parse(
     execFileSync("cat", [ctx.captureFile], { encoding: "utf8" }),
   );
@@ -473,6 +474,7 @@ test("lumen models use the direct gateway path without opencode", (t) => {
     OPENCODE_FAST_MODEL: "lumen/local-priority",
   });
   assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stderr, /backend: direct \(lumen\/local-priority\)/);
   assert.match(res.stdout, /^feat\(scope\): test commit message\n$/);
   assert.ok(!existsSync(ctx.attemptsFile));
   const log = readFileSync(ctx.curlLog, "utf8");

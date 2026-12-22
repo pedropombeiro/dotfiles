@@ -356,6 +356,7 @@ responsefile="$run_dir/response.json"
 errfile="$run_dir/stderr"
 
 if [ -n "$direct_base" ]; then
+  echo "backend: direct ($model)" >&2
   jq -nc --arg prompt "$prompt" --arg model "$direct_wire" \
     --rawfile diff "$tmpfile" --rawfile status "$statusfile" '
     {
@@ -415,6 +416,7 @@ if [ -n "$direct_base" ]; then
     exit 1
   fi
 else
+  echo "backend: opencode ($model)" >&2
   # Stateless generation uses the shared server's provider configuration without
   # a session, agent tools, or session instructions. No archive or cleanup API is
   # needed. Read the diff from a file when constructing the JSON request.

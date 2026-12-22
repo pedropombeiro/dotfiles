@@ -283,8 +283,6 @@ cask "google-earth-pro"
 cask "gyroflow"
 # Desktop automation application
 cask "hammerspoon"
-# Speech to text application
-cask "handy"
 # Tool for multi-language users
 cask "input-source-pro"
 # System monitoring app

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   chmodSync,
+  existsSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -24,6 +25,7 @@ function setupTestEnv(t, opts = {}) {
   const repoDir = path.join(dir, opts.repoSubdir ?? "repo");
   const captureFile = path.join(dir, "captured-request.json");
   const attemptsFile = path.join(dir, "attempts.jsonl");
+  const curlLog = path.join(dir, "curl.log");
   execFileSync("mkdir", ["-p", binDir, repoDir]);
 
   // Stub opencode CLI to record the JSON payload passed to `--data`.
@@ -65,6 +67,39 @@ printf '%s\\n' '{"data":{"text":"feat(scope): test commit message"}}'
 `,
   );
   chmodSync(opencodeStub, 0o755);
+
+  // Stub curl to record direct-path requests and emulate gateway replies.
+  const curlStub = path.join(binDir, "curl");
+  writeFileSync(
+    curlStub,
+    `#!/usr/bin/env sh
+url=""
+out=""
+data_file=""
+auth=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+  -o) out="$2"; shift 2 ;;
+  -w) shift 2 ;;
+  -m) shift 2 ;;
+  -sS) shift ;;
+  -H) case "$2" in Authorization:*) auth=set ;; esac; shift 2 ;;
+  -d) data_file="\${2#@}"; shift 2 ;;
+  *) url="$1"; shift ;;
+  esac
+done
+printf 'url=%s\\nauth=%s\\ndata=%s\\n' "$url" "$auth" "$(cat "$data_file" 2>/dev/null | tr -d '\\n')" >> "${curlLog}"
+attempt=$(grep -c '^url=' "${curlLog}" | tr -d ' ')
+if [ "$attempt" -le ${opts.gatewayFailAttempts ?? 0} ]; then
+  printf '%s\\n' '{"error":{"message":"upstream unavailable"}}' > "$out"
+  printf '503'
+  exit 0
+fi
+printf '%s\\n' '{"choices":[{"message":{"content":"feat(scope): test commit message"}}]}' > "$out"
+printf '200'
+`,
+  );
+  chmodSync(curlStub, 0o755);
 
   // Stub ping for deterministic online/offline simulation.
   const pingStub = path.join(binDir, "ping");
@@ -114,7 +149,7 @@ printf '%s\\n' '{"iid":111,"confidential":false,"labels":[]}'
     });
   }
 
-  return { dir, binDir, repoDir, captureFile, attemptsFile };
+  return { dir, binDir, repoDir, captureFile, attemptsFile, curlLog };
 }
 
 function runCommitMsg({ binDir, repoDir }, diffText, extraEnv = {}) {
@@ -430,4 +465,72 @@ index 1111111..2222222 100644
     providerID: "gitlab",
     id: "duo-chat-gpt-6-luna",
   });
+});
+
+test("lumen models use the direct gateway path without opencode", (t) => {
+  const ctx = setupTestEnv(t, { branch: "main" });
+  const res = runCommitMsg(ctx, SAMPLE_DIFF, {
+    OPENCODE_FAST_MODEL: "lumen/local-priority",
+  });
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /^feat\(scope\): test commit message\n$/);
+  assert.ok(!existsSync(ctx.attemptsFile));
+  const log = readFileSync(ctx.curlLog, "utf8");
+  assert.match(
+    log,
+    /^url=http:\/\/192\.168\.96\.10:4000\/v1\/chat\/completions$/m,
+  );
+  const data = JSON.parse(log.match(/^data=(.*)$/m)[1]);
+  assert.equal(data.model, "lumen/local-priority");
+  assert.deepEqual(data.chat_template_kwargs, { enable_thinking: false });
+  assert.match(data.messages[0].content, /Staged name\/status metadata/);
+});
+
+test("splash models map to the loopback wire model and send the API key", (t) => {
+  const ctx = setupTestEnv(t, { branch: "main" });
+  const res = runCommitMsg(ctx, SAMPLE_DIFF, {
+    OPENCODE_FAST_MODEL: "splash/local-only",
+    SPLASH_API_KEY: "test-key",
+  });
+  assert.equal(res.status, 0, res.stderr);
+  assert.ok(!existsSync(ctx.attemptsFile));
+  const log = readFileSync(ctx.curlLog, "utf8");
+  assert.match(log, /^url=http:\/\/127\.0\.0\.1:8000\/v1\/chat\/completions$/m);
+  assert.match(log, /^auth=set$/m);
+  assert.equal(JSON.parse(log.match(/^data=(.*)$/m)[1]).model, "qwen4-35b-a3b");
+});
+
+test("retries one gateway 5xx reply then succeeds", (t) => {
+  const ctx = setupTestEnv(t, {
+    branch: "main",
+    gatewayFailAttempts: 1,
+  });
+  const res = runCommitMsg(ctx, SAMPLE_DIFF, {
+    OPENCODE_FAST_MODEL: "lumen/local-only",
+  });
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /^feat\(scope\): test commit message\n$/);
+  assert.equal(readFileSync(ctx.curlLog, "utf8").match(/^url=/gm).length, 2);
+});
+
+test("honors base URL overrides and strips model variants on the direct path", (t) => {
+  const ctx = setupTestEnv(t, { branch: "main" });
+  const res = runCommitMsg(ctx, SAMPLE_DIFF, {
+    OPENCODE_FAST_MODEL: "lumen/local-priority#low",
+    LUMEN_BASE_URL: "http://127.0.0.1:9999/v1",
+  });
+  assert.equal(res.status, 0, res.stderr);
+  const log = readFileSync(ctx.curlLog, "utf8");
+  assert.match(log, /^url=http:\/\/127\.0\.0\.1:9999\/v1\/chat\/completions$/m);
+  assert.equal(JSON.parse(log.match(/^data=(.*)$/m)[1]).model, "lumen/local-priority");
+
+  const splashRes = runCommitMsg(ctx, SAMPLE_DIFF, {
+    OPENCODE_FAST_MODEL: "splash/local-only",
+    SPLASH_BASE_URL: "http://127.0.0.1:8899/v1",
+  });
+  assert.equal(splashRes.status, 0, splashRes.stderr);
+  assert.match(
+    readFileSync(ctx.curlLog, "utf8"),
+    /^url=http:\/\/127\.0\.0\.1:8899\/v1\/chat\/completions$/m,
+  );
 });

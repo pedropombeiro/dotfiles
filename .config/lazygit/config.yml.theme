@@ -545,7 +545,7 @@ customCommands:
         echo -n > {{ .SelectedWorktree.GitDir }}/LAZYGIT_PENDING_COMMIT
     loadingText: "Creating conventional commit..."
   - key: "<c-g>"
-    description: Generate commit message with opencode
+    description: Generate commit message
     prompts:
       - type: "menu"
         key: "Type"
@@ -592,10 +592,10 @@ customCommands:
       [ -n "$msg" ] || exit 1
       printf "%s\n" "$msg"
       printf "%s\n" "$msg" > "{{ .SelectedWorktree.GitDir }}/LAZYGIT_PENDING_COMMIT"
-    loadingText: "opencode is analyzing changes..."
+    loadingText: "Generating commit message..."
     context: files
     output: log
-    outputTitle: "Generated commit message with opencode"
+    outputTitle: "Generated commit message"
   - key: "B"
     description: "Open diff in Beyond Compare"
     context: "files"

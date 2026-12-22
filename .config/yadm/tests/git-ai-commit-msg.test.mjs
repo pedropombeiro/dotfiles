@@ -152,7 +152,7 @@ printf '%s\\n' '{"iid":111,"confidential":false,"labels":[]}'
   return { dir, binDir, repoDir, captureFile, attemptsFile, curlLog };
 }
 
-function runCommitMsg({ binDir, repoDir }, diffText, extraEnv = {}) {
+function runCommitMsg({ binDir, repoDir }, diffText, extraEnv = {}, extraArgs = []) {
   const env = {
     ...process.env,
     PATH: `${binDir}:${process.env.PATH}`,
@@ -164,7 +164,7 @@ function runCommitMsg({ binDir, repoDir }, diffText, extraEnv = {}) {
   if (!("OPENCODE_COMMIT_MODEL" in extraEnv)) {
     delete env.OPENCODE_COMMIT_MODEL;
   }
-  return spawnSync("sh", [scriptPath, "--no-commit"], {
+  return spawnSync("sh", [scriptPath, "--no-commit", ...extraArgs], {
     cwd: repoDir,
     input: diffText,
     env,
@@ -535,4 +535,60 @@ test("honors base URL overrides and strips model variants on the direct path", (
     readFileSync(ctx.curlLog, "utf8"),
     /^url=http:\/\/127\.0\.0\.1:8899\/v1\/chat\/completions$/m,
   );
+});
+
+function writeCommitlintConfig(repoDir, rules) {
+  writeFileSync(
+    path.join(repoDir, ".commitlintrc.json"),
+    `${JSON.stringify({ rules }, null, 2)}\n`,
+  );
+}
+
+test("offers the commitlint scope-enum in the prompt when the repo defines one", (t) => {
+  const ctx = setupTestEnv(t, { branch: "main" });
+  writeCommitlintConfig(ctx.repoDir, {
+    "type-enum": [2, "always", ["feat", "fix", "docs"]],
+    "scope-enum": [1, "always", ["git", "docs", "tool-usage"]],
+  });
+  const res = runCommitMsg(ctx, SAMPLE_DIFF);
+  assert.equal(res.status, 0, res.stderr);
+  const captured = JSON.parse(readFileSync(ctx.captureFile, "utf8"));
+  assert.match(
+    captured.prompt,
+    /Choose the most appropriate type \(feat, fix, docs\)/,
+  );
+  assert.match(
+    captured.prompt,
+    /The scope must be one of: git, docs, tool-usage/,
+  );
+});
+
+test("applies the scope-enum rule to --type messages too", (t) => {
+  const ctx = setupTestEnv(t, { branch: "main" });
+  writeCommitlintConfig(ctx.repoDir, {
+    "scope-enum": [1, "always", ["git", "docs"]],
+  });
+  const res = runCommitMsg(ctx, SAMPLE_DIFF, {}, ["--type", "fix"]);
+  assert.equal(res.status, 0, res.stderr);
+  const captured = JSON.parse(readFileSync(ctx.captureFile, "utf8"));
+  assert.match(
+    captured.prompt,
+    /The subject line must be 'fix\(<scope>\): <subject>'/,
+  );
+  assert.match(captured.prompt, /The scope must be one of: git, docs/);
+});
+
+test("leaves the scope free-form when the repo defines no scope-enum", (t) => {
+  const ctx = setupTestEnv(t, { branch: "main" });
+  writeCommitlintConfig(ctx.repoDir, {
+    "type-enum": [2, "always", ["feat", "fix"]],
+  });
+  const res = runCommitMsg(ctx, SAMPLE_DIFF);
+  assert.equal(res.status, 0, res.stderr);
+  const captured = JSON.parse(readFileSync(ctx.captureFile, "utf8"));
+  assert.match(
+    captured.prompt,
+    /Choose the most appropriate type \(feat, fix\)/,
+  );
+  assert.doesNotMatch(captured.prompt, /The scope must be one of/);
 });

@@ -1,4 +1,5 @@
 local audio = require("audio")
+local busylight = require("busylight")
 local constants = require("constants")
 local spaces = require("spaces")
 local usb = require("usb")
@@ -8,6 +9,7 @@ local M = {}
 
 local log = hs.logger.new("sleepwake", "info")
 local streamDeckPowered = true
+local screenLocked = false
 local iterm2BundleID = "com.googlecode.iterm2"
 local splashApiKey = nil
 
@@ -79,7 +81,7 @@ end
 
 local function onSleep()
   log.i("onSleep")
-  task("/usr/bin/killall", { "BusylightHTTP" })
+  busylight.stop("onSleep")
   streamDeckOff()
 end
 
@@ -106,7 +108,7 @@ function M.restoreServices()
   usb.power(constants.usbHub, constants.sharedPeripheralPort, "on")
 
   task("/opt/homebrew/bin/brew", { "services", "restart", "nginx" })
-  task("/usr/bin/open", { "-a", "BusylightHTTP" })
+  busylight.start("restoreServices")
 
   if hs.application.find("Elgato Control Center") then task("/usr/bin/killall", { "Elgato Control Center" }) end
 
@@ -182,12 +184,17 @@ M._caffeinateWatcher = hs.caffeinate.watcher.new(function(event)
 
   if event == hs.caffeinate.watcher.systemWillSleep then
     onSleep()
+  elseif event == hs.caffeinate.watcher.screensDidLock then
+    screenLocked = true
   elseif event == hs.caffeinate.watcher.screensDidSleep then
+    busylight.stop("screensDidSleep")
     streamDeckOff()
     setSplashGpuShare(constants.splashIdleGpuShare, "screensDidSleep")
   elseif event == hs.caffeinate.watcher.screensDidWake then
     setSplashGpuShare(constants.splashActiveGpuShare, "screensDidWake")
+    if not screenLocked then busylight.start("screensDidWake") end
   elseif event == hs.caffeinate.watcher.screensDidUnlock then
+    screenLocked = false
     onUnlock()
   end
 end)

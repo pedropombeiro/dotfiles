@@ -23,6 +23,7 @@ local micPollSeconds = 15
 local currentState = "unknown"
 local failures = 0
 local locked = false
+local screensAsleep = false
 local graceUntil = 0
 local fixing = false
 local pendingFix = nil
@@ -131,11 +132,43 @@ local function finishFix(reason)
   end)
 end
 
-local function busylightHTTPRunning()
-  for _, app in ipairs(hs.application.runningApplications()) do
-    if app:name() == "BusylightHTTP" then return true end
+local busylightBundleID = "com.plenom.BusylightHTTP"
+
+local function busylightHTTPRunning() return hs.application.get(busylightBundleID) ~= nil end
+
+function M.isDocked()
+  local docked = usbState()
+  return docked
+end
+
+function M.stop(reason)
+  reason = reason or "M.stop"
+  if not busylightHTTPRunning() then return false end
+  log.i("stopping BusylightHTTP [" .. reason .. "]")
+  task("/usr/bin/killall", { "BusylightHTTP" })
+  return true
+end
+
+function M.start(reason)
+  reason = reason or "M.start"
+  if not M.isDocked() then
+    log.i("undocked, skipping BusylightHTTP start [" .. reason .. "]")
+    return false
   end
-  return false
+  if busylightHTTPRunning() then return false end
+  log.i("starting BusylightHTTP [" .. reason .. "]")
+  graceUntil = os.time() + unlockGraceSeconds
+  task("/usr/bin/open", { "-g", "-a", "BusylightHTTP" })
+  return true
+end
+
+function M.reconcile(reason)
+  reason = reason or "M.reconcile"
+  if M.isDocked() and not locked and not screensAsleep then
+    M.start(reason)
+  else
+    M.stop(reason)
+  end
 end
 
 -- killall returns before the app exits; opening it too early only re-activates
@@ -238,7 +271,7 @@ local function onStateChange(state)
 
   failures = failures + 1
   if failures ~= failuresBeforeNotify then return end
-  if locked or fixing or os.time() < graceUntil then
+  if locked or screensAsleep or fixing or os.time() < graceUntil then
     -- Retry the notification on the next check.
     failures = failures - 1
     return
@@ -248,9 +281,11 @@ local function onStateChange(state)
 end
 
 runCheck = function(callback)
+  if (locked or screensAsleep) and not callback then return end
   local docked, present = usbState()
   if not docked then
     currentState = "undocked"
+    M.stop("undocked")
     onStateChange("undocked")
     if callback then callback("undocked") end
     return
@@ -269,10 +304,16 @@ function M.check() runCheck() end
 
 M._caffeinateWatcher = hs.caffeinate.watcher.new(function(event)
   local w = hs.caffeinate.watcher
-  if event == w.screensDidLock or event == w.systemWillSleep then
+  if event == w.screensDidSleep then
+    screensAsleep = true
+  elseif event == w.screensDidWake then
+    screensAsleep = false
+    if not locked then graceUntil = os.time() + unlockGraceSeconds end
+  elseif event == w.screensDidLock or event == w.systemWillSleep then
     locked = true
   elseif event == w.screensDidUnlock then
     locked = false
+    screensAsleep = false
     graceUntil = os.time() + unlockGraceSeconds
     M._unlockTimer = hs.timer.doAfter(unlockGraceSeconds, function()
       M._unlockTimer = nil
@@ -284,7 +325,16 @@ M._caffeinateWatcher:start()
 
 M._usbWatcher = hs.usb.watcher.new(function(event)
   local name = (event.productName or ""):upper()
-  if event.vendorID == busylightVendorID or name:find("BUSYLIGHT", 1, true) then
+  if event.vendorID == caldigitVendorID then
+    -- The CalDigit TS4 exposes multiple USB devices; debounce so we reconcile once.
+    if M._dockTimer then M._dockTimer:stop() end
+    local delay = event.eventType == "added" and 3 or 2
+    M._dockTimer = hs.timer.doAfter(delay, function()
+      M._dockTimer = nil
+      M.reconcile("dock " .. event.eventType)
+      runCheck()
+    end)
+  elseif event.vendorID == busylightVendorID or name:find("BUSYLIGHT", 1, true) then
     log.i("Busylight USB " .. event.eventType)
     -- Re-check once BusylightHTTP has had time to notice the change.
     M._usbTimer = hs.timer.doAfter(5, function()
@@ -297,6 +347,7 @@ M._usbWatcher:start()
 
 M._checkTimer = hs.timer.doEvery(checkInterval, runCheck)
 graceUntil = os.time() + unlockGraceSeconds
+M.reconcile("load")
 runCheck()
 
 return M

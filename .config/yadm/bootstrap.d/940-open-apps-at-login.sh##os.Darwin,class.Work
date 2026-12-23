@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
 apps=(
-  /Applications/BusylightHTTP.app
   /Applications/Contexts.app
   /Applications/eqMac.app
   /Applications/Lunar.app

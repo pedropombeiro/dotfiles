@@ -27,7 +27,6 @@
 # - switches back to the original branch if it still exists
 # - runs gdk cleanup and truncates large log files
 # - kills and restarts GDK, ensuring no orphaned sidekiq-cluster processes
-# - enables db sandbox if not already enabled
 # - regenerates schema if there are branch-specific migrations
 # - loads Rails environment to warm up the app
 #
@@ -245,7 +244,6 @@ _git_fsmonitor_stop
   # Ensure there are no orphaned sidekiq-cluster (https://gitlab.com/gitlab-org/gitlab-development-kit/-/issues/1455)
   pkill -lf 'sidekiq-cluster' || true
   gdk start
-  gdk sandbox status | grep -q 'enabled' || gdk sandbox enable
 
   _fgdku_step "schema & warmup"
   if [[ ${#BRANCH_MIGRATIONS[@]} -ne 0 ]]; then

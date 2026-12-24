@@ -1,6 +1,7 @@
 tap "adembc/tap", "https://github.com/Adembc/homebrew-tap", trusted: true
 tap "b00y0h/wakadash", trusted: true
 tap "borgbackup/tap", trusted: true
+tap "fxrdhan/tap", trusted: true
 tap "homebrew/bundle"
 tap "homebrew/services"
 tap "jarred-sumner/git-peek", trusted: true
@@ -60,8 +61,6 @@ brew "duti"
 brew "entr"
 # Perl lib for reading and writing EXIF metadata
 brew "exiftool"
-# Modern, maintained replacement for ls
-brew "eza"
 # Play, record, convert, and stream select audio and video codecs
 brew "ffmpeg"
 # Scriptable ping program for checking if multiple hosts are up
@@ -214,6 +213,8 @@ brew "yq"
 brew "yt-dlp"
 # Shell extension to navigate your filesystem faster
 brew "zoxide"
+# A modern, fast, and feature-rich replacement for ls written in Rust
+brew "fxrdhan/tap/lez"
 # git repo to local editor instantly
 brew "jarred-sumner/git-peek/git-peek"
 # Drop in replacement for ueberzug written in C++

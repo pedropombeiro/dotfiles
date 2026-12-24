@@ -3,6 +3,7 @@ tap "derailed/k9s", trusted: true
 tap "dteoh/sqa", trusted: true
 tap "evilmartians/lefthook", "https://github.com/evilmartians/homebrew-lefthook.git", trusted: true
 tap "fforster/gitlab-mcp", "https://gitlab.com/fforster/homebrew-gitlab-mcp.git", trusted: true
+tap "fxrdhan/tap", trusted: true
 tap "incoai/tap"
 tap "jarred-sumner/git-peek", trusted: true
 tap "jdx/tap", "https://github.com/jdx/homebrew-tap.git", trusted: true
@@ -91,8 +92,8 @@ brew "openssl@3"
 brew "epr"
 # Perl lib for reading and writing EXIF metadata
 brew "exiftool"
-# Modern, maintained replacement for ls
-brew "eza"
+# Fast, modern replacement for ls (maintained eza fork)
+brew "fxrdhan/tap/lez"
 # Simple, fast and user-friendly alternative to find
 brew "fd"
 # Play, record, convert, and stream select audio and video codecs

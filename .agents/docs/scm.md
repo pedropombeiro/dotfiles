@@ -102,6 +102,9 @@ personal identity applies, or verify `ppombeiro@gitlab.com` on GitHub first.
 5. Validate with `mise run dotfiles:lint` (or `yadm enter hk check --all` from `$HOME`) before
    committing (hooks also run automatically via hk on `yadm commit`). See [hk](hk.md).
 6. Commit with clear, descriptive messages
+7. Open the PR with `gh pr create --repo <owner>/<repo> --head <branch> --base <base>`.
+   `gh` cannot auto-detect the branch in the yadm worktree at `~`, so pass both flags
+   explicitly (agent-friction#278).
 
 ## Worktree output
 

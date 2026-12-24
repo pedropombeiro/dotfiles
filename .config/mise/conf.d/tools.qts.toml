@@ -35,7 +35,7 @@ node = "26.15.0"
 # glibc-linked binary, which runs on glibc 2.21.
 bun = { version = "1.5.0", allow_builds = ["bun"] }
 # Include the musl target for tools built from source on QTS.
-rust = { version = "1.100.1", profile = "minimal", targets = "x86_64-unknown-linux-musl" }
+rust = { version = "1.101.0", profile = "minimal", targets = "x86_64-unknown-linux-musl" }
 # greenlet's wheels need glibc 2.24+, so it builds from source here. Entware GCC's
 # fallback limits.h sets MB_LEN_MAX=1; load the libc limits first to satisfy glibc.
 "pipx:neovim-remote" = { version = "latest", install_env = { CPPFLAGS = "-include /opt/include/limits.h" } }

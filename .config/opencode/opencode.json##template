@@ -542,7 +542,7 @@
       }
     },
     "gitlab": {
-      "package": "aisdk:gitlab-ai-provider@6.25.1",
+      "package": "aisdk:gitlab-ai-provider@6.26.4",
       "settings": {
         "instanceUrl": "https://gitlab.com",
         "featureFlags": {

@@ -81,7 +81,7 @@ This dotfiles setup includes:
   - Custom color schemes
   - [Yazi](https://github.com/sxyazi/yazi) - blazing fast terminal file manager
   - [bat](https://github.com/sharkdp/bat) - cat clone with syntax highlighting
-  - [eza](https://github.com/eza-community/eza) - modern replacement for ls
+  - [lez](https://github.com/fxrdhan/lez) - fast, modern replacement for ls (maintained eza fork)
   - [btop](https://github.com/aristocratos/btop) - resource monitor
   - [grc](https://github.com/garabik/grc) - generic colouriser
 

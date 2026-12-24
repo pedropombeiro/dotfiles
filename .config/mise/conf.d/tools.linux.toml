@@ -14,7 +14,7 @@ go = "latest"
 # cat with syntax highlighting
 "aqua:sharkdp/bat" = "latest"
 # Modern ls replacement
-"aqua:eza-community/eza" = "latest"
+"github:fxrdhan/lez" = "latest"
 # The aqua backend only ships fzf. Add fzf-tmux for sesh's tmux popup picker.
 "aqua:junegunn/fzf" = { version = "latest", postinstall = '''
 if [ ! -f "$MISE_TOOL_INSTALL_PATH/fzf-tmux" ]; then

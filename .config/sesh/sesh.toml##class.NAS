@@ -10,7 +10,7 @@ import = [
 [url]
 history = 2000
 
-[tui]
+[picker]
 show_worktree_titles = true
 
 [default_session]

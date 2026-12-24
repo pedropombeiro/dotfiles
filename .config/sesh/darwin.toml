@@ -4,18 +4,18 @@
 name = "Downloads"
 path = "~/Downloads"
 startup_command = "yazi"
-preview_command = "eza --all --icons --color=always --sort=modified --reverse {}"
+preview_command = "lez --all --icons --color=always --sort=modified --reverse {}"
 
 [[session]]
 name = "Hammerspoon config"
 path = "~/.hammerspoon"
 startup_command = "nvim -c ':lua Snacks.picker.files()'"
-preview_command = "eza --all --git --icons --color=always {}"
+preview_command = "lez --all --git --icons --color=always {}"
 
 [[wildcard]]
 pattern = "~/Developer/github.com/pedropombeiro/*"
 disable_startup_command = true
-preview_command = "eza --all --git --icons --color=always {}"
+preview_command = "lez --all --git --icons --color=always {}"
 
 [[worktree]]
 repo = "pedropombeiro/opencode-plugins"

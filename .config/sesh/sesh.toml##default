@@ -14,4 +14,4 @@ show_worktree_titles = true
 
 [default_session]
 startup_command = "yazi"
-preview_command = "eza --all --git --icons --color=always {}"
+preview_command = "lez --all --git --icons --color=always {}"

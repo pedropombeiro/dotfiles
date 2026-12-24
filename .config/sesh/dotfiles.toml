@@ -23,7 +23,7 @@ startup_command = "nvim -c ':lua Snacks.picker.files()'"
 name = "Dotfiles"
 path = "~"
 disable_startup_command = true
-preview_command = "eza --all --git --icons --color=always {}"
+preview_command = "lez --all --git --icons --color=always {}"
 
 [[session]]
 name = "tmux config"
@@ -41,7 +41,7 @@ preview_command = "bat --color=always --paging=never ~/.config/sesh/sesh.toml ~/
 name = "OpenCode config"
 path = "~/.config/opencode"
 startup_command = "nvim opencode.json##template"
-preview_command = "eza --tree --level=2 --all --git --icons --color=always --ignore-glob=node_modules {}"
+preview_command = "lez --tree --level=2 --all --git --icons --color=always --ignore-glob=node_modules {}"
 
 [[session]]
 name = "SSH config"

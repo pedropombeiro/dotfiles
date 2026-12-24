@@ -314,6 +314,12 @@ that no longer exists is silently ignored. The plugin:
   (including from Code Mode), web search and fetch, and subagent prompts. Shell commands are checked
   only when they print or write text (`echo`, `printf`, `tee`, heredocs), because commands
   such as `curl -H` can legitimately pass a token.
+- Rewrites secret-shaped literals inside a command string before the command runs. A value
+  next to a secret-looking key (`password = "..."`, `Passwd=...`) is replaced with
+  `[REDACTED:keyword-secret]`, and the marker lands in the target file. The rewrite can be
+  silent, so check the file after a write that carries a literal. Safe pattern: put the value
+  in a plain variable first (`pw='...'`) and reference `"$pw"`; bare assignments and `%s`-style
+  printf arguments pass through unchanged (agent-friction#275).
 
 Passing a secret to a command is supported: `key=$(cat /share/Container/.secrets/name); curl -H
 "Authorization: Bearer $key" ...` runs, and redaction covers the value in the tool output. To

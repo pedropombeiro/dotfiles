@@ -1,0 +1,38 @@
+#!/usr/bin/env zsh
+
+set -o pipefail
+setopt EXTENDED_GLOB
+source "${${(%):-%x}:A:h:h}/lib/check-helpers.zsh"
+
+# Work Mac local-inference wake linger: dev.mise.local-inference-awake polls
+# Splash's loopback /metrics endpoint on AC power and holds a 60s
+# PreventUserIdleSystemSleep assertion after inference activity.
+
+# mise bootstraps launchd agents under the dev.mise. label prefix.
+agent_label=dev.mise.local-inference-awake
+splash_app=${LOCAL_INFERENCE_AWAKE_SPLASH_APP:-/Applications/Splash.app}
+keychain_service=${LOCAL_INFERENCE_AWAKE_KEYCHAIN_SERVICE:-Splash}
+keychain_account=${LOCAL_INFERENCE_AWAKE_KEYCHAIN_ACCOUNT:-API key}
+
+print_op_stay "Checking local-inference sleep linger runs under launchd"
+# launchctl prints `state = running`; older versions quoted the key.
+if launchctl print "gui/$(id -u)/$agent_label" 2>/dev/null | grep -Eq '"state" = "running"|state = running'; then
+  print_ok
+else
+  print_failure "launchd agent $agent_label is not running"
+  print_warn "Apply it with: mise bootstrap --only macos-launchd-agents --yes"
+  any_failed=1
+fi
+
+if [[ -d "$splash_app" ]]; then
+  print_op_stay "Checking Splash Keychain API key for sleep linger"
+  if security find-generic-password -s "$keychain_service" -a "$keychain_account" -w >/dev/null 2>&1; then
+    print_ok
+  else
+    print_failure "Keychain item '$keychain_service' ($keychain_account) is not readable; $agent_label cannot authenticate to /metrics"
+    print_warn "Store the Splash API key in the login Keychain under service '$keychain_service' and account '$keychain_account'"
+    any_failed=1
+  fi
+fi
+
+exit "$any_failed"

@@ -8,3 +8,13 @@
 "~/Developer/gitlab.com/gitlab-org/gitlab-runner" = { url = "git@gitlab.com:gitlab-org/gitlab-runner.git" }
 "~/Developer/gitlab.com/gitlab-org/orbit/knowledge-graph" = { url = "git@gitlab.com:gitlab-org/orbit/knowledge-graph.git" }
 "~/Developer/gitlab.com/pedropombeiro/weekly-log" = { url = "git@gitlab.com:pedropombeiro/weekly-log.git" }
+
+[bootstrap.macos.launchd.agents.local-inference-awake]
+# Holds a short PreventUserIdleSystemSleep assertion on AC power after the
+# local inference server handles a request so follow-up turns hit an awake Mac.
+program = "{{ xdg_config_home }}/yadm/scripts/run-local-inference-awake.sh"
+run_at_load = true
+keep_alive = true
+throttle_interval = 30
+environment = { PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin", XDG_CONFIG_HOME = "{{ xdg_config_home }}" }
+working_directory = "~"

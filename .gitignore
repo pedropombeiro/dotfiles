@@ -131,6 +131,7 @@ Thumbs.db
 .config/yadm/scripts/checks.d/092-opencode-home-forward.zsh
 .config/yadm/scripts/checks.d/100-desktop.zsh
 .config/yadm/scripts/checks.d/110-peripherals.zsh
+.config/yadm/scripts/checks.d/115-local-inference-awake.zsh
 .config/yadm/scripts/checks.d/200-glab-auth.zsh
 .config/yadm/scripts/checks.d/210-gdk-wakatime.zsh
 .config/yadm/scripts/checks.d/220-weekly-log.zsh

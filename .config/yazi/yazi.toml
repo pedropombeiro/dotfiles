@@ -49,5 +49,5 @@ prepend_previewers = [
   { url = "application/sqlite3", run = 'piper -- sqlite3 "$1" .schema | sed "s/;/;\n/g" | bat --language sql --force-colorization --paging=never --wrap=character --line-range :1000 --style=plain' },
   { url = "*/xml", run = "code" },
   { url = "*/javascript", run = "code" },
-  { url = "*/", run = 'piper -- eza -TL=3 --almost-all --ignore-glob=".git|.DS_Store|.localized|desktop.ini|.@__*" --color=always --icons=always --group-directories-first --no-quotes "$1"' },
+  { url = "*/", run = 'piper -- lez -TL=3 --almost-all --ignore-glob=".git|.DS_Store|.localized|desktop.ini|.@__*" --color=always --icons=always --group-directories-first -N "$1"' },
 ]

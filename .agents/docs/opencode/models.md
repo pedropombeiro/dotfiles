@@ -153,7 +153,7 @@ the `lumen` gateway provider on `Personal` and `NAS`:
 - The `dev.mise.local-inference-awake` user LaunchAgent (declared in
   `~/.config/mise/conf.d/bootstrap.work.toml`, running
   `~/.config/yadm/scripts/run-local-inference-awake.sh`) polls
-  `http://127.0.0.1:8000/metrics` on AC power and holds a 60s
+  `http://127.0.0.1:8000/metrics` on AC power and holds a 5-minute
   `caffeinate -i` (`PreventUserIdleSystemSleep`) assertion after each request so
   follow-up turns reach an awake Mac without preventing idle sleep or manual
   sleep. It logs to `~/.local/state/local-inference-awake/awake.log`, and

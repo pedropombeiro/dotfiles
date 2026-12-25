@@ -4,7 +4,7 @@
 # Polls the local Splash inference server's Prometheus /metrics endpoint on
 # loopback and holds a single `caffeinate -i -w $$ -t <linger>`
 # (PreventUserIdleSystemSleep) assertion while requests are in flight and for
-# ~60s after the last request completes. On battery power, any active assertion
+# ~5 minutes after the last request completes. On battery power, any active assertion
 # is released immediately.
 #
 # Runtime messages land in $XDG_STATE_HOME/local-inference-awake/awake.log.
@@ -22,7 +22,7 @@ state_home=${XDG_STATE_HOME:-"$HOME/.local/state"}
 metrics_url=${LOCAL_INFERENCE_AWAKE_METRICS_URL:-http://127.0.0.1:8000/metrics}
 idle_poll=${LOCAL_INFERENCE_AWAKE_IDLE_POLL:-5}
 active_poll=${LOCAL_INFERENCE_AWAKE_ACTIVE_POLL:-2}
-linger=${LOCAL_INFERENCE_AWAKE_LINGER:-60}
+linger=${LOCAL_INFERENCE_AWAKE_LINGER:-300}
 curl_timeout=${LOCAL_INFERENCE_AWAKE_CURL_TIMEOUT:-2}
 keychain_service=${LOCAL_INFERENCE_AWAKE_KEYCHAIN_SERVICE:-Splash}
 keychain_account=${LOCAL_INFERENCE_AWAKE_KEYCHAIN_ACCOUNT:-API key}

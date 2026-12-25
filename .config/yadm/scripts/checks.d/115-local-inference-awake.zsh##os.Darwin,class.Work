@@ -5,7 +5,7 @@ setopt EXTENDED_GLOB
 source "${${(%):-%x}:A:h:h}/lib/check-helpers.zsh"
 
 # Work Mac local-inference wake linger: dev.mise.local-inference-awake polls
-# Splash's loopback /metrics endpoint on AC power and holds a 60s
+# Splash's loopback /metrics endpoint on AC power and holds a 5-minute
 # PreventUserIdleSystemSleep assertion after inference activity.
 
 # mise bootstraps launchd agents under the dev.mise. label prefix.

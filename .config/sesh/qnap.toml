@@ -16,10 +16,6 @@ windows = [" lazygit", "🤖 opencode"]
 name = " lazygit"
 startup_script = "lazygit"
 
-[[window]]
-name = "🤖 opencode"
-startup_script = "opencode"
-
 [[session]]
 name = "Home Assistant config"
 path = "/share/Container/config/home-assistant/config"

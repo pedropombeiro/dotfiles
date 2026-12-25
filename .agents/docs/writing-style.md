@@ -130,6 +130,11 @@ prose such as MR descriptions and commit bodies.
   that would confirm or falsify it.
 - Treat a success immediately after a change as timing until proven causal. Revert
   the change, observe the success again, and only then write the causal claim.
+- In evaluation and trade-off records, mark each claimed benefit as net new over the current setup.
+  Alternatively, mark it as parity, which the change must preserve.
+  An unmarked gains list presents existing capabilities as wins. That inflates the case for the change.
+  Example: the Rex evaluation (pedropombeiro/nas#2789) first listed tmux multi-attach sessions as a gain,
+  before marking it parity.
 
 ## Formatting Preferences
 

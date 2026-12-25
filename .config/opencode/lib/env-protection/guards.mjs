@@ -51,6 +51,11 @@ const SHELL_EXPOSURE_PATTERN = /\b(?:echo|printf|print|tee)\b|\bcat\s*<</;
 const BYTE_DUMP_PATTERN =
   /\b(?:xxd|od|hexdump|hd|strings|base64|base32|basenc|uuencode|rev|tac)\b|\bopenssl\s+(?:enc|base64)\b|\b(?:head|tail)\s+(?:-[a-zA-Z]*c|--bytes)|\bdd\b|\bcut\s+(?:-[a-zA-Z]*[bc]|--bytes|--characters)/;
 
+// Quoted message arguments (-m, --message, --body) carry text, not commands: a
+// commit message that discusses a dump verb or names a secret path is not a
+// dump (agent-friction#286). Only the quoted value after the flag is removed.
+const MESSAGE_ARG_PATTERN = /(?:^|\s)(?:-m|--message|--body)(?:=|\s+)(?:"[^"]*"|'[^']*')/g;
+
 // Values shorter than this are never redacted: they are usually user names or words.
 const MIN_VALUE_LENGTH = 8;
 // A run of this many characters from a high-entropy secret counts as a leak.
@@ -647,8 +652,11 @@ export const createGuards = ({ directory, worktree, config = loadConfig(), now =
 
     if (tool === "shell") {
       const command = args.command || "";
-      const verb = command.match(BYTE_DUMP_PATTERN)?.[0];
-      const paths = verb && protectedPathsInCommand(command, args.workdir);
+      // Scan the command without message arguments: their text is inert, and a
+      // message that names a dump verb and a secret path is not a dump.
+      const scanned = command.replace(MESSAGE_ARG_PATTERN, " ");
+      const verb = scanned.match(BYTE_DUMP_PATTERN)?.[0];
+      const paths = verb && protectedPathsInCommand(scanned, args.workdir);
       if (paths && paths.length) {
         // The guard can't tell which file the verb targets, so it refuses the pairing:
         // naming the verb and path tells the run to split the command.

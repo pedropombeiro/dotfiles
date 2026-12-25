@@ -385,6 +385,29 @@ test("allows metadata commands on protected paths and dumps of other files", () 
   }
 });
 
+test("does not treat a dump verb inside a quoted message argument as a dump", () => {
+  // agent-friction#286: a commit message that discussed the change named the
+  // verb and a protected path, and the whole commit was refused.
+  const g = guards();
+  const workdir = join(root, "repo");
+  for (const command of [
+    `yadm commit -m "runs base64 on secrets/readeck_secret_key" -- secrets/readeck_secret_key`,
+    `gh pr create --body "notes about base64 secrets/readeck_secret_key"`,
+  ]) {
+    expect(() => g.checkToolCall({ tool: "shell", args: { command, workdir } })).not.toThrow();
+  }
+});
+
+test("still blocks a byte dump with a quoted protected path", () => {
+  const g = guards();
+  expect(() =>
+    g.checkToolCall({
+      tool: "shell",
+      args: { command: 'base64 "secrets/grafana_db_password"', workdir: join(root, "repo") },
+    }),
+  ).toThrowContaining(BYTE_DUMP_ERROR_MSG);
+});
+
 test("blocks file tools on protected files but allows .env templates", () => {
   const g = guards();
   for (const filePath of [

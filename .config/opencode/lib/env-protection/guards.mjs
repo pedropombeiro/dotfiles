@@ -27,6 +27,12 @@ const KEYWORD_SECRET_PATTERN =
 // not as a secret.
 const PROSE_VALUE = /^[a-z][a-z_-]*$/i;
 
+// An SSH public key: key type, base64 blob, and an optional same-line comment.
+// Public keys are designed to be shared, so they never enter the secret index
+// (agent-friction#283). Private keys match no part of this pattern and stay indexed.
+const SSH_PUBLIC_KEY_PATTERN =
+  /\b(?:sk-)?(?:ssh-(?:ed25519|rsa|dss)|ecdsa-sha2-(?:256|384|521))(?:@openssh\.com)?[ \t]+[A-Za-z0-9+/]{20,}={0,2}(?:[ \t]+\S+)*/g;
+
 // Tools whose input stays on this machine and is never persisted. Every other
 // tool's input is scanned for literal secrets before it runs, because it is
 // written to a file or sent elsewhere: MCP calls (including from Code Mode),
@@ -58,6 +64,9 @@ const NON_SECRET_NAME = /(?:^|[_.-])(?:user|username|login)$/i;
 const SECRET_ENV_KEY = /pass|pwd|secret|token|key|dsn|credential|auth|cookie|salt|value/i;
 const NON_SECRET_ENV_KEY = /header$/i;
 const PLACEHOLDER_VALUES = new Set(["changeme", "dummy", "example", "placeholder", "todo", "xxx"]);
+// Files that hold only SSH public keys. Public keys are shareable, so these stores
+// never enter the secret index (agent-friction#283).
+const PUBLIC_KEY_STORE = /\.pub$|^authorized_keys\d*$/;
 
 export const warningFor = (count) =>
   `WARNING: env-protection redacted ${count} secret value(s). ` +
@@ -284,7 +293,11 @@ export const buildIndex = (rawValues) => {
   const exact = new Set();
   const fragments = new Set();
   for (const raw of rawValues) {
-    const candidates = [raw, ...secretTokens(raw)].filter(isRedactableValue);
+    // Strip SSH public keys first, so their values and base64 tokens never enter
+    // the index and a pasted key survives redaction. The comment stays on the
+    // same line only, so a secret on a following line of the same value is kept.
+    const cleaned = raw.replace(SSH_PUBLIC_KEY_PATTERN, " ");
+    const candidates = [cleaned, ...secretTokens(cleaned)].filter(isRedactableValue);
     for (const value of candidates) {
       for (const form of encodings(value)) if (form.length >= MIN_VALUE_LENGTH) exact.add(form);
       if (!isFragmentable(value)) continue;
@@ -586,7 +599,12 @@ export const createGuards = ({ directory, worktree, config = loadConfig(), now =
     if (nextSignature === signature) return;
     signature = nextSignature;
     // Every file in a configured directory is one secret; listed files are parsed by format.
-    index = buildIndex(files.flatMap((file) => fileSecretValues(file, { whole: inProtectedDir(file) })));
+    // Public-key stores hold shareable material and stay out of the index.
+    index = buildIndex(
+      files
+        .filter((file) => !PUBLIC_KEY_STORE.test(basename(file)))
+        .flatMap((file) => fileSecretValues(file, { whole: inProtectedDir(file) })),
+    );
   };
 
   const currentIndex = () => {

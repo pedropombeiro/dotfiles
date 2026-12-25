@@ -119,9 +119,10 @@ the `lumen` gateway provider on `Personal` and `NAS`:
   alias lets you switch quantizations without editing the gateway config or
   `opencode.json##template`.
 - The Work `dotfiles:update` workflow checks Hugging Face once a day for a
-  re-upload of the pinned quantization or a new official `Qwen4-35B-A3B`
-  quantization. Findings appear as update warnings with the switch steps.
-  The step never changes the served model.
+  re-upload of the pinned quantization or a new `Qwen4-35B-A3B` or
+  `Swift-Qwen4-35B-A3B` quantization on `mlx-community`. Findings appear as
+  update warnings with the switch steps. The step never changes the served
+  model.
 - On `Work`, store the Splash API key with `/connect` (or
   `opencode auth login splash --method key`), or pass `SPLASH_API_KEY` to the
   OpenCode service; that server checks the key. `Personal` and `NAS` need no

@@ -1,8 +1,8 @@
 #!/usr/bin/env zsh
 # Reports new Qwen4 model versions on Hugging Face during dotfiles:update:
 # a re-upload of the pinned Splash quantization, or a new official
-# quantization of Qwen4-35B-A3B. macOS only: Splash serves the local model
-# on the Work MacBook Pro.
+# Qwen4-35B-A3B or Swift-Qwen4-35B-A3B quantization on mlx-community. macOS
+# only: Splash serves the local model on the Work MacBook Pro.
 #
 # Read-only: the step never changes the served model. Quantization flags
 # (--max-memory, --kv-format) are tuned per model, so switching stays a
@@ -12,9 +12,10 @@
 #
 # One live Hugging Face check per 24 h; state lives in
 # $XDG_STATE_HOME/yadm/splash-model. The first run seeds the state
-# silently. The quantization list keeps the official naming for this base
-# model (oQ<bits> or <N>bit) and skips community fine-tunes such as
-# Unbound, Heretic, and Uncensored.
+# silently. The quantization list matches mlx-community Qwen4-35B-A3B and
+# Swift-Qwen4-35B-A3B builds (oQ<bits>, OptiQ-*, <N>bit, affine<bits>,
+# MXFP/NVFP, LayerFit-*) and skips community fine-tunes such as Unbound,
+# Heretic, Uncensored, and Huihui/abliterated.
 
 typeset -g _splash_model_state_dir="${XDG_STATE_HOME:-${HOME}/.local/state}/yadm/splash-model"
 typeset -gi _splash_model_max_age=86400
@@ -63,7 +64,7 @@ step_splash_model() {
   local quant_tsv
   if ! quant_tsv=$(jq -r '
       .[]
-      | select(.id | test("^mlx-community/Qwen4-35B-A3B-(oQ[0-9]|[0-9]+bit)"))
+      | select(.id | test("^mlx-community/(Swift-)?Qwen4-35B-A3B-(oQ[0-9]|OptiQ-|[0-9]+bit|affine[0-9]|MXFP[0-9]|mxfp[0-9]|NVFP[0-9]|nvfp[0-9]|LayerFit-)"))
       | [.id, (.createdAt // "" | split("T")[0]),
          ((.tags // []) | map(select(test("^[0-9]+-bit$"))) | join(","))]
       | @tsv' <<<"$list_json"); then

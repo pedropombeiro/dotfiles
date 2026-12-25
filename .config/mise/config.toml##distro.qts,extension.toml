@@ -11,6 +11,10 @@ jobs = 1
 node.mirror_url = "https://unofficial-builds.nodejs.org/download/release/"
 node.flavor = "glibc-217"
 experimental = true
+# mise bakes the aqua-registry at build time, so packages added to
+# aquaproj/aqua-registry after the release are invisible to the aqua backend
+# (agent-friction#279). Download the live registry instead; cached for a week.
+aqua.baked_registry = false
 
 [settings.github]
 # Resolve the token only when a GitHub API request needs credentials.

@@ -66,7 +66,7 @@ return {
         toml                   = function(bufnr)
           -- Match the hk `mise-fmt` step for mise config files
           if require("utils.mise").is_config_buffer(bufnr) then return { "mise_fmt" } end
-          return { "taplo" }
+          return { "tombi" }
         end,
         typescript             = { "prettier" },
         typescriptreact        = { "prettier" },

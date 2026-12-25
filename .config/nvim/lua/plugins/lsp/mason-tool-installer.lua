@@ -61,7 +61,7 @@ return {
       "shfmt",
       "shellcheck",
       { "stylua", condition = runs_on_platform },
-      "taplo",
+      "tombi",
       { "tree-sitter-cli", condition = runs_on_platform },
       { "vale", condition = runs_on_platform },
       "vtsls",

@@ -76,23 +76,18 @@ Three plugins coordinate to provide seamless YADM support:
 
 ## LSP Schema Associations
 
-Neovim's taplo LSP does **not** support the inline `#:schema` directive. Schema associations
-must be configured explicitly in `after/lsp/taplo.lua` using the `settings.taplo.schema.associations`
-map, where keys are regex patterns matched against file paths:
+The tombi LSP supports the inline `#:schema` directive as a top comment in a TOML file.
+User-wide schema associations go in `~/.config/tombi/config.toml`, using the `[[schemas]]`
+table. `include` takes glob patterns matched against file paths:
 
-```lua
-return {
-  settings = {
-    taplo = {
-      schema = {
-        associations = {
-          [".*/sesh/.*\\.toml$"] = "https://github.com/joshmedeski/sesh/raw/main/sesh.schema.json",
-        },
-      },
-    },
-  },
-}
+```toml
+[[schemas]]
+path = "https://github.com/joshmedeski/sesh/raw/main/sesh.schema.json"
+include = ["**/sesh/**/*.toml"]
 ```
+
+`after/lsp/tombi.lua` only excludes mise config files, which `mise lsp` owns. nvim-lspconfig
+provides the base config: the `tombi lsp` command and the `toml` filetypes.
 
 ## Tree-sitter parsers on QTS
 

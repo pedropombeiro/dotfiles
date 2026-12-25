@@ -1,0 +1,6 @@
+# User-level tombi config, read by the tombi CLI and language server.
+# Put project-specific config in each project's tombi.toml.
+
+[[schemas]]
+path = "https://github.com/joshmedeski/sesh/raw/main/sesh.schema.json"
+include = ["**/sesh/**/*.toml"]

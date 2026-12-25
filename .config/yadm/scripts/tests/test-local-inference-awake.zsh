@@ -43,8 +43,22 @@ step=$(cat "$STEP_FILE")
 advance=${SLEEP_ADVANCE:-$1}
 print $((now + advance)) > "$TIME_FILE"
 print $((step + 1)) > "$STEP_FILE"
-# Give background caffeinate stub a moment to write its trace line.
-/bin/sleep 0.05
+# Wait until the trace is stable for 0.3s, so a background caffeinate stub has
+# finished starting and writing its trace line before the next step kills the
+# old stub. A fixed 0.05s nap loses the line when the stub's interpreter start
+# runs long under load (observed: >0.15s for zsh on a busy NAS).
+size=-1
+stable=0
+while (( stable < 6 )); do
+  current=$(wc -c < "$CHECK_TRACE" 2>/dev/null) || current=-1
+  if [[ $current == $size ]]; then
+    stable=$((stable + 1))
+  else
+    stable=0
+    size=$current
+  fi
+  /bin/sleep 0.05
+done
 SCRIPT
 
 test_stub pmset <<'SCRIPT'
@@ -86,9 +100,19 @@ print 'test-api-key'
 SCRIPT
 
 test_stub caffeinate <<'SCRIPT'
-#!/usr/bin/env zsh
-print "caffeinate $*" >> "$CHECK_TRACE"
-trap 'print "caffeinate-stopped" >> "$CHECK_TRACE"; exit 0' TERM INT
+#!/bin/sh
+# Record the start under the stop trap. A TERM that lands before the direct
+# print still writes the trace line from the handler, and the handler always
+# exits, so the wrapper's wait never hangs on an ignored signal. A TERM before
+# the trap installs still kills the stub under the default disposition, so the
+# stub uses /bin/sh (interpreter start is several times faster than zsh) and
+# the sleep stub waits for trace stability before returning.
+started=0
+trap 'if [ "$started" = 0 ]; then printf "caffeinate %s\n" "$*" >> "$CHECK_TRACE"; fi
+printf "caffeinate-stopped\n" >> "$CHECK_TRACE"
+exit 0' TERM INT
+printf "caffeinate %s\n" "$*" >> "$CHECK_TRACE"
+started=1
 while :; do /bin/sleep 0.05; done
 SCRIPT
 
@@ -263,14 +287,20 @@ grep -q 'released PreventUserIdleSystemSleep (linger expired)' "$log" \
 
 # 3. Long in-flight request holds assertion, only refreshes once <= half_linger remains,
 # and starts a fresh linger on completion.
+# The extra iteration after completion lets the sleep stub's trace-stability wait
+# cover the completion stub: the max-iterations check exits before the sleep, and
+# the EXIT trap would kill the stub milliseconds after spawn, before it writes
+# its trace line. The idle repeat also proves no spurious refresh on idle polls.
 PMSET_SCENARIO=ac CURL_SCENARIO=long-inflight SECURITY_MODE=ok SLEEP_ADVANCE=20 \
-  run_wrapper long-inflight 5
+  run_wrapper long-inflight 6
 [[ $(count_pattern '^caffeinate -i -w ') -eq 3 ]] \
   || test_fail "long-inflight: expected 3 caffeinate starts (start, mid-flight refresh, completion), got $(count_pattern '^caffeinate -i -w ')"
 
 # 4. Missing counter lines during >50ms prefill do not overwrite prev_done.
+# The extra iteration after completion covers the completion stub the same way
+# as in scenario 3.
 PMSET_SCENARIO=ac CURL_SCENARIO=missing-counters-inflight SECURITY_MODE=ok SLEEP_ADVANCE=2 \
-  run_wrapper missing-counters 3
+  run_wrapper missing-counters 4
 [[ $(count_pattern '^caffeinate -i -w ') -eq 2 ]] \
   || test_fail "missing-counters: expected 2 caffeinate starts (in-flight + completion), got $(count_pattern '^caffeinate -i -w ')"
 

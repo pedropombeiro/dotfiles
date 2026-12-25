@@ -92,8 +92,6 @@ brew "openssl@3"
 brew "epr"
 # Perl lib for reading and writing EXIF metadata
 brew "exiftool"
-# Fast, modern replacement for ls (maintained eza fork)
-brew "fxrdhan/tap/lez"
 # Simple, fast and user-friendly alternative to find
 brew "fd"
 # Play, record, convert, and stream select audio and video codecs
@@ -308,6 +306,8 @@ brew "yt-dlp"
 brew "zoxide"
 # A Model Context Protocol (MCP) server for GitLab, enabling Claude to interact directly with your GitLab instance.
 brew "fforster/gitlab-mcp/gitlab-mcp"
+# A modern, fast, and feature-rich replacement for ls written in Rust
+brew "fxrdhan/tap/lez"
 # Local inference engine for Apple silicon, built around the model
 brew "incoai/tap/splash", trusted: true
 # git repo to local editor instantly

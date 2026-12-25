@@ -148,6 +148,44 @@ test("does not mistake a Google Calendar feed account for part of its private to
   expect(() => g.checkToolCall({ tool: "set_session_target", args: { target: feed } })).toThrow(EXPOSURE_ERROR_MSG);
 });
 
+test("keeps SSH public keys readable, including from a protected ~/.ssh", () => {
+  // agent-friction#283: public keys are shareable, so a pasted key must survive
+  // redaction. Fixtures are built at runtime, so the source holds no key material.
+  const blob = fake("ssh-pub", 44, "base64");
+  const publicKey = `ssh-ed25519 ${blob} rex@iPhone`;
+  const rsaKey = `ssh-rsa ${fake("ssh-rsa", 44, "base64")} old@laptop`;
+  write(join(root, "home/.ssh/id_ed25519.pub"), `${publicKey}\n`);
+  write(join(root, "home/.ssh/authorized_keys"), `${publicKey}\n${rsaKey}\n`);
+  const g = guards({ secretDirs: [join(root, "home/.ssh")] });
+
+  expect(redacted(`paste this: ${publicKey}`, g)).toBe(`paste this: ${publicKey}`);
+  expect(redacted(`also ${rsaKey}`, g)).toBe(`also ${rsaKey}`);
+  expect(redacted(blob, g)).toBe(blob);
+  expect(() =>
+    g.checkToolCall({ tool: "write", filePath: join(root, "repo/keys.txt"), args: { content: publicKey } }),
+  ).not.toThrow();
+});
+
+test("strips inline public keys from indexed values and keeps the rest secret", () => {
+  const publicKey = `ssh-ed25519 ${fake("ssh-inline", 44, "base64")} deploy@ci`;
+  const secret = fake("inline-secret", 24);
+  write(join(root, "repo/secrets/deploy_notes"), `key ${publicKey}\npassword ${secret}\n`);
+  const g = guards();
+
+  const output = redacted(`notes: ${publicKey} and ${secret}`, g);
+  expect(output).toContain(publicKey);
+  expect(output).not.toContain(secret);
+});
+
+test("keeps private key files in a protected directory indexed", () => {
+  const privateKey = fake("ssh-priv", 32);
+  write(join(root, "home/.ssh/id_ed25519"), `${privateKey}\n`);
+  const g = guards({ secretDirs: [join(root, "home/.ssh")] });
+  const output = redacted(`key ${privateKey}`, g);
+  expect(output).not.toContain(privateKey);
+  expect(output).toContain("[REDACTED:secret]");
+});
+
 test("leaves user names, short values, and ordinary text alone", () => {
   const text =
     "role postgres_exporter, user admin, commit 6d73a1f63665f623541589bd0525a5c3c9bf0c52, path /share/Multimedia/Readeck";

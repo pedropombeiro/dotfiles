@@ -1,6 +1,6 @@
 -- mise lsp (https://mise.jdx.dev/ide-integration.html#language-server)
 --   Language server for mise config files. It ignores other TOML files.
---   Taplo skips mise config files (see taplo.lua), so this server owns hover, completion, and formatting there.
+--   Tombi skips mise config files (see tombi.lua), so this server owns hover, completion, and formatting there.
 
 ---@type vim.lsp.Config
 return {

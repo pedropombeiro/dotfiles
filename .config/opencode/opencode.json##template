@@ -45,6 +45,9 @@
       "options": {
         "servers": [
           "memos",
+          "gcal",
+          "gdrive",
+          "gsheets",
           "garmin",
           "netbird",
           "galaxus",
@@ -516,6 +519,36 @@
         "oauth": false,
         "headers": {
           "Authorization": "Bearer {file:~/.config/opencode/secrets/context7-api-key}"
+        }
+      },
+      // Google Calendar through Google's official remote MCP server
+      // (Developer Preview). This personal-mode Desktop client needs
+      // client_secret; the value lives in the secrets directory.
+      // Sign in with /mcps after the config reloads.
+      "gcal": {
+        "type": "remote",
+        "url": "https://calendarmcp.googleapis.com/mcp/v1",
+        "oauth": {
+          "client_id": "374867979790-nncn3c418g033evjuiij2pa67qcinl4p.apps.googleusercontent.com",
+          "client_secret": "{file:~/.config/opencode/secrets/gcal-oauth-secret}"
+        }
+      },
+      // Google Drive and Sheets through Google's official remote MCP
+      // servers. Same Desktop-app OAuth client. Sign in with /mcps.
+      "gdrive": {
+        "type": "remote",
+        "url": "https://drivemcp.googleapis.com/mcp/v1",
+        "oauth": {
+          "client_id": "374867979790-nncn3c418g033evjuiij2pa67qcinl4p.apps.googleusercontent.com",
+          "client_secret": "{file:~/.config/opencode/secrets/gcal-oauth-secret}"
+        }
+      },
+      "gsheets": {
+        "type": "remote",
+        "url": "https://sheetsmcp.googleapis.com/mcp/v1",
+        "oauth": {
+          "client_id": "374867979790-nncn3c418g033evjuiij2pa67qcinl4p.apps.googleusercontent.com",
+          "client_secret": "{file:~/.config/opencode/secrets/gcal-oauth-secret}"
         }
       }
     }

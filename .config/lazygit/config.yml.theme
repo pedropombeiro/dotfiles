@@ -173,10 +173,14 @@ git:
   # continue a merge or rebase if you've resolved all conflicts. If false, it
   # won't do either of these things.
   autoStageResolvedConflicts: true
-  # Commands used to display git log of all branches in the main window.
-  allBranchesLogCmds:
-    - "git graph --local --style=round --color=always --max-count 100 --no-pager -f '%h %as:%d %s (%an)'"
-    - "git log --graph --all --color=always --abbrev-commit --decorate --date=relative --pretty=medium"
+  # The logs of all branches that the status panel shows in the main window; they
+  # are cycled in order of appearance. Each entry is a map with the optional keys
+  # 'name', 'customLogCommand', 'wrapLines' and 'firstParent'. An entry without
+  # 'customLogCommand' shows lazygit's own log, with the commit graph of the
+  # commits panel.
+  allBranchesLogs:
+    # lazygit's own log
+    - {}
   # If true, do not spawn a separate process when using GPG
   overrideGpg: true # allows lazygit to spawn a separate process when using GPG
   # If true, do not allow force pushes
@@ -285,30 +289,23 @@ promptToReturnFromSubprocess: false
 # Keybindings
 keybinding:
   universal:
-    quit: q
-    quit-alt1: <c-c>
+    quit: [q, <c-c>]
     return: <esc>
     quitWithoutChangingDirectory: Q
     togglePanel: <tab>
-    prevItem: <up>
-    nextItem: <down>
-    prevItem-alt: k
-    nextItem-alt: j
+    prevItem: [<up>, k]
+    nextItem: [<down>, j]
     prevPage: ","
     nextPage: .
     scrollLeft: H
     scrollRight: L
-    gotoTop: <
-    gotoBottom: ">"
+    gotoTop: [<, <home>]
+    gotoBottom: [">", <end>]
     toggleRangeSelect: v
     rangeSelectDown: <s-down>
     rangeSelectUp: <s-up>
-    prevBlock: <left>
-    nextBlock: <right>
-    prevBlock-alt: h
-    nextBlock-alt: l
-    nextBlock-alt2: <tab>
-    prevBlock-alt2: <backtab>
+    prevBlock: [<left>, h, <backtab>]
+    nextBlock: [<right>, l, <tab>]
     jumpToBlock:
       - "1"
       - "2"
@@ -318,22 +315,17 @@ keybinding:
     nextMatch: "n"
     prevMatch: "N"
     startSearch: /
-    optionMenu: <disabled>
-    optionMenu-alt1: "?"
+    optionMenu: "?"
     select: <space>
     goInto: <enter>
     confirm: <enter>
-    confirmInEditor: <a-enter>
+    confirmInEditor: [<a-enter>, <ctrl+s>]
     remove: d
     new: "n"
     edit: e
     openFile: o
-    scrollUpMain: <pgup>
-    scrollDownMain: <pgdown>
-    scrollUpMain-alt1: K
-    scrollDownMain-alt1: J
-    scrollUpMain-alt2: <c-u>
-    scrollDownMain-alt2: <c-d>
+    scrollUpMain: [<pgup>, K, <c-u>]
+    scrollDownMain: [<pgdown>, J, <c-d>]
     executeShellCommand: ":"
     createRebaseOptionsMenu: m
     # 'Files' appended for legacy reasons
@@ -349,8 +341,7 @@ keybinding:
     undo: z
     redo: <c-z>
     filteringMenu: <c-s>
-    diffingMenu: W
-    diffingMenu-alt: <c-e>
+    diffingMenu: [W, <c-e>]
     copyToClipboard: <c-o>
     openRecentRepos: <c-r>
     submitEditorText: <enter>

@@ -33,9 +33,6 @@ gui:
   # - 'vertical': split the window vertically
   # - 'flexible': (default) split the window horizontally if the window is wide enough, otherwise split vertically
   mainPanelSplitMode: flexible
-  # If true, the files panel shows staged and unstaged changes as two sections.
-  # Keep false to keep the single list (the v0.69.0 default is true).
-  separateStagedAndUnstagedFiles: false
   # How the window is split when in half screen mode (i.e. after hitting '+' once).
   # Possible values:
   # - 'left': split the window horizontally (side panel on the left, main view on the right)
@@ -176,9 +173,6 @@ git:
   # continue a merge or rebase if you've resolved all conflicts. If false, it
   # won't do either of these things.
   autoStageResolvedConflicts: true
-  # Commands used to display the current branch git log in the main window
-  branchLogs:
-    - customLogCommand: "git log --graph --color=always --abbrev-commit --decorate --date=relative --pretty=medium {{branchName}} --"
   # Commands used to display git log of all branches in the main window.
   allBranchesLogCmds:
     - "git graph --local --style=round --color=always --max-count 100 --no-pager -f '%h %as:%d %s (%an)'"

@@ -177,6 +177,21 @@ Wrap the `check` command of a check-only custom step in `readOnly(...)` when it 
 files. hk then takes read locks for it in fix hooks, so it can run in parallel with other read-only
 checks. Confirm with `yadm enter hk fix --all --plan --json`, which reports each step's effect.
 
+## New code ships with linting
+
+New code in a repo ships with the language's linter wired into the repo's
+check system, in the same change that adds the code:
+
+- Add a check step for the new files' glob, with `check` and, where the
+  tool supports it, `fix`. In repos that use hk, this is an `hk.pkl`
+  step. Run the linter at package or project scope when it needs
+  whole-package type information.
+- Pin the tool and its toolchain, and add it to the CI lint job, so CI
+  runs the same step.
+- Add a linter config that matches the codebase's existing style, not
+  the linter's defaults. Review the first findings: fix them, or
+  document the deliberate exclusions.
+
 ## Version Management
 
 hk version is pinned in `~/.config/mise/conf.d/global.toml`.

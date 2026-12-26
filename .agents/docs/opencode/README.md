@@ -3,7 +3,8 @@
 For everyday controls and common tasks, see the [OpenCode cheat sheet](../../../.github/cheatsheets/opencode.md).
 For plugins (including [Plan and prose review](plugins.md#plan-and-prose-review)),
 telemetry, and models, see [Plugins](plugins.md),
-[Telemetry](telemetry.md), and [Models](models.md).
+[Telemetry](telemetry.md), and [Models](models.md). For MCP server
+design rules, see [MCP servers](mcp.md).
 
 ## Skill loading
 

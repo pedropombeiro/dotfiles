@@ -39,7 +39,7 @@ yamllint = "latest"
 # The throwaway plugin ~/.config/opencode/plugins/plan-epoch-sync.js works
 # around it. Remove the plugin and revisit this pin once upstream fixes the
 # issue.
-"npm:@opencode/cli" = { version = "2.6.6", allow_low_downloads = true, allow_builds = ["@opencode/cli"] }
+"npm:@opencode/cli" = { version = "2.6.7", allow_low_downloads = true, allow_builds = ["@opencode/cli"] }
 # A CLI tool for tracking token usage
 "npm:tokscale" = "latest"
 

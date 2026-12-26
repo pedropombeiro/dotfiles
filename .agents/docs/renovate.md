@@ -113,6 +113,27 @@ gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/renovate/<branch>
 Check the commit is already on `master` first, because the same change is often
 re-committed there separately, so tree hashes and patch-ids will differ.
 
+## Closed PRs Ignore the Update
+
+When a Renovate PR is closed without merging, Renovate posts a **Renovate
+Ignore Notification** and skips that exact version until a newer release ships.
+The ignore attaches to the closed PR. Removing the hold or `allowedVersions`
+rule that produced the PR does not re-propose the version. After lifting such a
+hold, check that a new PR appeared instead of assuming the next run proposes it.
+
+To lift a hold encoded as a closed PR, restore the head branch and reopen the
+PR. `gh pr reopen` fails with `Could not open the pull request` because the
+head branch is gone. Fetch the head commit by SHA, push it back to the branch
+name, and reopen from a checkout of the target repo:
+
+```sh
+sha=$(gh pr view <pr> --repo <owner>/<repo> --json headRefOid --jq .headRefOid)
+branch=$(gh pr view <pr> --repo <owner>/<repo> --json headRefName --jq .headRefName)
+git fetch origin "$sha" && \
+  git push origin "$sha:refs/heads/$branch" && \
+  gh pr reopen <pr> --repo <owner>/<repo>
+```
+
 ## Adding Package Rules
 
 Rules are evaluated in order; place specific rules after generic ones:
@@ -180,6 +201,9 @@ lock-taking `docker exec` directly.
   `curl -s https://registry.npmjs.org/<package> | jq '.time'` before changing config.
 - **Wrong version**: Verify regex in custom manager, check datasource
 - **Auto-merge not working**: Verify status checks pass, check rule matches update type
+- **Update not re-proposed after lifting a hold**: Renovate ignores the version
+  of a PR closed without merging until a newer release ships. See
+  [Closed PRs Ignore the Update](#closed-prs-ignore-the-update)
 
 ## Docker Updates Pending Forever
 

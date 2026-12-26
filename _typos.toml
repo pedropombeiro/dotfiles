@@ -5,6 +5,8 @@ ot = "ot"
 Ot = "Ot"
 # x265 HDR static-metadata option; do not replace it with the invalid "max-call".
 cll = "cll"
+# Swiss town (FR); typos flags it as "Bullet"
+Bulle = "Bulle"
 
 [files]
 extend-exclude = [

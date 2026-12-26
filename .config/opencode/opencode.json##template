@@ -38,6 +38,26 @@
       "package": "./local-plugins/server/permission-autoaccept"
     },
     {
+      // Denies gated MCP servers (personal and NAS data) on non-local
+      // models. The allowlist is per model: lumen/local-priority is hybrid
+      // (cloud fallback), so it is excluded. See the plugin README.
+      "package": "./local-plugins/server/mcp-local-gate",
+      "options": {
+        "servers": [
+          "memos",
+          "garmin",
+          "netbird",
+          "galaxus",
+          "grafana",
+          "home-assistant",
+          "unifi",
+          "qnap",
+          "healthchecks"
+        ],
+        "localModels": ["lumen/local-only"]
+      }
+    },
+    {
       "package": "opencode-forgekeeper@latest",
       "options": {
         "delivery": { "reviews": "resume", "lifecycle": "resume" },

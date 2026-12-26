@@ -3,34 +3,39 @@
 `~/.config/dotfiles/theme` is the authoritative theme choice. Available profiles
 are `gruvbox`, `tokyonight-night`, and `catppuccin-mocha`.
 
-```sh
-dotfiles-theme get
-dotfiles-theme list
-dotfiles-theme set gruvbox
-dotfiles-theme apply --reload
+Use the mise tasks; they complete theme names and reload tmux by default:
+
+```zsh
+mise theme:current
+mise theme:list
+mise theme:set gruvbox
+mise theme:apply
 
 # Install missing upstream assets once, then opt in.
-dotfiles-theme install tokyonight-night
-dotfiles-theme set tokyonight-night --reload
+mise theme:install tokyonight-night
+mise theme:set tokyonight-night
 
 # Catppuccin Mocha uses blue/cyan prompt and picker accents.
-dotfiles-theme install catppuccin-mocha
-dotfiles-theme set catppuccin-mocha --reload
+mise theme:install catppuccin-mocha
+mise theme:set catppuccin-mocha
 ```
 
-`set` validates the profile, renders managed settings, and saves the selection.
-`apply` regenerates settings after editing a profile or template. Add `--reload`
-to either command to reload a running tmux server. Run `theme-refresh` in existing
-Zsh shells or start a new shell, and reopen other applications after applying
-changes. `install` fetches pinned upstream
-assets and rebuilds bat's theme cache. Omit the theme name to install the selected
-theme. Applying a theme does not download anything.
-OpenCode reloads its theme live without restarting.
+`theme:set` validates the profile, renders managed settings, and saves the
+selection. `theme:apply` regenerates settings after editing a profile or
+template. Pass `--no-reload` to skip the tmux reload. Run `theme-refresh` in
+existing Zsh shells or start a new shell, and reopen other applications after
+applying changes. `theme:install` fetches pinned upstream assets and rebuilds
+bat's theme cache; omit the theme name to install the selected theme. Applying
+a theme does not download anything. OpenCode reloads its theme live without
+restarting.
+
+The `dotfiles-theme` CLI is the engine under the tasks. Use it directly only
+from bootstrap and YADM hooks, not from an interactive shell.
 
 For example, switch the theme and refresh the current shell:
 
 ```zsh
-dotfiles-theme set gruvbox --reload
+mise theme:set gruvbox
 theme-refresh
 ```
 
@@ -47,25 +52,6 @@ Other consumers use generated settings, so run `apply` after editing the choice
 by hand. Shell startup sources generated exports without starting a process.
 
 ## Managed files
-
-### Mise shortcuts
-
-Mise tasks wrap the same CLI and complete theme names from the local profiles:
-
-```zsh
-mise theme:list
-mise theme:current
-mise theme:install catppuccin-mocha
-mise theme:set catppuccin-mocha
-theme-refresh
-mise theme:apply
-```
-
-`theme:set` and `theme:apply` reload tmux by default. Pass `--no-reload` to skip
-that reload. `theme:install` without a name installs the selected theme's assets.
-Mise runs in a child process, so run `theme-refresh` separately in each existing
-Zsh shell after setting or applying a theme. Bootstrap continues to use the CLI
-directly.
 
 ### Configuration ownership
 
@@ -95,9 +81,9 @@ assets and reapplies settings. Installation records upstream revisions and conte
 hashes under `~/.config/dotfiles/assets/`. Applying a theme rejects missing,
 modified, or outdated runtime assets. Recover with:
 
-```sh
-dotfiles-theme install
-dotfiles-theme apply
+```zsh
+mise theme:install
+mise theme:apply
 ```
 
 The Yazi update step reapplies settings
@@ -172,7 +158,7 @@ does not edit the application-owned Work/Personal preferences plist.
 
 ### Start using the themed profiles
 
-1. Run `dotfiles-theme install`, then `dotfiles-theme apply`.
+1. Run `mise theme:install`, then `mise theme:apply`.
 1. Rename the original parent profiles with a `· base` suffix in iTerm2. Keep
    their GUIDs unchanged. Do this before using the generated profiles so profile
    names are unambiguous. Apply the same naming on each Mac.

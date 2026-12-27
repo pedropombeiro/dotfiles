@@ -98,3 +98,24 @@ Use the available file-editing tool for replacements rather than `sed -i`.
 Inspect the diff for unrelated changes. If glyphs render ambiguously, compare the
 affected bytes with `hexdump -C` against the pre-edit content. Restore damaged
 characters from that content rather than retyping lookalike glyphs.
+
+## JS-only sites need the in-app browser
+
+`webfetch` returns a "browser with JavaScript required" notice on JS-rendered
+sites such as fedlex.admin.ch; the body never contains the content. Fixes, in
+order:
+
+1. In-app browser: load the `browser` skill; open the tab, wait for the anchor
+   text, then `evaluate` `document.body.innerText` and slice the article.
+   Verified 2026-12-27 on LPP art. 13a/14/37. Caveats: footnote markers merge
+   into article numbers in innerText ("Art. 13a37"), and `?version=<date>`
+   appeared to be ignored (the 2023-12-31 page served post-2024 text).
+2. RO amendment PDFs: fetch the filestore PDF (`/filestore/`
+   `fedlex.data.admin.ch/eli/oc/<RO year>/<RO num>/<lang>/pdf-a/<slug>.pdf`)
+   and extract with `pdftotext -layout` (verified on RAVS RO 2023 506). The
+   consolidated-text routes (`/eli/cc/.../fr/pdf` and the filestore slug)
+   return HTML, not a PDF - use the browser for those.
+3. Mirrors (juriup.ch, legi-stat) truncate long tables (RAVS art. 56bis cut at
+   the 2-year row); websearch snippets surface article text but not tables.
+
+Reproduction and evidence: [agent-friction#304](https://github.com/pedropombeiro/agent-friction/issues/304).

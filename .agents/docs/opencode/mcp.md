@@ -36,6 +36,13 @@ The NAS records them in `.agents/docs/mcp-servers.md` in the nas repo.
   them with `{file:...}` entries. Permission rules and the
   env-protection plugin block agent reads of that directory, and YADM
   does not track it.
+- **Google personal-mode Desktop clients are not public clients.** The
+  token endpoint rejects the exchange without `client_secret`, although
+  RFC 8252 treats Desktop app clients as public clients. Google's setup
+  guide does not state this requirement. Keep the secret under
+  `~/.config/opencode/secrets/` and reference it with `{file:...}`, as
+  the gcal, gdrive, and gsheets entries do
+  ([agent-friction#295](https://github.com/pedropombeiro/agent-friction/issues/295)).
 
 ## Why plain files, not a secrets vault
 

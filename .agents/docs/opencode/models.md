@@ -136,22 +136,23 @@ the `lumen` gateway provider on `Personal` and `NAS`:
 - On the 64 GiB `Work` MacBook Pro, Splash runs
   `mlx-community/Swift-Qwen4-35B-A3B-oQ4e-mtp` with `--max-memory 29G`,
   `--max-context 278528`, `--kv-format nvfp4`, `--state-format bf16`,
-  `--cache-history-spacing 4K`, `--gpu-share 75`, `--idle-release 30m`,
-  `--no-webui`, `--persistent-cache`, `--max-cache-disk 64G`,
-  `--reasoning-effort high`, `--thinking-token-budget 12288`,
-  `--strict-thinking auto`, and `--served-model-name qwen4-35b-a3b`.
+  `--cache-history-spacing 4K`, `--gpu-share 50`, `--idle-release 30m`,
+  `--no-webui`, `--persistent-cache`, `--max-cache-disk 96G`,
+  `--thinking-token-budget 12288`, `--strict-thinking auto`, and
+  `--served-model-name qwen4-35b-a3b`.
   `~/.config/yadm/scripts/defaults.sh##os.Darwin` provisions these defaults
   with a concurrency of 4 requests. `nvfp4` stores Qwen4-35B-A3B's native
   4-bit KV format (~42% less KV memory than `int8`), and `--state-format bf16`
   halves active recurrent-state memory. `--cache-history-spacing 4K` halves
-  recurrent-state replay distance after prompt edits, and
-  `--reasoning-effort high` keeps the system prompt prefix constant from token
-  0. The 12.2 GiB PLE n-gram table streams from SSD.
-  `--thinking-token-budget` closes thinking cleanly before OpenCode's 32k
-  output limit if a turn rambles, and `--strict-thinking auto` prevents
-  tool-enabled turns from stopping mid-thought. Hammerspoon (`sleepwake.lua`)
-  raises `gpu-share` to `100` through `POST /v1/gpu-share` when the displays
-  sleep and restores `75` on display wake or unlock.
+  recurrent-state replay distance after prompt edits, and omitting
+  `--reasoning-effort` lets OpenCode select `low`, `high`, or `xhigh` per
+  request (matching `Swift-Qwen4`'s `xhigh` training). The 12.2 GiB PLE n-gram
+  table streams from SSD. `--thinking-token-budget` closes thinking cleanly
+  before OpenCode's 32k output limit if a turn rambles, and
+  `--strict-thinking auto` prevents tool-enabled turns from stopping
+  mid-thought. Hammerspoon (`sleepwake.lua`) raises `gpu-share` to `100`
+  through `POST /v1/gpu-share` when the displays sleep and restores `50` on
+  display wake or unlock.
 - The `dev.mise.local-inference-awake` user LaunchAgent (declared in
   `~/.config/mise/conf.d/bootstrap.work.toml`, running
   `~/.config/yadm/scripts/run-local-inference-awake.sh`) polls

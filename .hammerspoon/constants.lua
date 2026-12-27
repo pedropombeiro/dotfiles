@@ -19,7 +19,7 @@ M.busylightUrl = "http://localhost:8989"
 
 -- Splash local LLM server API and dynamic GPU share targets (%).
 M.splashUrl = "http://127.0.0.1:8000"
-M.splashActiveGpuShare = 75
+M.splashActiveGpuShare = 50
 M.splashIdleGpuShare = 100
 
 M.airpodsPattern = "AirPods"

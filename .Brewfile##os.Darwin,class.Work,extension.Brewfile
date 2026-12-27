@@ -375,8 +375,6 @@ cask "gimp"
 cask "google-chrome"
 # Desktop automation application
 cask "hammerspoon"
-# Speech to text application
-cask "handy"
 # Companion app for Home Assistant home automation software
 cask "home-assistant"
 # Tool to optimise images to a smaller size

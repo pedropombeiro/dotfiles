@@ -176,8 +176,12 @@ local fast_steps = new Mapping<String, Step> {
             // Tracked copy of marcfargas/skills, see .agents/.skill-lock.json
             ".agents/skills/vhs/*"
         )
-        check = "mise x npm:markdownlint-cli2 -- markdownlint-cli2 {{files}}"
-        fix = "mise x npm:markdownlint-cli2 -- markdownlint-cli2 --fix {{files}}"
+        // Config discovery does not reach ~/.markdownlint.jsonc inside a git
+        // repo, so MD013 silently falls back to 80. Pass the global config
+        // explicitly; a repo-local .markdownlint.jsonc still overrides it.
+        // https://github.com/pedropombeiro/agent-friction/issues/302
+        check = "mise x npm:markdownlint-cli2 -- markdownlint-cli2 --config \"$HOME/.markdownlint.jsonc\" {{files}}"
+        fix = "mise x npm:markdownlint-cli2 -- markdownlint-cli2 --fix --config \"$HOME/.markdownlint.jsonc\" {{files}}"
     }
     ["markdown-dashes"] {
         glob = List("*.md")

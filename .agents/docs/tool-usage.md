@@ -1,7 +1,7 @@
 # Tool Usage
 
-Search scoping to tracked files, the shell tool's `workdir` contract, and
-recovery from file-tool failures.
+Search scoping to tracked files, the shell tool's `workdir` contract, recovery
+from file-tool failures, and base64 payloads in MCP tool calls.
 
 ## Scope searches to tracked files
 
@@ -59,6 +59,26 @@ If a large file operation fails with a JSON parse error and visibly incomplete
 arguments, inspect the file before retrying. Split the operation at section
 boundaries using the available file-editing tool, then check the complete result.
 Keep harness-specific workarounds here rather than copying them into project docs.
+
+## Base64 payloads in MCP tool calls
+
+MCP file-upload tools, such as the gdrive `create_file` and
+`upload_file_revision` tools, accept binary content only as a base64 string
+parameter. The model copies the base64 into the tool call. Splitting the
+base64 into chunks and copying each chunk by hand corrupts the payload. The
+server then returns an opaque 400 "Request contains an invalid argument" with
+no encoding hint ([agent-friction#296](https://github.com/pedropombeiro/agent-friction/issues/296)).
+
+Use this procedure for every binary upload:
+
+1. Write the base64 as one line: `base64 -i <file> | tr -d '\n' > <file>.b64`.
+2. Read the `.b64` file in a single `read` call.
+3. Copy the base64 verbatim into one tool-call parameter. Never split it into
+   chunks for hand transcription.
+4. If the upload returns a 400, decode the sent base64. Compare `shasum -a 256`
+   of the decoded bytes with the checksum of the source file. Re-copy the
+   payload when the checksums differ. Change other parameters only after the
+   checksums match.
 
 ## Preserve non-ASCII characters
 

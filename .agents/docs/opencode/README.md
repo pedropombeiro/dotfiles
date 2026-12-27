@@ -314,7 +314,9 @@ that no longer exists is silently ignored. The plugin:
   except `read`, `grep`, and `glob`, which stay local. That covers file writes, MCP calls
   (including from Code Mode), web search and fetch, and subagent prompts. Shell commands are checked
   only when they print or write text (`echo`, `printf`, `tee`, heredocs), because commands
-  such as `curl -H` can legitimately pass a token.
+  such as `curl -H` can legitimately pass a token. A value of 4096+ characters made only of
+  base64 letters reads as an encoded binary payload, such as a document upload. The pattern
+  scan skips it. The secret index still applies.
 - Rewrites secret-shaped literals inside a command string before the command runs. A value
   next to a secret-looking key (`password = "..."`, `Passwd=...`) is replaced with
   `[REDACTED:keyword-secret]`, and the marker lands in the target file. The rewrite can be

@@ -437,6 +437,30 @@ test("refuses to write or send a protected value", () => {
   ).not.toThrow();
 });
 
+test("allows a base64 binary payload but keeps blocking secrets around it", () => {
+  // agent-friction#297: a long run of base64 letters is an encoded binary upload,
+  // not a credential. Fixtures are built at runtime, so the source holds no
+  // key material.
+  const g = guards();
+  const payload = Buffer.from("payload-bytes".repeat(300)).toString("base64");
+  assert.ok(payload.length > 4096);
+  expect(() => g.checkToolCall({ tool: "gdrive.create_file", args: { base64Content: payload } })).not.toThrow();
+
+  // A credential-shaped value below the payload shape stays blocked.
+  const secret = `sk-${fake("leak", 30)}`;
+  expect(() => g.checkToolCall({ tool: "gdrive.create_file", args: { token: secret } })).toThrow(EXPOSURE_ERROR_MSG);
+  expect(() =>
+    g.checkToolCall({ tool: "gdrive.create_file", args: { base64Content: `${payload} ${secret}` } }),
+  ).toThrow(EXPOSURE_ERROR_MSG);
+
+  // The secret index still blocks a known value inside a payload.
+  const known = Buffer.from(PASSWORD).toString("base64");
+  const carrier = Buffer.from("carrier-bytes".repeat(300)).toString("base64");
+  expect(() =>
+    g.checkToolCall({ tool: "gdrive.create_file", args: { base64Content: carrier + known } }),
+  ).toThrow(EXPOSURE_ERROR_MSG);
+});
+
 // Index ────────────────────────────────────────────────────────────────────────
 
 test("redactWithIndex merges overlapping fragments into one marker", () => {

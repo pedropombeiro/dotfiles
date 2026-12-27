@@ -128,8 +128,15 @@ export const redactStructuredSecrets = (text) => {
   return { text: result, hits };
 };
 
+// A run of 4096+ characters made only of base64 and base64url letters is an
+// encoded binary payload, such as a document or image upload, not a credential:
+// every secret pattern is short and carries a prefix. The index still blocks a
+// known value inside it, in base64 form (agent-friction#297).
+const BINARY_PAYLOAD_PATTERN = /^[A-Za-z0-9+/_-]{4096,}={0,2}$/;
+
 const containsStructuredSecret = (value) => {
   if (typeof value === "string") {
+    if (BINARY_PAYLOAD_PATTERN.test(value)) return false;
     return SECRET_RULES.some(([, pattern]) => new RegExp(pattern.source, pattern.flags).test(value));
   }
   if (Array.isArray(value)) return value.some(containsStructuredSecret);

@@ -44,19 +44,20 @@
       "package": "./local-plugins/server/mcp-local-gate",
       "options": {
         "servers": [
-          "memos",
+          "galaxus",
+          "garmin",
           "gcal",
           "gdrive",
-          "gsheets",
-          "garmin",
-          "netbird",
-          "galaxus",
-          "ibkr",
           "grafana",
+          "gsheets",
+          "healthchecks",
           "home-assistant",
-          "unifi",
+          "ibkr",
+          "memos",
+          "netbird",
           "qnap",
-          "healthchecks"
+          "unifi",
+          "wealthchecks",
         ],
         "localModels": ["lumen/local-only"]
       }

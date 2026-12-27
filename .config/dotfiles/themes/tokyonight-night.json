@@ -9,7 +9,7 @@
   "delta_hunk": "#7aa2f7",
   "highlight": "tokyonight-night",
   "xh": "monokai",
-  "fzf": "--color=bg+:#292e42,bg:#1a1b26,spinner:#bb9af7,hl:#7aa2f7,fg:#c0caf5,header:#9ece6a,info:#7dcfff,pointer:#bb9af7,marker:#9ece6a,fg+:#c0caf5,prompt:#7aa2f7,hl+:#7aa2f7",
+  "fzf": "--color=bg+:#292e42,bg:#1a1b26,spinner:#bb9af7,hl:#7aa2f7,fg:#c0caf5,header:#9ece6a,info:#7dcfff,pointer:#bb9af7,marker:#9ece6a,fg+:#c0caf5,prompt:#7aa2f7,hl+:#7aa2f7,hl-bg:#3b4261,hl-bg+:#414868",
   "glow": "tokyo-night",
   "atuin": "tokyonight-night",
   "btop": "tokyo-night",

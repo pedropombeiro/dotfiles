@@ -9,7 +9,7 @@
   "delta_hunk": "#89b4fa",
   "highlight": "catppuccin-mocha",
   "xh": "monokai",
-  "fzf": "--color=bg+:#313244,bg:#1e1e2e,spinner:#89b4fa,hl:#89b4fa,fg:#cdd6f4,header:#94e2d5,info:#89dceb,pointer:#89b4fa,marker:#fab387,fg+:#cdd6f4,prompt:#89b4fa,hl+:#89b4fa",
+  "fzf": "--color=bg+:#313244,bg:#1e1e2e,spinner:#89b4fa,hl:#89b4fa,fg:#cdd6f4,header:#94e2d5,info:#89dceb,pointer:#89b4fa,marker:#fab387,fg+:#cdd6f4,prompt:#89b4fa,hl+:#89b4fa,hl-bg:#45475a,hl-bg+:#585b70",
   "glow": "catppuccin-mocha.json",
   "atuin": "catppuccin-mocha-blue",
   "btop": "catppuccin_mocha.theme",

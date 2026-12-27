@@ -1,7 +1,8 @@
 # Tool Usage
 
 Search scoping to tracked files, the shell tool's `workdir` contract, recovery
-from file-tool failures, and base64 payloads in MCP tool calls.
+from file-tool failures, base64 payloads in MCP tool calls, and large-image
+read failures.
 
 ## Scope searches to tracked files
 
@@ -59,6 +60,17 @@ If a large file operation fails with a JSON parse error and visibly incomplete
 arguments, inspect the file before retrying. Split the operation at section
 boundaries using the available file-editing tool, then check the complete result.
 Keep harness-specific workarounds here rather than copying them into project docs.
+
+## Large images in the read tool
+
+The read tool can reject a valid large image with "the image data is empty or
+not valid base64". The message hides the real cause, which is image size.
+Verified 2026-12-27 on OpenCode 2.6.7: a 16.4 MB PNG (2288x1370) fails and a
+138 KB JPEG at 1400 px reads fine. Downscale first with
+`sips -Z 1400 -s format jpeg -s formatOptions 80 <src> --out <dst>`, then read
+the result. Do not conclude that the attachment is corrupt
+([agent-friction#301](https://github.com/pedropombeiro/agent-friction/issues/301),
+upstream [anomalyco/opencode#76623](https://github.com/anomalyco/opencode/issues/76623)).
 
 ## Base64 payloads in MCP tool calls
 

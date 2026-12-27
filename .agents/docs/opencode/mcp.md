@@ -43,6 +43,13 @@ The NAS records them in `.agents/docs/mcp-servers.md` in the nas repo.
   `~/.config/opencode/secrets/` and reference it with `{file:...}`, as
   the gcal, gdrive, and gsheets entries do
   ([agent-friction#295](https://github.com/pedropombeiro/agent-friction/issues/295)).
+- **`connected` does not prove OAuth sign-in.** The status comes from the
+  transport handshake. Google MCP servers accept `initialize` without a token,
+  so `opencode mcp list` shows "connected" before sign-in and the first tool
+  call fails with Unauthorized. Sign in through `/mcps` or `opencode mcp auth`
+  when a call returns Unauthorized
+  ([agent-friction#294](https://github.com/pedropombeiro/agent-friction/issues/294),
+  upstream [anomalyco/opencode#76624](https://github.com/anomalyco/opencode/issues/76624)).
 
 ## Why plain files, not a secrets vault
 

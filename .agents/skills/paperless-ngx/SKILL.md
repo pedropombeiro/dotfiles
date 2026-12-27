@@ -1,7 +1,7 @@
 ---
 name: paperless-ngx
 description: "Search, read, upload, and organize documents in the user's self-hosted Paperless-ngx archive through the REST API with curl and an API token. Use when asked to find, read, file, tag, or bulk-edit documents in Paperless. Not for deleting documents or emptying the trash."
-version: 1.0.0
+version: 1.1.0
 license: MIT
 compatibility: opencode
 metadata:
@@ -65,3 +65,10 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
   ask). The skill adds no allow rules.
 - After an upload, poll the consume task before you report the document as
   filed.
+- After consume, verify the classifier fields against the document itself:
+  compare `created_date` with the document's own effective date (title,
+  footer, table rows) and `document_type` with its title and text. Consume
+  picks dates from any text it finds (transitional notes, case citations)
+  and can assign the wrong type. When a field is wrong, PATCH it
+  (`{"created": "YYYY-MM-DD"}`, `{"document_type": <id>}`) and tell the user
+  what you corrected.

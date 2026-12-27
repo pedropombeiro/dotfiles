@@ -176,12 +176,24 @@ local fast_steps = new Mapping<String, Step> {
             // Tracked copy of marcfargas/skills, see .agents/.skill-lock.json
             ".agents/skills/vhs/*"
         )
-        // Config discovery does not reach ~/.markdownlint.jsonc inside a git
-        // repo, so MD013 silently falls back to 80. Pass the global config
-        // explicitly; a repo-local .markdownlint.jsonc still overrides it.
+        // Config discovery does not reach a repo-root .markdownlint.jsonc inside
+        // a git repo, so MD013 silently falls back to 80. Pass the config
+        // explicitly from the repo root: the file is tracked there, so the step
+        // works in the yadm work tree (root = $HOME) and in a plain CI checkout,
+        // where $HOME has no copy. Repos without the file keep markdownlint
+        // defaults. A repo-local config below the file's directory still wins.
         // https://github.com/pedropombeiro/agent-friction/issues/302
-        check = "mise x npm:markdownlint-cli2 -- markdownlint-cli2 --config \"$HOME/.markdownlint.jsonc\" {{files}}"
-        fix = "mise x npm:markdownlint-cli2 -- markdownlint-cli2 --fix --config \"$HOME/.markdownlint.jsonc\" {{files}}"
+        // https://github.com/pedropombeiro/agent-friction/issues/309
+        check = """
+          cfg=""
+          if [ -f .markdownlint.jsonc ]; then cfg="--config .markdownlint.jsonc"; fi
+          mise x npm:markdownlint-cli2 -- markdownlint-cli2 $cfg {{files}}
+          """
+        fix = """
+          cfg=""
+          if [ -f .markdownlint.jsonc ]; then cfg="--config .markdownlint.jsonc"; fi
+          mise x npm:markdownlint-cli2 -- markdownlint-cli2 --fix $cfg {{files}}
+          """
     }
     ["markdown-dashes"] {
         glob = List("*.md")

@@ -129,9 +129,10 @@ the `lumen` gateway provider on `Personal` and `NAS`:
   credential: the gateway runs without auth and ignores keys, so the `lumen`
   provider works without a stored one.
 - Both `splash/local-only` and `lumen/local-*` cap `limit.context` at `278528`
-  and `limit.input` at `200000` tokens. The 15% compaction buffer compacts
-  around 170k tokens, which prevents KV cache exhaustion and cold-prefill
-  timeouts.
+  and `limit.input` at `240000` tokens. The 15% compaction buffer compacts
+  around 204k tokens, which prevents KV cache exhaustion. The LUMEN gateway
+  sets `first_token_timeout_ms` to 600000 to cover cold prefills at this
+  length.
 - On the 64 GiB `Work` MacBook Pro, Splash runs
   `mlx-community/Swift-Qwen4-35B-A3B-oQ4e-mtp` with `--max-memory 29G`,
   `--max-context 278528`, `--kv-format nvfp4`, `--state-format bf16`,

@@ -156,8 +156,6 @@ brew "jless"
 brew "jq"
 # Lazier way to manage everything docker
 brew "lazydocker"
-# Simple terminal UI for git commands
-brew "lazygit"
 # Conversion library
 brew "libiconv"
 # Postgres C API library

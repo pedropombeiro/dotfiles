@@ -105,8 +105,6 @@ brew "jless"
 brew "jq"
 # Lazier way to manage everything docker
 brew "lazydocker"
-# Simple terminal UI for git commands
-brew "lazygit"
 # Pager program similar to more
 brew "less"
 # Postgres C API library

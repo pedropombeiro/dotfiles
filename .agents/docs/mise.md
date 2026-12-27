@@ -188,6 +188,14 @@ When a config declares a tool under a full backend spec such as
 records a separate, unactivated install and warns that it is not in any config
 file. Uninstall the stray and install under the config key.
 
+Bare names also misresolve for `latest`-pinned tools. `mise upgrade <bare>` can
+report "All tools are up to date" without upgrading, and `mise where <bare>`
+can name a version that is not installed while the full backend key resolves.
+Use the full backend key for digest-driven bumps, then confirm with
+`mise ls-remote <full-key>` and `mise where <full-key>`
+([agent-friction#298](https://github.com/pedropombeiro/agent-friction/issues/298),
+upstream [jdx/mise#17629](https://github.com/jdx/mise/issues/17629)).
+
 mise derives its config, data, cache, and state directories from the XDG variables. When a
 command overrides them, for example to isolate a test, also set `MISE_CONFIG_DIR`,
 `MISE_DATA_DIR`, `MISE_CACHE_DIR`, and `MISE_STATE_DIR` to their real paths. See

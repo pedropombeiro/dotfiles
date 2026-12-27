@@ -248,6 +248,17 @@ narrow exclusions for imported symlinks.
 **When adding a symlink to a repo outside `$HOME`**, run `hk check --all`, then check
 `git status` _in the target repo_ (not just `yadm status`) to confirm no fixer wrote to it.
 
+### Typos flags French and Swiss proper nouns
+
+typos-cli has no French dictionary, so it flags valid French words and Swiss
+place names as misspellings, and inline exclusions do not work in Markdown. The
+established fix is `[default.extend-words]` in `~/_typos.toml`, which whitelists
+the words for every repository under `$HOME`; the `Bulle` entry follows this
+pattern. typos loads config from the cwd and its parent directories, so a
+repo-level `typos.toml` works too: the hk typos step runs
+`typos --force-exclude`, so config excludes apply to the staged files it
+passes ([agent-friction#299](https://github.com/pedropombeiro/agent-friction/issues/299)).
+
 ### Global hook PATH issue
 
 `hk install --global` writes hook commands to `~/.gitconfig` that call `hk` by name. Since hk

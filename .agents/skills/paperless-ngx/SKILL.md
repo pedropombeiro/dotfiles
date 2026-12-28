@@ -46,7 +46,7 @@ The token enters only through command substitution. Never echo it, never run
 
 | Task | Call |
 | --- | --- |
-| Search | `GET /api/documents/?query=<text>`; also `text`, `title_search`, `page`, `page_size` |
+| Search | `GET /api/documents/?query=<text>`; also `text`, `title_search`, `page`, `page_size`. Field filters are Django-style, see below |
 | Read OCR text | `GET /api/documents/{id}/`; the `content` field holds the latest text |
 | Upload | `POST /api/documents/post_document/`, multipart `document=@file`, plus optional `title`, `tags`, `correspondent`, `document_type` ids. The body is the consume-task UUID as a plain string |
 | Upload status | `GET /api/tasks/{uuid}/`; poll until it reports success or failure. The new document may miss `title_search` until consume ends; check the document list instead |
@@ -55,6 +55,23 @@ The token enters only through command substitution. Never echo it, never run
 | Bulk edit | The API has no bulk endpoint. Loop `PATCH` over a list the user approved |
 
 Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
+
+## Filters and full sweeps
+
+- Field filters are Django-style: `correspondent__id=1`, `tag__id=4`,
+  `document_type__id=2`, `created__year=2026`. A bare `correspondent=1` is
+  silently ignored and returns the whole archive without an error. Verify any
+  filter with `page_size=1` and `.count` before paging through results.
+- To sweep everything one institution filed, filter by correspondent, not by
+  keyword: `query=viac` misses docs that never spell the name and catches
+  incidental mentions from other correspondents. Get the id and its
+  `document_count` from `GET /api/correspondents/`, then page at `page_size=100`
+  and check the row count matches `document_count`.
+- Auto-generated titles can be opaque (e.g. `21V-L0I-3TB`); classify by a
+  content probe, not the title.
+- Trim OCR text with `jq -r '.content[:600]'`. Do not pipe content through
+  `head -c` in a command that names the token file: the env-protection guard
+  refuses it as a possible secret dump.
 
 ## Rules
 

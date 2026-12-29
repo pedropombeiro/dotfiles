@@ -60,8 +60,11 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
 
 - Field filters are Django-style: `correspondent__id=1`, `tag__id=4`,
   `document_type__id=2`, `created__year=2026`. A bare `correspondent=1` is
-  silently ignored and returns the whole archive without an error. Verify any
-  filter with `page_size=1` and `.count` before paging through results.
+  silently ignored and returns the whole archive without an error. `__isnull`
+  on many-to-many fields (`tags__isnull=true`) is ignored the same way. Verify
+  any filter with `page_size=1` and `.count` before paging through results; to
+  find untagged documents, sweep the archive at `page_size=100` and filter
+  locally.
 - To sweep everything one institution filed, filter by correspondent, not by
   keyword: `query=viac` misses docs that never spell the name and catches
   incidental mentions from other correspondents. Get the id and its
@@ -79,6 +82,18 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
 - Trim OCR text with `jq -r '.content[:600]'`. Do not pipe content through
   `head -c` in a command that names the token file: the env-protection guard
   refuses it as a possible secret dump.
+- A document's `content` can carry raw control characters from OCR (strictly
+  invalid JSON), so `jq` may fail on some single-document GET/PATCH bodies
+  ("Invalid string: control characters..."). A parse failure is not a write
+  failure: verify writes with the HTTP status (`-o /dev/null -w '%{http_code}'`)
+  or list-endpoint counts (list responses omit `content`). If `jq` fails on a
+  document, record its id - it is evidence of a Paperless serialization bug.
+
+## Tagging conventions
+
+- Person tags mark the person the document *relates to*, not the name the
+  document comes under. Example: a medical bill under Pedro's name that pays
+  for Mariana's treatment is tagged `Mariana`.
 
 ## Rules
 

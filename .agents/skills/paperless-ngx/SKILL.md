@@ -46,7 +46,7 @@ The token enters only through command substitution. Never echo it, never run
 
 | Task | Call |
 | --- | --- |
-| Search | `GET /api/documents/?query=<text>`; also `text`, `title_search`, `page`, `page_size`. Field filters are Django-style, see below |
+| Search | `GET /api/documents/?query=<text>`; also `text`, `title_search`, `page`, `page_size`. Field filters are Django-style (`correspondent__id=<id>`), see below |
 | Read OCR text | `GET /api/documents/{id}/`; the `content` field holds the latest text |
 | Upload | `POST /api/documents/post_document/`, multipart `document=@file`, plus optional `title`, `tags`, `correspondent`, `document_type` ids. The body is the consume-task UUID as a JSON-quoted string |
 | Upload status | `GET /api/tasks/{uuid}/`; poll until it reports success or failure. The new document may miss `title_search` until consume ends; check the document list instead |
@@ -66,7 +66,8 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
   keyword: `query=viac` misses docs that never spell the name and catches
   incidental mentions from other correspondents. Get the id and its
   `document_count` from `GET /api/correspondents/`, then page at `page_size=100`
-  and check the row count matches `document_count`.
+  and check the row count matches `document_count`. Example, every document of
+  one bank: `GET /api/documents/?correspondent__id=7&page_size=100`.
 - Auto-generated titles can be opaque (e.g. `21V-L0I-3TB`); classify by a
   content probe, not the title.
 - Broker and bank statements are titled by document type

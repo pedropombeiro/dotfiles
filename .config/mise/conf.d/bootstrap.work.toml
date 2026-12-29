@@ -8,6 +8,7 @@
 "~/Developer/gitlab.com/gitlab-org/gitlab-runner" = { url = "git@gitlab.com:gitlab-org/gitlab-runner.git" }
 "~/Developer/gitlab.com/gitlab-org/orbit/knowledge-graph" = { url = "git@gitlab.com:gitlab-org/orbit/knowledge-graph.git" }
 "~/Developer/gitlab.com/pedropombeiro/weekly-log" = { url = "git@gitlab.com:pedropombeiro/weekly-log.git" }
+"~/Developer/github.com/pinchtab/pinchtab" = { url = "https://github.com/pinchtab/pinchtab.git" }
 
 [bootstrap.macos.launchd.agents.local-inference-awake]
 # Holds a short PreventUserIdleSystemSleep assertion on AC power after the

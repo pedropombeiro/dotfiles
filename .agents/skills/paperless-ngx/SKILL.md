@@ -48,7 +48,7 @@ The token enters only through command substitution. Never echo it, never run
 | --- | --- |
 | Search | `GET /api/documents/?query=<text>`; also `text`, `title_search`, `page`, `page_size`. Field filters are Django-style, see below |
 | Read OCR text | `GET /api/documents/{id}/`; the `content` field holds the latest text |
-| Upload | `POST /api/documents/post_document/`, multipart `document=@file`, plus optional `title`, `tags`, `correspondent`, `document_type` ids. The body is the consume-task UUID as a plain string |
+| Upload | `POST /api/documents/post_document/`, multipart `document=@file`, plus optional `title`, `tags`, `correspondent`, `document_type` ids. The body is the consume-task UUID as a JSON-quoted string |
 | Upload status | `GET /api/tasks/{uuid}/`; poll until it reports success or failure. The new document may miss `title_search` until consume ends; check the document list instead |
 | Taxonomy | `GET /api/tags/`, `GET /api/correspondents/`, `GET /api/document_types/` |
 | Edit one document | `PATCH /api/documents/{id}/` with a JSON body; tags and correspondents take id lists |
@@ -82,6 +82,9 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
   ask). The skill adds no allow rules.
 - After an upload, poll the consume task before you report the document as
   filed.
+- Upload one document per POST. Verify the previous document landed (title
+  search) before you send the next POST. A batch loop can silently drop
+  documents, and a retry consumed late creates a duplicate.
 - After consume, verify the classifier fields against the document itself:
   compare `created_date` with the document's own effective date (title,
   footer, table rows) and `document_type` with its title and text. Consume

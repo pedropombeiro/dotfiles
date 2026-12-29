@@ -272,18 +272,26 @@ To fix this, the hook commands are patched to silently no-op when `hk` is not fo
 
 ```bash
 # Instead of the default:
-test "${HK:-1}" = "0" || hk run <event> --from-hook "$@"
+test "${HK:-1}" = "0" || hk run <event> --from-hook
 
 # We use:
-{ [ "${HK:-1}" = "0" ] || ! command -v hk >/dev/null 2>&1 ; } || hk run <event> --from-hook "$@"
+{ [ "${HK:-1}" = "0" ] || ! command -v hk >/dev/null 2>&1 ; } || hk run <event> --from-hook
 ```
 
-**If you ever re-run `hk install --global`**, the default (broken) commands will be reinstalled.
-Re-apply the patch with:
+Keep the commands free of a trailing `"$@"`: git's config-hook runner appends the hook arguments
+itself, so a trailing `"$@"` doubles them (hk wrote that form until
+[jdx/hk PR #1065](https://github.com/jdx/hk/pull/1065), 2026-07;
+[issue #2171](https://github.com/jdx/hk/issues/2171)). On a plain commit hk then reads the commit
+message file path as `{{sha}}`, which made the Container repo's amend-guard refuse every commit
+(agent-friction #330). Verified 2026-12-29 on git 2.98.0: without the trailing `"$@"` hk receives
+each argument once.
+
+**If you ever re-run `hk install --global`**, the unpatched commands (no PATH guard) will be
+reinstalled. Re-apply the patch with:
 
 ```bash
 for event in commit-msg post-checkout post-commit post-merge post-rewrite pre-commit pre-push pre-rebase prepare-commit-msg; do
   git config --global "hook.hk-${event}.command" \
-    "{ [ \"\${HK:-1}\" = \"0\" ] || ! command -v hk >/dev/null 2>&1 ; } || hk run ${event} --from-hook \"\$@\""
+    "{ [ \"\${HK:-1}\" = \"0\" ] || ! command -v hk >/dev/null 2>&1 ; } || hk run ${event} --from-hook"
 done
 ```

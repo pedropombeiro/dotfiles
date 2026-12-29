@@ -38,7 +38,7 @@ atuin = "latest"
 "github:zmwangx/ets" = "latest"
 
 # ── Developer workflow ────────────────────────────────────────────────
-# Git hook manager; keep in sync with the package URLs and min_hk_version in ~/hk.pkl
+# Git hook manager; the Pkl schema pin in ~/hk.pkl is independent of this version
 hk = "2.19.0"
 # Docker image layer explorer
 "aqua:wagoodman/dive" = "latest"

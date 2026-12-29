@@ -195,11 +195,13 @@ check system, in the same change that adds the code:
 ## Version Management
 
 hk version is pinned in `~/.config/mise/conf.d/global.toml`.
-When upgrading, bump the `amends` and `import` URLs and `min_hk_version` in `~/hk.pkl`
-to match the new version.
+The Pkl schema pin in `~/hk.pkl` (the `amends` and `import` URLs and
+`min_hk_version`) is independent of the binary version. Bump it only when the
+task requires an upgrade or a newer schema feature. `min_hk_version` is a
+floor, so a newer binary evaluates an older schema fine.
 
-Keep the mise pin aligned with these values. `mise install` can reuse an older
-cached installation for `latest`, including in CI.
+`mise install` can reuse an older cached installation for `latest`,
+including in CI.
 
 Check current version: `hk --version`
 

@@ -49,7 +49,7 @@ The token enters only through command substitution. Never echo it, never run
 | Search | `GET /api/documents/?query=<text>`; also `text`, `title_search`, `page`, `page_size`. Field filters are Django-style (`correspondent__id=<id>`), see below |
 | Read OCR text | `GET /api/documents/{id}/`; the `content` field holds the latest text |
 | Upload | `POST /api/documents/post_document/`, multipart `document=@file`, plus optional `title`, `tags`, `correspondent`, `document_type` ids. The body is the consume-task UUID as a JSON-quoted string |
-| Upload status | `GET /api/tasks/{uuid}/`; poll until it reports success or failure. The new document may miss `title_search` until consume ends; check the document list instead |
+| Upload status | Best-effort only: `GET /api/tasks/{uuid}/`. Completed consume tasks are deleted from the task API soon after success, so a 404 `{"detail": ...}` or a null `.status` there does not mean failure. Verify completion in the document list: `GET /api/documents/?query=<title-stem>`, retrying briefly (consume can take a minute or two); the new document may miss `title_search` until consume ends |
 | Taxonomy | `GET /api/tags/`, `GET /api/correspondents/`, `GET /api/document_types/` |
 | Edit one document | `PATCH /api/documents/{id}/` with a JSON body; tags and correspondents take id lists |
 | Bulk edit | The API has no bulk endpoint. Loop `PATCH` over a list the user approved |
@@ -87,8 +87,10 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
   loop the patches.
 - Writes prompt through the harness permissions (`curl -X`, `-F`, `--json`
   ask). The skill adds no allow rules.
-- After an upload, poll the consume task before you report the document as
-  filed.
+- After an upload, verify the document landed via the document list (title search)
+  before you report the document as filed. Do not gate on `/api/tasks/{uuid}/`
+  polling: completed tasks are deleted from the task API, so `.status` stays null
+  and the poll loop burns its iterations.
 - Upload one document per POST. Verify the previous document landed (title
   search) before you send the next POST. A batch loop can silently drop
   documents, and a retry consumed late creates a duplicate.

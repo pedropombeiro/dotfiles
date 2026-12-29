@@ -69,6 +69,12 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
   and check the row count matches `document_count`.
 - Auto-generated titles can be opaque (e.g. `21V-L0I-3TB`); classify by a
   content probe, not the title.
+- Broker and bank statements are titled by document type
+  (`Monthly_Statement.<id>.<ym>`, `Activity Statement`), not by institution
+  name; the institution name sits in the statement body, not the title. A
+  search by institution name can return only legal disclosures and a false
+  "no statements" result. Search by statement-type terms or account-number
+  patterns (`U\d+`).
 - Trim OCR text with `jq -r '.content[:600]'`. Do not pipe content through
   `head -c` in a command that names the token file: the env-protection guard
   refuses it as a possible secret dump.

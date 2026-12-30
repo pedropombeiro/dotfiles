@@ -65,6 +65,12 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
   any filter with `page_size=1` and `.count` before paging through results; to
   find untagged documents, sweep the archive at `page_size=100` and filter
   locally.
+- Trash state lives in `deleted_at` (timestamp; `null` = active). There is no
+  `is_trashed` field in the document serializer, and `is_trashed=true/false`
+  and `deleted_at__isnull=true/false` are silently ignored (count unchanged).
+  To verify a trashing took effect, check `deleted_at` on the doc, or grep the
+  raw list pages for `"deleted_at":"[^"]*"`; that works even when `jq` cannot
+  parse the page.
 - To sweep everything one institution filed, filter by correspondent, not by
   keyword: `query=viac` misses docs that never spell the name and catches
   incidental mentions from other correspondents. Get the id and its

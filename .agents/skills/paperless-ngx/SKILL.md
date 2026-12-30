@@ -160,6 +160,10 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
   previews works at 200 dpi, but its 180-degree reads on sparse pages are
   often false positives (confidence near 0). Visually confirm each flagged
   page before fixing; only act on confirmed rotations.
+- After uploading or patching a fresh doc, re-check `created`,
+  `correspondent`, and `tags` minutes later: the ingestion/LLM pipeline can
+  rewrite them after the fact (observed: `created` reset from a misprinted
+  period line, correspondent auto-set, Inbox tag dropped). Re-patch if wrong.
 
 ## Rules
 

@@ -82,18 +82,44 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
 - Trim OCR text with `jq -r '.content[:600]'`. Do not pipe content through
   `head -c` in a command that names the token file: the env-protection guard
   refuses it as a possible secret dump.
+- List rows include `content`: one paged sweep at `page_size=100` reads the
+  archive-wide OCR text. Quality and length audits need one sweep, not
+  thousands of per-document GETs. Reserve `GET /api/documents/{id}/` for
+  reading a single document.
 - A document's `content` can carry raw control characters from OCR (strictly
-  invalid JSON), so `jq` may fail on some single-document GET/PATCH bodies
+  invalid JSON), so `jq` may fail on some bodies, list pages included
   ("Invalid string: control characters..."). A parse failure is not a write
-  failure: verify writes with the HTTP status (`-o /dev/null -w '%{http_code}'`)
-  or list-endpoint counts (list responses omit `content`). If `jq` fails on a
-  document, record its id - it is evidence of a Paperless serialization bug.
+  failure: verify writes with the HTTP status
+  (`-o /dev/null -w '%{http_code}'`), which works even when `jq` cannot parse
+  the page. If `jq` fails on a document, record its id - it is evidence of a
+  Paperless serialization bug.
 
 ## Tagging conventions
 
 - Person tags mark the person the document *relates to*, not the name the
   document comes under. Example: a medical bill under Pedro's name that pays
   for Mariana's treatment is tagged `Mariana`.
+
+## Re-run OCR
+
+- The effective OCR mode is the `mode` field of `GET /api/config/`
+  (`.results[0].mode`) when set, otherwise the server environment
+  `PAPERLESS_OCR_MODE` (its name appears in `externally_configured_variables`
+  when set). Modes: `auto` keeps an existing text layer untouched, `redo` and
+  `force` re-OCR, `off` disables OCR.
+- Under `auto`, reprocess does nothing to documents that already carry a text
+  layer (scans with embedded text, e.g. CamScanner uploads). Re-OCR needs
+  `redo`: set `mode` with `PATCH /api/config/` (admin permission), or change
+  `PAPERLESS_OCR_MODE` in the service compose and recreate it. Restore the
+  original mode afterwards. The reprocess request has no per-call mode field.
+- `POST /api/documents/reprocess/` with `{"documents": [<id>, ...]}` returns
+  `{"result": "OK", "task_id": ...}`: queued, not done. The parent task
+  finishes in about a second; the per-document `reprocess_document` tasks run
+  afterwards.
+- Check completion with
+  `GET /api/tasks/?task_type=reprocess_document&is_complete=false` (poll until
+  the count is 0), then confirm the `content` length changed in the document
+  list. Never treat the bulk task result as proof of re-OCR.
 
 ## Rules
 

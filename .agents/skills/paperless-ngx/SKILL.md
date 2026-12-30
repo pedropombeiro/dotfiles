@@ -129,10 +129,28 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
   `{"result": "OK", "task_id": ...}`: queued, not done. The parent task
   finishes in about a second; the per-document `reprocess_document` tasks run
   afterwards.
+- Recreating the container (e.g. to flip `PAPERLESS_OCR_MODE`) can drop its
+  Traefik registration: the docker provider (via docker-socket-proxy) may
+  never re-register the router, and new containers are skipped entirely. The
+  canonical route for `docs.pombei.ro` is now the file rule
+  `/share/CACHEDEV1_DATA/Container/compose/traefik/rules/docs.yml`
+  (`paperless-file@file` -> `http://docs_webserver:8000`); the compose
+  docker labels were removed, so expect exactly that one router. After any
+  recreate, probe the public URL and the Traefik router list (`:8080/api/http/
+  routers` from inside the container) before reporting the service up; a 404
+  during the first minutes after a recreate is normal Traefik re-registration,
+  a 404 that persists means the file rule is missing or the app is still
+  booting.
 - Check completion with
   `GET /api/tasks/?task_type=reprocess_document&is_complete=false` (poll until
   the count is 0), then confirm the `content` length changed in the document
   list. Never treat the bulk task result as proof of re-OCR.
+- Re-OCR does not fix every scan: dithered JBIG2 scans can come out as noise
+  even under `redo`. `content` is writable via `PATCH`, so for docs whose OCR
+  stays garbage, render the pages (`pdftoppm -jpeg -r 150`, then downscale with
+  `sips`, because the image reader rejects raw pdftoppm PNG/JPEG), transcribe them
+  with vision, and `PATCH {"content": ..., "title": ...}`. The harness image
+  reader accepts sips-reencoded JPEGs only.
 
 ## Rules
 

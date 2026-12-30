@@ -156,6 +156,10 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
   with `qpdf --rotate` (per page when mixed), then
   `magick -density 300 -fuzz 20% -trim +repage` to drop the white margins.
   Verify the fixed render before POSTing.
+- For archive-wide orientation audits, tesseract OSD (`--psm 0`) on page-1
+  previews works at 200 dpi, but its 180-degree reads on sparse pages are
+  often false positives (confidence near 0). Visually confirm each flagged
+  page before fixing; only act on confirmed rotations.
 
 ## Rules
 

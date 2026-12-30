@@ -151,6 +151,11 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
   `sips`, because the image reader rejects raw pdftoppm PNG/JPEG), transcribe them
   with vision, and `PATCH {"content": ..., "title": ...}`. The harness image
   reader accepts sips-reencoded JPEGs only.
+- Scans can be stored rotated (content sideways) and orientation can be mixed
+  page by page. Render every page and check orientation before upload; fix
+  with `qpdf --rotate` (per page when mixed), then
+  `magick -density 300 -fuzz 20% -trim +repage` to drop the white margins.
+  Verify the fixed render before POSTing.
 
 ## Rules
 

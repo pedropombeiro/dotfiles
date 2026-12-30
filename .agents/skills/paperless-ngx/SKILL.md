@@ -71,6 +71,13 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
   To verify a trashing took effect, check `deleted_at` on the doc, or grep the
   raw list pages for `"deleted_at":"[^"]*"`; that works even when `jq` cannot
   parse the page.
+- Every document edit enqueues one `update_document_in_llm_index` task (LLM
+  search index). A few hundred edits in one session backlog a single-concurrency
+  worker for hours and delay UI bulk operations (trash/delete) behind it. The
+  broker is the `PAPERLESS_REDIS` instance (shared valkey, db0), queue list
+  `celery`; `unacked`/`unacked_index` are the redelivery pool. To unblock:
+  `LREM` the LLM entries (huge messages resist LREM; the worker processes them
+  anyway), then let fetched bulk tasks run. Plan bulk sessions accordingly.
 - To sweep everything one institution filed, filter by correspondent, not by
   keyword: `query=viac` misses docs that never spell the name and catches
   incidental mentions from other correspondents. Get the id and its

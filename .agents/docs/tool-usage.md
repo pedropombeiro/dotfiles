@@ -1,8 +1,9 @@
 # Tool Usage
 
 Search scoping to tracked files, the shell tool's `workdir` contract, recovery
-from file-tool failures, base64 payloads in MCP tool calls, and large-image
-read failures.
+from file-tool failures, base64 payloads in MCP tool calls, large-image read
+failures and the OCR fallback, in-place edit verification, and Google Sheets
+data imports.
 
 ## Scope searches to tracked files
 
@@ -72,6 +73,13 @@ the result. Do not conclude that the attachment is corrupt
 ([agent-friction#301](https://github.com/pedropombeiro/agent-friction/issues/301),
 upstream [anomalyco/opencode#76623](https://github.com/anomalyco/opencode/issues/76623)).
 
+Size is not the only trigger. On 2026-12-30 on macOS the read tool rejected a
+240 KB PNG and two sips-reencoded JPEGs (209 KB and 63 KB) that `file`
+confirmed valid ([agent-friction#343](https://github.com/pedropombeiro/agent-friction/issues/343)).
+When the read tool rejects an image after one downscale attempt, stop retrying
+and OCR the text: `tesseract <file> - --psm 6`. It extracted a UI screenshot
+cleanly. tesseract is not installed on the NAS.
+
 ## Base64 payloads in MCP tool calls
 
 MCP file-upload tools, such as the gdrive `create_file` and
@@ -99,6 +107,22 @@ Inspect the diff for unrelated changes. If glyphs render ambiguously, compare th
 affected bytes with `hexdump -C` against the pre-edit content. Restore damaged
 characters from that content rather than retyping lookalike glyphs.
 
+## Verify in-place edits by reading the file
+
+On 2026-12-31 a session on this QNAP host reported that `sed -i` exited 0
+without changing the file, and that `grep`, `diff`, and `cut` pipelines
+returned empty output even when the files contained matches
+([agent-friction#346](https://github.com/pedropombeiro/agent-friction/issues/346)).
+GNU sed 4.10 (`/opt/bin/sed`) applied the same edits normally that day, so the
+failure did not reproduce. The cause is unknown; treat the report as real,
+because an edit believed to have landed may not have landed.
+
+- Prefer the read/edit/write file tools for file changes.
+- When shell text tools are needed, redirect stdout to a new file
+  (`sed ... in > out`) instead of `sed -i`.
+- Verify every edit by reading the result file directly. Do not verify a
+  `sed -i` edit with a diff pipeline: both sides can fail the same way.
+
 ## JS-only sites need the in-app browser
 
 `webfetch` returns a "browser with JavaScript required" notice on JS-rendered
@@ -119,3 +143,30 @@ order:
    the 2-year row); websearch snippets surface article text but not tables.
 
 Reproduction and evidence: [agent-friction#304](https://github.com/pedropombeiro/agent-friction/issues/304).
+
+## Google Sheets data imports
+
+GOOGLEFINANCE and IMPORTXML do not behave like a local curl probe.
+
+GOOGLEFINANCE ([agent-friction#341](https://github.com/pedropombeiro/agent-friction/issues/341)):
+
+- The exchange prefix goes first: `AMS:IWDA` works. The `IWDA:AMS` suffix form
+  returns #N/A.
+- A bare ticker resolves to an arbitrary line: bare `IWDA` returned a different
+  listing than `AMS:IWDA`, and bare `S600` returned an LSE GBX pence line.
+  Probe the ticker, compare it with the Google Finance page price, and check the
+  returned currency before you accept a line.
+- Only AMS/LON pages are server-rendered, so title checks cannot validate
+  SIX/GER tickers. Probe in the sheet instead.
+
+IMPORTXML ([agent-friction#342](https://github.com/pedropombeiro/agent-friction/issues/342)):
+
+- A curl 200 from this host does not prove that IMPORTXML can read the source.
+  Google's fetcher uses a different user agent and gets bot-blocked pages
+  (#REF!). jmbullion.com and tradingeconomics.com returned 200 to curl but
+  failed in the sheet; apmex.com, goldprice.org, moneymetals.com, and
+  bullionbypost.co.uk returned 403 to curl; businessinsider.com renders the
+  price only in JS.
+- Test every source in a scratch cell before you write the real formula.
+- Kitco works for precious-metals prices:
+  `=REGEXEXTRACT(IMPORTXML("https://www.kitco.com/market/", "//script[@id='__NEXT_DATA__']"), "(?s)""symbol"":""AG"".*?""bid"":([0-9.]+)")`.

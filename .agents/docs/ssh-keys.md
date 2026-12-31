@@ -41,8 +41,8 @@ Notes:
 - GitHub keeps signing and auth as separate registries. A key that does both
   jobs needs two entries.
 - The RSA n23k key retired on 2026-12-31: qaGq replaced it as the NAS GitHub
-  auth key, and the private half left `/etc/config/ssh`. Deleting its leftover
-  GitHub registration is pending.
+  auth key, the private half left `/etc/config/ssh`, and the GitHub
+  registrations are deleted.
 
 ### Renovate bot account (Renovate-Bot-PedroPombeiro)
 
@@ -103,11 +103,10 @@ replacement for admin@nas defers the deadline to 2028-12-31.
 
 ## Open rotations
 
-1. Delete the leftover GitHub registration for the retired n23k key.
-2. Check the work-laptop key type. It no longer gates a rotation. It informs
+1. Check the work-laptop key type. It no longer gates a rotation. It informs
    the post-2028 planning.
-3. Renovate bot signing: decide after the scope answer.
-4. hOSo (RSA 4096): compliant until 2028-12-31. No action now.
+2. Renovate bot signing: decide after the scope answer.
+3. hOSo (RSA 4096): compliant until 2028-12-31. No action now.
 
 Keep this document current: update the tables in the same change that rotates
 a key, and update the "Last checked" date after a full check.

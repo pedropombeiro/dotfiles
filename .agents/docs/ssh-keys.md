@@ -20,6 +20,9 @@ cryptography posture.
   [agent-friction#352](https://github.com/pedropombeiro/agent-friction/issues/352).
 - An explicit `IdentityFile` pin in `~/.ssh/config` is the only reliable way
   to make a non-default identity authoritative for a host.
+- When a config block sets `IdentityFile`, this build drops the built-in
+  default identity list. The explicit list becomes the complete list. During a
+  key swap, pin both keys until the new one works, verified 2026-12-31.
 - `/root` and `/root/.ssh` have looser permissions than the standard expects.
   See [agent-friction#353](https://github.com/pedropombeiro/agent-friction/issues/353).
 
@@ -30,16 +33,16 @@ cryptography posture.
 | Key | Type | Registration | Location | Consumer |
 | --- | --- | --- | --- | --- |
 | Password Manager SSH Key (`SHA256:hOSo3JT0UTXMiR7VyFpXKblL29MUUo5lLKOnJaOBtLE`) | RSA 4096 | auth + signing | 1Password SSH agent on the Mac | Mac git access and commit signing |
-| admin@nas (`SHA256:n23kQ6YedS57A14vGsupxuZka1wraoFpfUI2wLzDR6A`) | RSA 3072 | auth | `/etc/config/ssh/id_rsa` on the NAS | NAS git over SSH |
 | GitHub CLI at work laptop | unknown | auth | work laptop | work-laptop CLI |
-| NAS commit signing (`SHA256:qaGqe8r+i+BNqHHBbnet7EXNgBTY5awAZCilSt7VqA0`) | ECDSA P-384 | signing | `/etc/config/ssh/id_ecdsa384_signing` | root-context commits on the NAS |
+| NAS commit signing (`SHA256:qaGqe8r+i+BNqHHBbnet7EXNgBTY5awAZCilSt7VqA0`) | ECDSA P-384 | auth + signing | `/etc/config/ssh/id_ecdsa384_signing` | NAS git over SSH and root-context commit signing |
 
 Notes:
 
 - GitHub keeps signing and auth as separate registries. A key that does both
   jobs needs two entries.
-- The admin@nas rotation is open. It waits on the key-type check of the
-  work-laptop key. RSA 3072 stays compliant until 2028-12-31.
+- The RSA n23k key retired on 2026-12-31: qaGq replaced it as the NAS GitHub
+  auth key, and the private half left `/etc/config/ssh`. Deleting its leftover
+  GitHub registration is pending.
 
 ### Renovate bot account (Renovate-Bot-PedroPombeiro)
 
@@ -66,8 +69,8 @@ UDM Pro `authorized_keys`, four entries (checked 2026-12-31):
 | `SHA256:HApVDceKafIsY7SonRliP0FE6RRz9EaNhXsAVuACYxk` | ECDSA P-384 | `/etc/config/ssh/id_ecdsa_splash_wake` | splash-wake container |
 | `SHA256:1ExZyfF7evo5WBliX1FAdaNPh/taWoPG1c+FgrZS2Ho` | ECDSA P-384 | `/etc/config/ssh/id_ecdsa_udm` | udm-pro repo tasks. The `-i` pin lives in `.mise/helpers.sh` |
 
-The RSA n23k line left this file on 2026-12-31. The private half stays on the
-NAS for GitHub auth only.
+The RSA n23k line left this file on 2026-12-31. Its private half left the NAS
+the same day after the GitHub swap to qaGq.
 
 ## NAS host keys
 
@@ -92,7 +95,7 @@ Container script `scripts/runlast.d/07-harden-ssh.sh` manages `sshd_config`.
 | November 2027 | Renovate GPG Ed25519 self-signature expires | Rotate the bot signing key, or settle the scope question below first. |
 | Before November 2027 | Open decision: deprecation scope | Does the Ed25519 disallowance also cover GPG signing registrations? The answer shapes the bot rotation and the admin@nas replacement. |
 | 2027-12-31 | NIST statement of 2026-12-30: Ed25519 and P-256 disallowed after this date | Ed25519 auth and signing registrations need a compliant type before it. |
-| 2028-12-31 | RSA and P-384 acceptable only until this date | hOSo (RSA 4096), admin@nas (RSA 3072), and all current ECDSA P-384 keys need a post-quantum replacement before it. |
+| 2028-12-31 | RSA and P-384 acceptable only until this date | hOSo (RSA 4096) and all current ECDSA P-384 keys need a post-quantum replacement before it. |
 | blocked | PQ auth keys need OpenSSH 10.6 | The NAS runs 10.4p1 and the UDM runs 10.0p2. The Mac runs 10.6p1. GitHub.com supports hybrid PQ key exchange today (`sntrup761x25519-sha512`, `mlkem768x25519-sha256`). GitHub ML-DSA auth has no announced date. |
 
 No compliant long-term SSH auth type exists for GitHub yet. An ECDSA P-384
@@ -100,11 +103,11 @@ replacement for admin@nas defers the deadline to 2028-12-31.
 
 ## Open rotations
 
-1. admin@nas (RSA 3072): check the work-laptop key type first. Then pin the
-   replacement `IdentityFile`, check auth, delete the old registration, and
-   delete `/etc/config/ssh/id_rsa`.
-2. Renovate bot signing: decide after the scope answer.
-3. hOSo (RSA 4096): compliant until 2028-12-31. No action now.
+1. Delete the leftover GitHub registration for the retired n23k key.
+2. Check the work-laptop key type. It no longer gates a rotation; it informs
+   the post-2028 planning.
+3. Renovate bot signing: decide after the scope answer.
+4. hOSo (RSA 4096): compliant until 2028-12-31. No action now.
 
 Keep this document current: update the tables in the same change that rotates
 a key, and update the "Last checked" date after a full check.

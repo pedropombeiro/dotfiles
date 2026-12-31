@@ -33,3 +33,4 @@ Host gitlab.com
   PreferredAuthentications publickey
 Host github.com
   UseKeychain yes
+  IdentityFile /etc/config/ssh/id_ecdsa384_signing

@@ -54,6 +54,33 @@ interactive session in three ways:
   scp -O -r ~/.config/geoipupdate nas:/share/homes/admin/.config/
   ```
 
+## QNAP ssh resolves default identities from /root/.ssh
+
+The QNAP build of `/usr/bin/ssh` resolves the default identity files from
+`/root/.ssh/`, regardless of the invoking user's `HOME` and regardless of the
+target host. Standard OpenSSH uses `$HOME/.ssh`. Every admin-context ssh on
+the NAS therefore offered `/root/.ssh/id_rsa` (the RSA key `n23k`) as its
+first identity, including to github.com, and the user's own `~/.ssh` keys
+were not offered unless an explicit `IdentityFile` directive existed. This
+broke attribution of auth events to a user or session, and it presented a
+quantum-vulnerable RSA key where a modern key was intended. On 2026-12-31
+the key was removed from `/root/.ssh`, the UDM `authorized_keys`, and the
+GitHub registrations; the NAS GitHub identity is now the explicitly pinned
+ECDSA P-384 key. The resolution behavior itself remains.
+
+- When the default identity matters, pin `IdentityFile` explicitly per host in
+  `~/.ssh/config`.
+- Verify which identities a connection offers before you trust auth logs:
+  `ssh -v <host> true | grep 'identity file'`. The 2026-12-31 reproduction:
+  `ssh -F /dev/null -v localhost` as admin, with `HOME=/share/homes/admin`,
+  offered `/root/.ssh/id_rsa` SHA256:n23k; after the removal the same probe
+  reports every default identity as `type -1`.
+- Server side: QNAP sshd runs as `admin` and `PermitRootLogin
+  prohibit-password` reads `/root/.ssh/authorized_keys`; `/root` and
+  `/root/.ssh` are admin-owned by design. See
+  [agent-friction#352](https://github.com/pedropombeiro/agent-friction/issues/352)
+  and [agent-friction#353](https://github.com/pedropombeiro/agent-friction/issues/353).
+
 ## Keepalive settings
 
 The default SSH configuration sends a server-alive request every 15 seconds.

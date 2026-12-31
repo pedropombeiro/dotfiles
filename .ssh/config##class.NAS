@@ -5,8 +5,6 @@ Host *
   ServerAliveInterval=15
   ServerAliveCountMax=20
   IgnoreUnknown UseKeychain
-Host *.repo.borgbase.com
-  IdentityFile /etc/config/ssh/id_ed25519
 Host nas nas.home.pombei.ro
   HostName nas
   User admin
@@ -18,6 +16,7 @@ Host monitor monitor.home.pombei.ro
   RequestTTY yes
 Host unifi unifi.infra.pombei.ro gateway gateway.infra.pombei.ro
   User root
+  IdentityFile /share/CACHEDEV1_DATA/homes/admin/.ssh/id_ecdsa
 Host switch switch.infra.pombei.ro
   User pombeiro_admin
 Host ap ap.infra.pombei.ro

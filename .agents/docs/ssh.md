@@ -111,6 +111,9 @@ Proton VPN network extension may remove the quirk at the source.
 
 ## Post-quantum SSH keys
 
+The full key inventory, registration locations, and deadlines are in
+[ssh-keys.md](ssh-keys.md).
+
 GitLab.com supports `ssh-mldsa44-ed25519` hybrid post-quantum user keys
 ([GitLab 19.7 release post](https://docs.gitlab.com/releases/19/gitlab-19-7-released/#post-quantum-ssh-keys)),
 and macOS built-in OpenSSH (`10.6p1`) supports this key type.

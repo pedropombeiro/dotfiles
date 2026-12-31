@@ -22,7 +22,7 @@ cryptography posture.
   to make a non-default identity authoritative for a host.
 - When a config block sets `IdentityFile`, this build drops the built-in
   default identity list. The explicit list becomes the complete list. During a
-  key swap, pin both keys until the new one works, verified 2026-12-31.
+  key swap, pin both keys until the new one works.
 - `/root` and `/root/.ssh` have looser permissions than the standard expects.
   See [agent-friction#353](https://github.com/pedropombeiro/agent-friction/issues/353).
 
@@ -104,7 +104,7 @@ replacement for admin@nas defers the deadline to 2028-12-31.
 ## Open rotations
 
 1. Delete the leftover GitHub registration for the retired n23k key.
-2. Check the work-laptop key type. It no longer gates a rotation; it informs
+2. Check the work-laptop key type. It no longer gates a rotation. It informs
    the post-2028 planning.
 3. Renovate bot signing: decide after the scope answer.
 4. hOSo (RSA 4096): compliant until 2028-12-31. No action now.

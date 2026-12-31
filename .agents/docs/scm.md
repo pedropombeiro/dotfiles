@@ -397,7 +397,7 @@ When commit signing fails:
 
 ### NAS commit signing
 
-The NAS signs commits with the key file `~/.ssh/id_ed25519_signing`. The
+The NAS signs commits with the key file `~/.ssh/id_ecdsa384_signing`. The
 `config-specific##class.NAS,extension..gitconfig` fragment sets `commit.gpgsign`,
 `gpg.format = ssh`, the signing key, and the allowed-signers file.
 

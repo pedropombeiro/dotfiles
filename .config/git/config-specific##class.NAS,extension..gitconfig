@@ -39,4 +39,4 @@
 
 [user]
 
-  signingkey = ~/.ssh/id_ed25519_signing
+  signingkey = ~/.ssh/id_ecdsa384_signing

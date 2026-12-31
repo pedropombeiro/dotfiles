@@ -2,8 +2,7 @@
 
 Search scoping to tracked files, the shell tool's `workdir` contract, recovery
 from file-tool failures, base64 payloads in MCP tool calls, large-image read
-failures and the OCR fallback, in-place edit verification, and Google Sheets
-data imports.
+failures and the OCR fallback, and in-place edit verification.
 
 ## Scope searches to tracked files
 
@@ -143,30 +142,3 @@ order:
    the 2-year row); websearch snippets surface article text but not tables.
 
 Reproduction and evidence: [agent-friction#304](https://github.com/pedropombeiro/agent-friction/issues/304).
-
-## Google Sheets data imports
-
-GOOGLEFINANCE and IMPORTXML do not behave like a local curl probe.
-
-GOOGLEFINANCE ([agent-friction#341](https://github.com/pedropombeiro/agent-friction/issues/341)):
-
-- The exchange prefix goes first: `AMS:IWDA` works. The `IWDA:AMS` suffix form
-  returns #N/A.
-- A bare ticker resolves to an arbitrary line: bare `IWDA` returned a different
-  listing than `AMS:IWDA`, and bare `S600` returned an LSE GBX pence line.
-  Probe the ticker, compare it with the Google Finance page price, and check the
-  returned currency before you accept a line.
-- Only AMS/LON pages are server-rendered, so title checks cannot validate
-  SIX/GER tickers. Probe in the sheet instead.
-
-IMPORTXML ([agent-friction#342](https://github.com/pedropombeiro/agent-friction/issues/342)):
-
-- A curl 200 from this host does not prove that IMPORTXML can read the source.
-  Google's fetcher uses a different user agent and gets bot-blocked pages
-  (#REF!). jmbullion.com and tradingeconomics.com returned 200 to curl but
-  failed in the sheet; apmex.com, goldprice.org, moneymetals.com, and
-  bullionbypost.co.uk returned 403 to curl; businessinsider.com renders the
-  price only in JS.
-- Test every source in a scratch cell before you write the real formula.
-- Kitco works for precious-metals prices:
-  `=REGEXEXTRACT(IMPORTXML("https://www.kitco.com/market/", "//script[@id='__NEXT_DATA__']"), "(?s)""symbol"":""AG"".*?""bid"":([0-9.]+)")`.

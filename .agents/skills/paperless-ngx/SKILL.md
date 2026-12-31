@@ -130,17 +130,19 @@ Use `jq` to trim fields, and `page_size=1` for probes. Keep responses small.
   finishes in about a second; the per-document `reprocess_document` tasks run
   afterwards.
 - Recreating the container (e.g. to flip `PAPERLESS_OCR_MODE`) can drop its
-  Traefik registration: the docker provider (via docker-socket-proxy) may
-  never re-register the router, and new containers are skipped entirely. The
-  canonical route for `docs.pombei.ro` is now the file rule
-  `/share/CACHEDEV1_DATA/Container/compose/traefik/rules/docs.yml`
-  (`paperless-file@file` -> `http://docs_webserver:8000`); the compose
-  docker labels were removed, so expect exactly that one router. After any
-  recreate, probe the public URL and the Traefik router list (`:8080/api/http/
-  routers` from inside the container) before reporting the service up; a 404
-  during the first minutes after a recreate is normal Traefik re-registration,
-  a 404 that persists means the file rule is missing or the app is still
-  booting.
+  Traefik registration: on 2026-12-30 the docker provider (via
+  docker-socket-proxy) skipped the recreated container and a test container
+  with the same labels, and the proxy's `/containers/json` intermittently
+  returned one container. Restarting traefik and docker-socket-proxy restored
+  the provider; the root cause stayed unknown, because the proxy logs rotate
+  within minutes and are not shipped to Loki. The compose docker labels are
+  the canonical route again (`paperless@docker`); the temporary file rule
+  `compose/traefik/rules/docs.yml` is removed. After any recreate, probe the
+  public URL and the Traefik router list (`:8080/api/http/routers` from
+  inside the container) before reporting the service up; a 404 during the
+  first minutes after a recreate is normal Traefik re-registration. If the
+  router still does not appear, add a file-rule router to
+  `http://docs_webserver:8000` as the fallback and tell the user.
 - Check completion with
   `GET /api/tasks/?task_type=reprocess_document&is_complete=false` (poll until
   the count is 0), then confirm the `content` length changed in the document

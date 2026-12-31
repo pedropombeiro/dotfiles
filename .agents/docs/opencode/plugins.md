@@ -165,6 +165,16 @@ issues and PRs/MRs, shows the PR/MR status in the CLI footer, and notifies the a
 review feedback. Its plugin and RPC ID is `opencode-forgekeeper` from 2.0.0 on. It replaces
 the deprecated `opencode-forge-session-title`, whose stored targets don't carry over.
 
+Forgekeeper's automation rules can run in a Git worktree when the owning checkout sits on
+another branch (`"execution": "environment"`). Forgekeeper must be enabled in both
+checkouts. A worktree made with a raw `git worktree add` may lack the plugin context:
+the linked session's turn is then refused before its first model request, and the attempt
+record says "Forgekeeper isn't enabled in `<worktree>`"
+([#354](https://github.com/pedropombeiro/agent-friction/issues/354)). Create PR worktrees
+through OpenCode's worktree API (`tools.opencode.worktree_create`), so OpenCode registers
+them with the project. Forgekeeper removes only the worktrees it created; remove hand-made
+ones yourself after the PR/MR merges.
+
 ## Editing local plugins
 
 The background service reloads a local plugin as soon as its file changes, so every

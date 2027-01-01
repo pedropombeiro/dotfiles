@@ -2,7 +2,7 @@
 
 This document records the current SSH key registrations, the key files, and the
 deadlines. Check it before you rotate a key or add a new consumer. Last
-checked: 2026-12-31.
+checked: 2027-01-01.
 
 Related documents: [ssh.md](ssh.md) for SSH configuration behavior, and the
 Container repo (`pedropombeiro/nas`): `.agents/docs/secrets-rotation.md` for
@@ -33,7 +33,6 @@ cryptography posture.
 | Key | Type | Registration | Location | Consumer |
 | --- | --- | --- | --- | --- |
 | Password Manager SSH Key (`SHA256:hOSo3JT0UTXMiR7VyFpXKblL29MUUo5lLKOnJaOBtLE`) | RSA 4096 | auth + signing | 1Password SSH agent on the Mac | Mac git access and commit signing |
-| GitHub CLI at work laptop | unknown | auth | work laptop | work-laptop CLI |
 | NAS commit signing (`SHA256:qaGqe8r+i+BNqHHBbnet7EXNgBTY5awAZCilSt7VqA0`) | ECDSA P-384 | auth + signing | `/etc/config/ssh/id_ecdsa384_signing` | NAS git over SSH and root-context commit signing |
 
 Notes:
@@ -43,6 +42,10 @@ Notes:
 - The RSA n23k key retired on 2026-12-31: qaGq replaced it as the NAS GitHub
   auth key, the private half left `/etc/config/ssh`, and the GitHub
   registrations are deleted.
+- The `GitHub CLI at work laptop` auth key (`~/.ssh/id_ed25519`, Ed25519
+  `SHA256:xJou7zRcPgjSEh3wxfSJSXs2kPWobKXPfivFlbzqPjI`) retired on 2027-01-01:
+  the GitHub registration no longer exists, the local key files left `~/.ssh`,
+  and the work laptop uses `Password Manager SSH Key` (`hOSo`, RSA 4096).
 
 ### Renovate bot account (Renovate-Bot-PedroPombeiro)
 
@@ -84,8 +87,6 @@ Container script `scripts/runlast.d/07-harden-ssh.sh` manages `sshd_config`.
   [ssh.md](ssh.md).
 - The GitLab ML-DSA key `~/.ssh/id_gitlab_mldsa44_ed25519` expires
   2027-06-30. See [ssh.md#post-quantum-ssh-keys](ssh.md#post-quantum-ssh-keys).
-- The GitHub key "GitHub CLI at work laptop": we do not know its type from the
-  NAS. Check it before the admin@nas rotation.
 
 ## Deadlines
 
@@ -103,10 +104,8 @@ replacement for admin@nas defers the deadline to 2028-12-31.
 
 ## Open rotations
 
-1. Check the work-laptop key type. It no longer gates a rotation. It informs
-   the post-2028 planning.
-2. Renovate bot signing: decide after the scope answer.
-3. hOSo (RSA 4096): compliant until 2028-12-31. No action now.
+1. Renovate bot signing: decide after the scope answer.
+2. hOSo (RSA 4096): compliant until 2028-12-31. No action now.
 
 Keep this document current: update the tables in the same change that rotates
 a key, and update the "Last checked" date after a full check.

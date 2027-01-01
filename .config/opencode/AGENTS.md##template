@@ -99,3 +99,4 @@ the task needs them.
 - [Simplified Technical English](~/.agents/docs/simplified-technical-english.md) - ASD-STE100 rules, vocabulary, and linters
 - [Developer Directory](~/.agents/docs/developer-directory.md) - Repo clone path convention (`~/Developer/<forge-host>/<owner>/<repo>`, for example `github.com`; clone with `ghq get`)
 - [Tool Usage](~/.agents/docs/tool-usage.md) - Search scoping to tracked files and recovery from file-tool failures
+- [1Password CLI](~/.agents/docs/1password-cli.md) - op item creation: template paths, category slugs, secrets
